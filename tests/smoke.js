@@ -146,6 +146,14 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.focus('#appVerPill');await p.keyboard.press('Enter');ok(await p.evaluate(()=>!!document.activeElement.closest('.dlg')),'What\'s new takes focus');
  await p.keyboard.press('Escape');ok(!(await p.$('.dlg'))&&(await p.evaluate(()=>document.activeElement.id))==='appVerPill','Escape closes and focus goes back');
  await p.click('#bkBtn');ok(await p.evaluate(()=>!!document.activeElement.closest('.bkdlg')),'Backup takes focus');await p.click('#bkX');ok((await p.evaluate(()=>document.activeElement.id))==='bkBtn','Backup close returns focus');
+ // week 6: text colours readable (WCAG AA 4.5:1) in light and dark
+ for(const sch of ['light','dark']){await p.emulateMedia({colorScheme:sch});
+  const low=await p.evaluate(()=>{const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue('--'+n).trim();
+   const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=0.03928?x/12.92:((x+0.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+   const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};const out=[];
+   for(const fg of ['fg','muted','accent','tech','non','ok','warn','bad'])for(const bg of ['surface','bg','sunk',(['tech','non','ok','warn','bad','accent'].includes(fg)?fg+'-soft':'surface')]){const r=ratio(v(fg),v(bg));if(r<4.5)out.push(fg+'/'+bg+' '+r.toFixed(2));}return out;});
+  ok(low.length===0,sch+' mode text contrast >= 4.5'+(low.length?': '+low.join(', '):''));}
+ await p.emulateMedia({colorScheme:'light'});
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
