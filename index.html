@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-11-22.20">
+<meta name="app-version" content="2026-11-29.21">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -17,10 +17,11 @@
 [hidden]{display:none!important}
 /* Layout: an exam "desk" — tab bar on top; Overview = exam cards + hours chart; Syllabus = topic checklists; Journal = log form + entry ledger. */
 :root{
- --bg:#eef0f3; --surface:#ffffff; --sunk:#f5f6f8; --fg:#161c26; --muted:#5a6473; --line:#d8dce3;
+ /* Light text colours darkened 2026-11-29 so every label reads at 4.5:1 or better (WCAG AA) on its chip. */
+ --bg:#eef0f3; --surface:#ffffff; --sunk:#f5f6f8; --fg:#161c26; --muted:#4f5867; --line:#d8dce3;
  --accent:#2c4bd1; --accent-soft:#e4e9fb; --on-accent:#ffffff;
- --tech:#a2560c; --tech-soft:#f8ead9; --non:#0b7a6f; --non-soft:#dcf1ee;
- --ok:#23804a; --ok-soft:#e0f2e7; --warn:#a86b0d; --warn-soft:#fbefd9; --bad:#c0392b; --bad-soft:#fbe4e1;
+ --tech:#94500b; --tech-soft:#f8ead9; --non:#08655c; --non-soft:#dcf1ee;
+ --ok:#1c6b3d; --ok-soft:#e0f2e7; --warn:#8a5607; --warn-soft:#fbefd9; --bad:#ad3123; --bad-soft:#fbe4e1;
  --display:"Bricolage Grotesque","Arial Narrow",Arial,sans-serif;
  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -856,7 +857,8 @@ const UPDATES=[
  {v:"2026-11-08.17",n:"Audit fixes 2",i:["Mock scores like 61.67 (−1/3 marking) can be saved","Reset asks first; a tick right before closing the app is kept","Left open overnight, the journal date and countdowns move to the new day; odd backup values can't break any tab"]},
  {v:"2026-11-16.18",n:"Audit fixes 3",i:["Hours like 1.67 (1h 40m) can be saved; a double tap on Save no longer logs twice","Exams marked Appeared or Selected stop counting as your next exam","Journal shows 50 entries at a time; signed in and offline now says Offline"]},
  {v:"2026-11-21.19",n:"Audit fixes 4",i:["A long link in a journal entry no longer pushes the page off-screen; Guide sequence text fits on phones","Signed in: opens offline still sync, old device data can't overwrite synced data, 500+ entries upload, sign-out shows this device's data","Exam notes save while typing; full storage warns; two tabs don't wipe each other; Mark all done / Reset follow the filter"]},
- {v:"2026-11-22.20",n:"Audit fixes 5",i:["Phones get a new build on the next open, not one open later","Tabs work with arrow keys; dialogs take focus and give it back when closed"]}
+ {v:"2026-11-22.20",n:"Audit fixes 5",i:["Phones get a new build on the next open, not one open later","Tabs work with arrow keys; dialogs take focus and give it back when closed"]},
+ {v:"2026-11-29.21",n:"Easier to read",i:["Light mode: amber, green, teal, red and grey text darkened so every label and tag passes the 4.5:1 readability bar"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
