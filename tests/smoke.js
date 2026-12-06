@@ -154,6 +154,15 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
    for(const fg of ['fg','muted','accent','tech','non','ok','warn','bad'])for(const bg of ['surface','bg','sunk',(['tech','non','ok','warn','bad','accent'].includes(fg)?fg+'-soft':'surface')]){const r=ratio(v(fg),v(bg));if(r<4.5)out.push(fg+'/'+bg+' '+r.toFixed(2));}return out;});
   ok(low.length===0,sch+' mode text contrast >= 4.5'+(low.length?': '+low.join(', '):''));}
  await p.emulateMedia({colorScheme:'light'});
+ // week 7: plan start after the exam, revised-topic tap asks, exam today
+ await p.evaluate(()=>{state.exams.sscje={date:iso(today()),confirmed:true,status:'prep',notes:''};state.plan.techStart='2099-12-01';saveLocal();});
+ await p.click('[data-tab=guide]');await p.click('[data-track=tech]');ok(/Starts after the exam/.test(await p.textContent('#gplan'))&&!/Short by/.test(await p.textContent('#gplan')),'plan start after the exam is called out');
+ await p.click('[data-tab=overview]');ok((await p.textContent('#stats')).includes('Next examToday'),'exam today shows Today');
+ await p.evaluate(()=>{state.exams={};state.plan.techStart='';const m='rcc',id=MODS[m].ids[0];state.progress[m]={[id]:3};state.dates[m]={[id]:'2026-10-01'};state.revs[m]={[id]:2};saveLocal();});
+ await p.click('[data-tab=syllabus]');await p.click('[data-sel=sscje]');if(await p.getAttribute('[data-mod=rcc]','aria-expanded')!=='true')await p.click('[data-mod=rcc]');
+ p.removeAllListeners('dialog');p.once('dialog',d=>{dialogs.push(d.message());d.dismiss();});await p.click('[data-m=rcc][data-k="0"]');
+ ok(dialogs.some(d=>/back to Not started/.test(d))&&(await p.evaluate(()=>state.revs.rcc[MODS.rcc.ids[0]]))===2,'tap on Revised asks; cancel keeps revisions');
+ p.on('dialog',d=>{dialogs.push(d.message());d.accept();});await p.click('[data-m=rcc][data-k="0"]');ok((await p.textContent('[data-m=rcc][data-k="0"]'))==='Not started','tap on Revised after OK resets');
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-11-29.21">
+<meta name="app-version" content="2026-12-06.22">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -639,7 +639,7 @@ function renderStats(){
  let ad=0,at=0;const all=new Set();EXAMS.forEach(e=>examMods(e).forEach(m=>all.add(m)));all.forEach(m=>{const p=modPct(m);ad+=p.done;at+=p.total;});
  const next=EXAMS.map(e=>({e,d:daysTo(examInfo(e.id).date)})).filter(x=>x.d!==null&&x.d>=0&&!DONEST.includes(examInfo(x.e.id).status)).sort((a,b)=>a.d-b.d)[0];
  document.getElementById("stats").innerHTML=
- `<div class="stat"><span class="label">Next exam</span><span class="v">${next?next.d+"d":"—"}</span><span class="s">${next?esc(next.e.name):"No dates set"}</span></div>
+ `<div class="stat"><span class="label">Next exam</span><span class="v">${next?(next.d===0?"Today":next.d+"d"):"—"}</span><span class="s">${next?esc(next.e.name):"No dates set"}</span></div>
   <div class="stat"><span class="label">This week</span><span class="v">${week.toFixed(1)}h</span><span class="s">${total.toFixed(1)}h logged in total</span></div>
   <div class="stat"><span class="label">Streak</span><span class="v">${streak}d</span><span class="s">Days in a row with study logged</span></div>
   <div class="stat"><span class="label">Syllabus done</span><span class="v">${at?Math.round(ad*100/at):0}%</span><span class="s">${ad} of ${at} unique topics</span></div>`;
@@ -858,7 +858,8 @@ const UPDATES=[
  {v:"2026-11-16.18",n:"Audit fixes 3",i:["Hours like 1.67 (1h 40m) can be saved; a double tap on Save no longer logs twice","Exams marked Appeared or Selected stop counting as your next exam","Journal shows 50 entries at a time; signed in and offline now says Offline"]},
  {v:"2026-11-21.19",n:"Audit fixes 4",i:["A long link in a journal entry no longer pushes the page off-screen; Guide sequence text fits on phones","Signed in: opens offline still sync, old device data can't overwrite synced data, 500+ entries upload, sign-out shows this device's data","Exam notes save while typing; full storage warns; two tabs don't wipe each other; Mark all done / Reset follow the filter"]},
  {v:"2026-11-22.20",n:"Audit fixes 5",i:["Phones get a new build on the next open, not one open later","Tabs work with arrow keys; dialogs take focus and give it back when closed"]},
- {v:"2026-11-29.21",n:"Easier to read",i:["Light mode: amber, green, teal, red and grey text darkened so every label and tag passes the 4.5:1 readability bar"]}
+ {v:"2026-11-29.21",n:"Easier to read",i:["Light mode: amber, green, teal, red and grey text darkened so every label and tag passes the 4.5:1 readability bar"]},
+ {v:"2026-12-06.22",n:"Audit fixes 6",i:["Tapping a Revised topic asks before wiping its revision history","Guide: a plan start after your exam says so (it showed \"Short by 3831 weeks\")","Next exam on the day shows Today"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -944,7 +945,8 @@ function renderGuide(){
  document.getElementById("gtrack").innerHTML=["tech","non"].map(k=>`<button class="chip ${k}" data-track="${k}" aria-pressed="${k===t}">${TRACKS[k].n}</button>`).join("");
  const P=planDates(t);const nx=nextExam(t);
  let verdict="";
- if(nx){const gap=Math.round((parse(P.end)-parse(nx.i.date))/864e5);
+ if(nx&&P.st>nx.i.date){verdict=`<span class="pill warnp">Starts after the exam</span> Your plan starts ${fmtDate(P.st)}, after ${esc(nx.e.name)} on ${fmtDate(nx.i.date)}${nx.i.confirmed?"":" (estimate)"}. Pick an earlier start date.`;}
+ else if(nx){const gap=Math.round((parse(P.end)-parse(nx.i.date))/864e5);
   verdict=gap<=0?`<span class="pill st-selected">On track</span> Plan ends ${fmtDate(P.end)}, before ${esc(nx.e.name)} on ${fmtDate(nx.i.date)}.`
   :`<span class="pill warnp">Short by ${Math.ceil(gap/7)} week${Math.ceil(gap/7)>1?"s":""}</span> Plan ends ${fmtDate(P.end)} but ${esc(nx.e.name)} is on ${fmtDate(nx.i.date)}${nx.i.confirmed?"":" (estimate)"}. Before that date, do only <b>Critical</b> and <b>PYQs focus</b> subjects, and use PYQs.`;}
  else verdict=`No upcoming ${t==="tech"?"technical":"non-tech"} exam date set. Add dates in the Exam dates tab.`;
@@ -1010,7 +1012,10 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.src!==undefined){curSrc=b.dataset.src;if(curSrc)examMods(EXBY[curExam]).forEach(m=>{if(MODS[m].src.includes(curSrc))openMods.add(m);});renderSyllabus();}
  else if(b.dataset.sel){curExam=b.dataset.sel;renderSyllabus();}
  else if(b.dataset.mod){const m=b.dataset.mod;openMods.has(m)?openMods.delete(m):openMods.add(m);renderSyllabus();}
- else if(b.dataset.m){const m=b.dataset.m,id=MODS[m].ids[+b.dataset.k];const v=((state.progress[m]||{})[id]||0);setTopic(m,id,(v+1)%4);}
+ else if(b.dataset.m){const m=b.dataset.m,id=MODS[m].ids[+b.dataset.k];const v=((state.progress[m]||{})[id]||0);
+  // Tapping a Revised topic wraps to Not started and wipes its done date and revision count: ask first, one stray tap shouldn't cost that.
+  if(v===3&&!confirm("Set \""+MODS[m].t[+b.dataset.k]+"\" back to Not started? Its done date and revisions ("+(((state.revs[m]||{})[id])||0)+" of 3) are cleared."))return;
+  setTopic(m,id,(v+1)%4);}
  else if(b.dataset.all){const m=b.dataset.all,v=+b.dataset.v,ks=shownTopics(m),part=ks.length<MODS[m].ids.length,pr=state.progress[m]||{};
   if(!v&&ks.some(k=>pr[MODS[m].ids[k]])&&!confirm(part?"Reset the "+ks.length+" topics shown in "+MODS[m].n+" to Not started? This also clears their revision dates.":"Reset every topic in "+MODS[m].n+" to Not started? This also clears its revision dates."))return;
   ks.forEach(k=>{const i=MODS[m].ids[k];const c=(state.progress[m]||{})[i]||0;applyTopic(m,i,v?Math.max(v,c):0);});saveMod(m);}
