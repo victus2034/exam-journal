@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-15.24">
+<meta name="app-version" content="2026-12-15.25">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -321,77 +321,75 @@ textarea{min-height:62px;resize:vertical}
  .gcards{grid-template-columns:minmax(0,1fr)}
  .two.eq{grid-template-columns:minmax(0,1fr)}
 }
+/* 2026-12-15 redesign: four tabs (Today, Subjects, Log, More), one thing per screen, bottom tab bar on phones. */
+header.top{align-items:center}
+h1{font-size:1.6rem}
+.btn.wide{width:100%;padding:12px 16px;font-size:1rem}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{padding:10px 12px;min-width:0}
+.stat .v{font-size:1.35rem}
+.stat .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upnext{gap:8px;padding:14px 16px}
+.upnext.slim{border-left-color:var(--non)}
+.dayname{font-family:var(--display);font-size:1.3rem;font-weight:600;line-height:1.15}
+.unr .sbtn{min-width:96px;padding:6px 10px}
+.menu{display:grid;gap:8px}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;color:var(--fg)}
+.mi:hover{border-color:var(--accent)}
+.mi>span:first-child{display:grid;gap:2px;min-width:0}
+.mi b{font-weight:600}
+.chev{color:var(--muted);font-size:1.3rem;line-height:1}
+.subhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lnk.back{font-size:.9rem;padding:4px 0}
+.expick{display:flex;align-items:center;gap:10px}
+.expick select{width:auto;max-width:100%;flex:1 1 auto}
+.exline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.exdays{font-weight:600}
+details.panel>summary{margin:0}
+@media (max-width:700px){
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;gap:0;padding-bottom:env(safe-area-inset-bottom,0px);overflow:visible}
+ nav.tabs button{flex:1 1 0;border-bottom:0;border-top:3px solid transparent;padding:12px 4px 11px;font-size:.92rem}
+ nav.tabs button[aria-selected="true"]{border-top-color:var(--accent);color:var(--accent)}
+ .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ h1{font-size:1.35rem}
+ .stat .v{font-size:1.15rem}
+ .unr .sbtn{min-width:88px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="wrap">
  <header class="top">
-  <div class="who">
-   <span class="label">Shiva Bajpayee · B.Tech Civil 2026 · MP</span>
-   <div class="ttl"><h1>Exam Journal</h1><button id="appVerPill" class="verpill" aria-label="App version, tap for what's new">v</button></div>
-  </div>
-  <div class="syncbar"><span id="mode" class="mode">Connecting…</span><button class="btn ghost sm" id="authBtn" hidden></button><button class="btn ghost sm" id="bkBtn" title="Download or restore a backup">Backup</button></div>
+  <div class="ttl"><h1>Exam Journal</h1><button id="appVerPill" class="verpill" aria-label="App version, tap for what's new">v</button></div>
+  <div class="syncbar"><span id="mode" class="mode">Connecting…</span><button class="btn ghost sm" id="authBtn" hidden></button></div>
  </header>
 
  <nav class="tabs" role="tablist" aria-label="Sections">
-  <button role="tab" id="t-overview" aria-selected="true" aria-controls="v-overview" tabindex="0" data-tab="overview">Overview</button>
-  <button role="tab" id="t-guide" aria-selected="false" aria-controls="v-guide" tabindex="-1" data-tab="guide">Guide</button>
-  <button role="tab" id="t-syllabus" aria-selected="false" aria-controls="v-syllabus" tabindex="-1" data-tab="syllabus">Syllabus</button>
-  <button role="tab" id="t-common" aria-selected="false" aria-controls="v-common" tabindex="-1" data-tab="common">Common</button>
-  <button role="tab" id="t-journal" aria-selected="false" aria-controls="v-journal" tabindex="-1" data-tab="journal">Journal</button>
-  <button role="tab" id="t-exams" aria-selected="false" aria-controls="v-exams" tabindex="-1" data-tab="exams">Exam dates</button>
+  <button role="tab" id="t-overview" aria-selected="true" aria-controls="v-overview" tabindex="0" data-tab="overview">Today</button>
+  <button role="tab" id="t-syllabus" aria-selected="false" aria-controls="v-syllabus" tabindex="-1" data-tab="syllabus">Subjects</button>
+  <button role="tab" id="t-journal" aria-selected="false" aria-controls="v-journal" tabindex="-1" data-tab="journal">Log</button>
+  <button role="tab" id="t-more" aria-selected="false" aria-controls="v-more" tabindex="-1" data-tab="more">More</button>
  </nav>
 
- <!-- OVERVIEW -->
- <section id="v-overview" role="tabpanel" aria-labelledby="t-overview" class="view" style="display:grid;gap:20px">
+ <!-- TODAY: next exam, this week, today's plan day, revision due, one non-tech topic. Nothing else. -->
+ <section id="v-overview" role="tabpanel" aria-labelledby="t-overview" class="view" style="display:grid;gap:14px">
   <div class="stats" id="stats"></div>
-  <div class="two eq"><div class="panel now" id="onow-tech"></div><div class="panel now" id="onow-non"></div></div>
-  <div style="display:grid;gap:10px">
-   <div class="row"><h2>My exams</h2><span class="small muted">Nearest first · tap to open its syllabus</span></div>
-   <div class="grid-ex" id="excards"></div>
-  </div>
-  <div class="panel"><div class="row"><h3>All exams · technical vs non-tech</h3><span class="small muted">Unique subjects across your 11 exams</span></div><div class="ovsp" id="osplit"></div></div>
-  <div class="two">
-   <div class="panel chart"><div class="row"><h3>Study hours, last 28 days</h3><span class="small muted" id="hrsum"></span></div><div id="hrchart"></div></div>
-   <div class="panel"><h3>Mock test scores</h3><div class="mocks" id="mocks"></div></div>
-  </div>
-  <div class="two eq">
-   <div class="panel"><div class="row"><h3>Revise today</h3><button class="lnk" data-go="guide">Open guide →</button></div><div id="orev" style="display:grid;gap:8px"></div></div>
-   <div class="panel"><div class="row"><h3>Recent journal entries</h3><button class="lnk" data-go="journal">Open journal →</button></div><div class="ledger" id="recent"></div></div>
-  </div>
+  <div id="todayplan"></div>
+  <div id="orev"></div>
+  <div id="onon"></div>
+  <button class="btn wide" data-logtoday="1">Log today's study</button>
  </section>
 
- <!-- GUIDE -->
- <section id="v-guide" role="tabpanel" aria-labelledby="t-guide" class="view" hidden style="display:grid;gap:18px">
-  <div class="chips" id="gtrack"></div>
-  <div class="panel" id="gplan" style="grid-template-columns:auto minmax(0,1fr);align-items:end;gap:16px"></div>
-  <div class="panel now" id="gnow"></div>
-  <div class="panel" style="padding:0;overflow:hidden;gap:0"><div style="padding:14px 16px;display:grid;gap:2px"><h3>Full sequence, 1st to last</h3><div class="small muted">Order follows what each subject needs first. Civil weightage = approx questions out of 100 in SSC JE Paper 2 (the merit paper). Non-tech = section size in key exams.</div></div><div id="gseq"></div></div>
-  <div class="two">
-   <div class="panel"><h3>Revise today</h3><div id="grev" style="display:grid;gap:8px"></div></div>
-   <div class="panel"><h3>Weak spots</h3><div id="gweak" style="display:grid;gap:4px"></div></div>
-  </div>
-  <div id="gphases" style="display:grid;gap:22px"></div>
- </section>
-
- <!-- SYLLABUS -->
- <section id="v-syllabus" role="tabpanel" aria-labelledby="t-syllabus" class="view" hidden style="display:grid;gap:16px">
-  <div class="chips" id="exchips"></div>
-  <div id="exinfo" style="display:grid;gap:12px"></div>
-  <div id="upnext"></div>
+ <!-- SUBJECTS -->
+ <section id="v-syllabus" role="tabpanel" aria-labelledby="t-syllabus" class="view" hidden style="display:grid;gap:12px">
+  <div class="expick"><label class="label" for="exsel">Exam</label><select id="exsel"></select></div>
+  <div id="exinfo" style="display:grid;gap:10px"></div>
   <div class="sylbar" id="srcf"></div>
   <div class="mods" id="mods"></div>
  </section>
 
- <!-- COMMON -->
- <section id="v-common" role="tabpanel" aria-labelledby="t-common" class="view" hidden style="display:grid;gap:16px">
-  <div class="panel"><div class="row"><h3>Study once, use in many exams</h3><span class="small muted">Subjects shared by the most exams</span></div><div class="cmtop" id="cmtop"></div></div>
-  <div class="panel cmdet" id="cmdetail" hidden></div>
-  <div class="panel" style="padding:0;overflow:hidden;gap:0"><div style="padding:14px 16px;display:grid;gap:10px"><div class="row"><h3>Subject × exam weightage</h3><span class="small muted" id="cmcount"></span></div><div class="cmfil" id="cmf"></div><div class="small muted">Each cell = questions (or marks) for that subject in that exam. <b>~</b> = my estimate from SSC JE Paper 2 share, because the board does not publish a split. <b>Section 50</b> = the subject shares a 50-Q section with others. <b>✓</b> = in syllabus, size not fixed. Tap a subject to see its value across exams.</div></div><div class="seqwrap" id="cmtable"></div></div>
- </section>
-
- <!-- JOURNAL -->
- <section id="v-journal" role="tabpanel" aria-labelledby="t-journal" class="view" hidden style="display:grid;gap:16px">
+ <!-- LOG -->
+ <section id="v-journal" role="tabpanel" aria-labelledby="t-journal" class="view" hidden style="display:grid;gap:14px">
   <div class="panel">
    <h2>Log a session</h2>
    <form class="jf" id="jform">
@@ -399,29 +397,64 @@ textarea{min-height:62px;resize:vertical}
      <div class="f"><label for="jDate">Date</label><input type="date" id="jDate" min="2000-01-01" required></div>
      <div class="f"><label for="jHours">Hours studied</label><input type="number" id="jHours" min="0" max="18" step="any" placeholder="3.5" required></div>
      <div class="f"><label for="jType">Type</label><select id="jType"><option>Study</option><option>Revision</option><option value="PYQ">PYQ practice</option><option>Mock</option></select></div>
-     <div class="f"><label for="jExam">Exam</label><select id="jExam"></select></div>
-     <div class="f w2"><label for="jModule">Subject</label><select id="jModule"></select></div>
-     <div class="f w2"><label for="jTopics">Topics covered</label><input id="jTopics" maxlength="5000" placeholder="e.g. Moment distribution, Kani's method"></div>
+     <div class="f"><label for="jModule">Subject</label><select id="jModule"></select></div>
+     <div class="f w4"><label for="jTopics">Topics covered</label><input id="jTopics" maxlength="5000" placeholder="e.g. Moment distribution, Kani's method"></div>
      <div class="f mockf"><label for="jScore">Mock score</label><input type="number" id="jScore" step="any" placeholder="142.5"></div>
      <div class="f mockf"><label for="jTotal">Out of</label><input type="number" id="jTotal" step="1" placeholder="200"></div>
      <div class="f mockf w2"><label for="jMockName">Mock name / source</label><input id="jMockName" maxlength="5000" placeholder="e.g. Testbook full mock 7"></div>
-     <div class="f"><label for="jConf">Confidence</label><select id="jConf"><option value="1">1 · Shaky</option><option value="2">2</option><option value="3" selected>3 · Okay</option><option value="4">4</option><option value="5">5 · Strong</option></select></div>
-     <div class="f w3"><label for="jWell">What went well</label><textarea id="jWell" maxlength="5000" placeholder="Solved 20 RCC PYQs, 17 correct"></textarea></div>
-     <div class="f w2"><label for="jMiss">Mistakes / weak spots</label><textarea id="jMiss" maxlength="5000" placeholder="Mixed up Lacey and Kennedy silt factor"></textarea></div>
-     <div class="f w2"><label for="jNext">Next step</label><textarea id="jNext" maxlength="5000" placeholder="Redo canal design formulas tomorrow"></textarea></div>
     </div>
+    <details class="gdet" id="jmore"><summary>Add notes: exam, confidence, mistakes, next step</summary>
+     <div class="fgrid" style="margin-top:10px">
+      <div class="f w2"><label for="jExam">Exam</label><select id="jExam"></select></div>
+      <div class="f w2"><label for="jConf">Confidence</label><select id="jConf"><option value="1">1 · Shaky</option><option value="2">2</option><option value="3" selected>3 · Okay</option><option value="4">4</option><option value="5">5 · Strong</option></select></div>
+      <div class="f w4"><label for="jWell">What went well</label><textarea id="jWell" maxlength="5000" placeholder="Solved 20 RCC PYQs, 17 correct"></textarea></div>
+      <div class="f w2"><label for="jMiss">Mistakes / weak spots</label><textarea id="jMiss" maxlength="5000" placeholder="Mixed up Lacey and Kennedy silt factor"></textarea></div>
+      <div class="f w2"><label for="jNext">Next step</label><textarea id="jNext" maxlength="5000" placeholder="Redo canal design formulas tomorrow"></textarea></div>
+     </div>
+    </details>
     <div class="row"><span class="toast" id="jtoast" aria-live="polite"></span><button class="btn" type="submit">Save entry</button></div>
    </form>
   </div>
+  <div class="panel chart"><div class="row"><h3>Last 28 days</h3><span class="small muted" id="hrsum"></span></div><div id="hrchart"></div><div id="mocks" class="mocks"></div></div>
   <div class="row"><h2>Entries</h2>
    <div class="filters"><label class="small muted" for="fExam">Exam</label><select id="fExam"></select><label class="small muted" for="fType">Type</label><select id="fType"><option value="">All</option><option>Study</option><option>Revision</option><option value="PYQ">PYQ practice</option><option>Mock</option></select></div>
   </div>
   <div class="ledger" id="ledger"></div>
  </section>
 
- <!-- EXAMS -->
- <section id="v-exams" role="tabpanel" aria-labelledby="t-exams" class="view" hidden style="display:grid;gap:14px">
-  <div class="note">Each exam shows where its date comes from. Unticked dates are expected (a calendar or tentative notice), not final. When the admit card or a firm notice comes out, put the real date here and tick <b>Confirmed</b>.</div>
+ <!-- MORE: everything you need now and then -->
+ <section id="v-more" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:10px">
+  <div class="menu">
+   <button class="mi" data-tab="guide"><span><b>Study plan</b><span class="small muted" id="mi-guide">Subject order, weak spots, PYQ counts</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="exams"><span><b>Exam dates</b><span class="small muted" id="mi-exams">Dates, status, roll numbers</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="common"><span><b>Subjects across exams</b><span class="small muted">Which subjects count in the most exams</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" id="bkBtn"><span><b>Backup</b><span class="small muted">Download or restore all your data</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-whatsnew="1"><span><b>What's new</b><span class="small muted" id="mi-ver"></span></span><span class="chev" aria-hidden="true">›</span></button>
+  </div>
+ </section>
+
+ <!-- STUDY PLAN (from More) -->
+ <section id="v-guide" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:16px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Study plan</h2></div>
+  <div class="chips" id="gtrack"></div>
+  <div class="panel" id="gplan" style="grid-template-columns:auto minmax(0,1fr);align-items:end;gap:16px"></div>
+  <div class="panel" style="padding:0;overflow:hidden;gap:0"><div style="padding:14px 16px;display:grid;gap:2px"><h3>Subject order</h3><div class="small muted">Weightage = approx questions out of 100 in SSC JE Paper 2 (the merit paper). Non-tech = section size in key exams.</div></div><div id="gseq"></div></div>
+  <details class="panel gdet" id="gweakd"><summary>Weak spots</summary><div id="gweak" style="display:grid;gap:4px;margin-top:8px"></div></details>
+  <details class="gdet" id="gphd"><summary>Subject notes and PYQ counts</summary><div id="gphases" style="display:grid;gap:22px;margin-top:12px"></div></details>
+ </section>
+
+ <!-- COMMON (from More) -->
+ <section id="v-common" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:16px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Subjects across exams</h2></div>
+  <div class="panel"><div class="row"><h3>Study once, use in many exams</h3><span class="small muted">Subjects shared by the most exams</span></div><div class="cmtop" id="cmtop"></div></div>
+  <div class="panel cmdet" id="cmdetail" hidden></div>
+  <div class="panel" style="padding:0;overflow:hidden;gap:0"><div style="padding:14px 16px;display:grid;gap:10px"><div class="row"><h3>Subject × exam weightage</h3><span class="small muted" id="cmcount"></span></div><div class="cmfil" id="cmf"></div><div class="small muted">Each cell = questions (or marks) for that subject in that exam. <b>~</b> = my estimate from SSC JE Paper 2 share, because the board does not publish a split. <b>Section 50</b> = the subject shares a 50-Q section with others. <b>✓</b> = in syllabus, size not fixed. Tap a subject to see its value across exams.</div></div><div class="seqwrap" id="cmtable"></div></div>
+ </section>
+
+ <!-- EXAM DATES (from More) -->
+ <section id="v-exams" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Exam dates</h2></div>
+  <div class="small muted">Unticked dates are expected, not final. When the admit card or a firm notice comes out, put the real date here and tick <b>Confirmed</b>.</div>
   <div class="extable" id="extable"></div>
  </section>
 </div>
@@ -636,6 +669,7 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
 const daysTo=s=>s?Math.round((parse(s)-today())/864e5):null;
 const fmtDate=s=>s?parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"";
+const fmtShort=s=>s?parse(s).toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"";
 function modPct(mod){const m=state.progress[mod]||{};const ids=MODS[mod].ids;let d=0,l=0;ids.forEach(i=>{const v=m[i]||0;if(v>=2)d++;else if(v===1)l++;});return{done:d,learn:l,total:ids.length};}
 function examPct(e){let d=0,t=0;examMods(e).forEach(m=>{const p=modPct(m);d+=p.done;t+=p.total;});return t?Math.round(d*100/t):0;}
 const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
@@ -643,7 +677,9 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 /* ---------------- RENDER ---------------- */
 let curTab="overview", curExam="sscje", curSrc="", curDem="", hideDone=false, bookOrder=false, showMat=false;
 const openMods=new Set();
-function showTab(t){curTab=t;document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===t);b.tabIndex=b.dataset.tab===t?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
+// Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
+const UNDER_MORE=["guide","common","exams"];
+function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
 function renderStats(){
  const t=today();const wk=new Date(t);wk.setDate(t.getDate()-6);
@@ -653,26 +689,9 @@ function renderStats(){
  let ad=0,at=0;const all=new Set();EXAMS.forEach(e=>examMods(e).forEach(m=>all.add(m)));all.forEach(m=>{const p=modPct(m);ad+=p.done;at+=p.total;});
  const next=EXAMS.map(e=>({e,d:daysTo(examInfo(e.id).date)})).filter(x=>x.d!==null&&x.d>=0&&!DONEST.includes(examInfo(x.e.id).status)).sort((a,b)=>a.d-b.d)[0];
  document.getElementById("stats").innerHTML=
- `<div class="stat"><span class="label">Next exam</span><span class="v">${next?(next.d===0?"Today":next.d+"d"):"—"}</span><span class="s">${next?esc(next.e.name):"No dates set"}</span></div>
-  <div class="stat"><span class="label">This week</span><span class="v">${week.toFixed(1)}h</span><span class="s">${total.toFixed(1)}h logged in total</span></div>
-  <div class="stat"><span class="label">Streak</span><span class="v">${streak}d</span><span class="s">Days in a row with study logged</span></div>
-  <div class="stat"><span class="label">Syllabus done</span><span class="v">${at?Math.round(ad*100/at):0}%</span><span class="s">${ad} of ${at} unique topics</span></div>`;
-}
-function cdHtml(info){
- const d=daysTo(info.date);
- if(d===null)return `<div class="cd"><span class="d">TBA</span></div><span class="small muted">${esc(info.label)}</span>`;
- const cls=d<0?"":d<=15?"urgent":d<=60?"soon":"";
- const big=d<0?"Done":d===0?"Today":d;
- return `<div class="cd ${cls}"><span class="d">${big}</span><span class="small muted">${d>0?"days to go":d<0?"date passed":""}</span></div>
- <span class="small muted">${fmtDate(info.date)} <span class="pill ${info.confirmed?"":"est"}">${info.confirmed?"Confirmed":"Estimate"}</span></span>`;
-}
-function renderCards(){
- const rank=e=>{const i=examInfo(e.id),d=daysTo(i.date);return i.status==="dropped"?3e5:DONEST.includes(i.status)?2.5e5:d===null?2e5:d<0?1e5-d:d;};
- document.getElementById("excards").innerHTML=[...EXAMS].sort((a,b)=>rank(a)-rank(b)).map(e=>{const i=examInfo(e.id);const p=examPct(e);const st=STATUS.find(s=>s[0]===i.status)||STATUS[0];
- return `<button class="excard" data-exam="${e.id}"><div class="exhead"><span class="exname">${esc(e.name)}</span><span class="kind ${e.t}">${e.t==="tech"?"Technical":"Non-tech"}</span></div>
- <div style="display:grid;gap:2px">${cdHtml(i)}</div>
- <div style="display:grid;gap:4px"><div class="row small"><span class="muted">Syllabus</span><span class="num">${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div>${e.t==="tech"?(()=>{const ms=examMods(e),a=sideStat(ms.filter(isTech)),b=sideStat(ms.filter(m=>!isTech(m)));return `<div class="small muted cs" style="display:flex;flex-wrap:wrap;gap:4px 10px"><span><span class="sd tech">Tech</span> ${a.n} subj · ${a.pc}%</span><span><span class="sd non">Non-tech</span> ${b.n} subj · ${b.pc}%</span></div>`;})():""}</div>
- <div class="row"><span class="pill st-${st[0]}">${st[1]}</span><span class="small muted">${e.stages.length} stage${e.stages.length>1?"s":""}</span></div></button>`;}).join("");
+ `<div class="stat"><span class="label">Next exam</span><span class="v">${next?(next.d===0?"Today":next.d+"d"):"—"}</span><span class="s">${next?esc(next.e.name)+" · "+fmtShort(examInfo(next.e.id).date):"No dates set"}</span></div>
+  <div class="stat"><span class="label">This week</span><span class="v">${week.toFixed(1)}h</span><span class="s">${total.toFixed(1)}h in total</span></div>
+  <div class="stat"><span class="label">Streak</span><span class="v">${streak}d</span><span class="s">days in a row</span></div>`;
 }
 function renderChart(){
  const t=today();const days=[];for(let i=27;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);days.push(iso(d));}
@@ -696,8 +715,8 @@ function renderMocks(){
  const by={};sortedJournal().reverse().forEach(j=>{if(j.type==="Mock"&&+j.total>0&&j.score!==""&&j.score!=null){(by[j.exam||"gen"]=by[j.exam||"gen"]||[]).push(Math.round(+j.score*1000/+j.total)/10);}});
  const keys=Object.keys(by);
  document.getElementById("mocks").innerHTML=keys.length?keys.map(k=>{const a=by[k];const last=a[a.length-1],best=Math.max(...a);
-  return `<div class="mockrow"><div style="min-width:0"><div style="font-weight:600;font-size:.9rem">${esc(EXBY[k]?.name||"General")}</div><div class="small muted">${a.length} mock${a.length>1?"s":""} · best ${best}%</div></div>${spark(a.slice(-10))}<span class="score">${last}%</span></div>`;}).join("")
-  :`<div class="empty">No mocks logged yet. In the Journal, pick type "Mock" and add your score. The trend for each exam shows up here.</div>`;
+  return `<div class="mockrow"><div style="min-width:0"><div style="font-weight:600;font-size:.9rem">Mocks · ${esc(EXBY[k]?.name||"General")}</div><div class="small muted">${a.length} mock${a.length>1?"s":""} · best ${best}%</div></div>${spark(a.slice(-10))}<span class="score">${last}%</span></div>`;}).join("")
+  :"";
 }
 function entryHtml(j,full){
  const ex=EXBY[j.exam];const md=MODS[j.module];
@@ -710,7 +729,6 @@ function entryHtml(j,full){
  ${j.topics?`<div style="font-size:.92rem">${esc(j.topics)}</div>`:""}
  ${notes.length&&full?`<div class="notes3">${notes.map(n=>`<div><span class="label">${n[0]}</span>${esc(n[1])}</div>`).join("")}</div>`:""}</div>`;
 }
-function renderRecent(){const J=sortedJournal().slice(0,3);document.getElementById("recent").innerHTML=J.length?J.map(j=>entryHtml(j,false)).join(""):`<div class="empty">Your study log is empty. Open the Journal and log today's session: hours, subject, topics, and what you got wrong.</div>`;}
 let pendingDel=null;const LEDGER_PAGE=50;let ledgerN=LEDGER_PAGE;
 function renderLedger(){
  const fe=document.getElementById("fExam").value,ft=document.getElementById("fType").value;
@@ -879,7 +897,8 @@ const UPDATES=[
  {v:"2026-11-29.21",n:"Easier to read",i:["Light mode: amber, green, teal, red and grey text darkened so every label and tag passes the 4.5:1 readability bar"]},
  {v:"2026-12-06.22",n:"Audit fixes 6",i:["Tapping a Revised topic asks before wiping its revision history","Guide: a plan start after your exam says so (it showed \"Short by 3831 weeks\")","Next exam on the day shows Today"]},
  {v:"2026-12-15.23",n:"Cleaner syllabus + new exam dates",i:["Syllabus: a Study next box, topics sorted learning → high demand → done, one demand dot per topic; exam lists, match tags and subject details moved out of the way","Exam dates refreshed from official notices (MPESB moved to 20 Jan 2027, MPPSC SES 14 Feb 2027, NTPC 23 Dec 2026); each shows its source, and a Use latest button if yours differs","Pattern notes updated: SSC JE 2026, CGL 2026, MPPSC SES, IBPS PO mains"]},
- {v:"2026-12-15.24",n:"Day plan from your two books",i:["Civil topics merged from your PYQ book (2004–2024) and Concept Booster; each topic shows its PYQ and CB chapter, demand comes from PYQ pages","121-day civil plan from 15 Dec: Study next shows today's topics and anything left from earlier days","Exam days built in: MPESB 20 Jan, MPPSC AE 14 Feb; round 1 ends 14 Apr"]}
+ {v:"2026-12-15.24",n:"Day plan from your two books",i:["Civil topics merged from your PYQ book (2004–2024) and Concept Booster; each topic shows its PYQ and CB chapter, demand comes from PYQ pages","121-day civil plan from 15 Dec: Study next shows today's topics and anything left from earlier days","Exam days built in: MPESB 20 Jan, MPPSC AE 14 Feb; round 1 ends 14 Apr"]},
+ {v:"2026-12-15.25",n:"Redesign: four tabs",i:["Today: next exam, this week, today's plan day with its topics, catch-up, revision due and one non-tech topic, and a Log button that fills in today's topics","Subjects: one exam picker, exam details folded away, one weight tag per subject; Log: short form, notes folded, hours chart and mocks above your entries","Study plan, Exam dates, Subjects across exams, Backup and What's new moved under More; tabs sit at the bottom on phones"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -889,23 +908,26 @@ function showUpdates(){
  d.innerHTML=`<div role="dialog" aria-modal="true" aria-label="What's new" class="dlgbox"><div class="row"><h3>What's new</h3><button class="lnk" data-x>Close</button></div><div class="small muted">This copy: ${esc(v)}</div><div class="uplog">${[...UPDATES].reverse().map(u=>`<div class="upi"><div class="row"><b><span class="mono">${short(u.v)}</span> · ${esc(u.n)}</b>${u.v===v?'<span class="pill st-selected">Current</span>':""}</div><div class="small muted">${fmtDate(u.v.slice(0,10))}</div><ul class="wl">${u.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div></div>`;
  openDlg(d);d.onclick=e=>{if(e.target===d||e.target.hasAttribute("data-x"))closeDlg(d);};
 }
-function renderChips(){document.getElementById("exchips").innerHTML=EXAMS.map(e=>`<button class="chip ${e.t}" data-sel="${e.id}" aria-pressed="${e.id===curExam}">${esc(e.name)}</button>`).join("");}
+// One exam picker instead of 11 chips. Technical first, nearest-looking names stay as you know them.
+function fillExSel(){document.getElementById("exsel").innerHTML=[["tech","Technical"],["non","Non-tech"]].map(([t,l])=>`<optgroup label="${l}">${EXAMS.filter(e=>e.t===t).map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("")}</optgroup>`).join("");}
+let exDetOpen=false;
 function renderSyllabus(){
- renderChips();const e=EXBY[curExam];const i=examInfo(e.id);const p=examPct(e);
- document.getElementById("exinfo").innerHTML=`<div class="row"><div><h2>${esc(e.name)}</h2><span class="small muted">${esc(e.body)} · ${i.date?fmtDate(i.date)+(i.confirmed?"":" (expected)"):esc(i.label)}</span></div><span class="num" style="font-size:1.3rem;font-weight:600">${p}% done</span></div>
- ${overviewHtml(e)}
+ const xs=document.getElementById("exsel");if(xs.value!==curExam)xs.value=curExam;
+ const e=EXBY[curExam];const i=examInfo(e.id);const p=examPct(e);const dl0=daysTo(i.date);
+ document.getElementById("exinfo").innerHTML=`<div class="exline"><div style="min-width:0"><div class="small muted">${i.date?fmtDate(i.date)+(i.confirmed?"":" (expected)")+(dl0!=null&&dl0>=0?` · <span class="exdays">${dl0===0?"today":dl0+" days left"}</span>`:""):esc(i.label)}</div></div><span class="num" style="font-size:1.15rem;font-weight:600">${p}% done</span></div>
+ <details class="gdet" id="exdet" ${exDetOpen?"open":""}><summary>Exam pattern, difficulty, cutoffs</summary><div style="display:grid;gap:12px;margin-top:10px">${overviewHtml(e)}
  <div class="stages">${e.stages.map(s=>`<div class="stage"><b>${esc(s.n)}</b><span class="small muted">${esc(s.d)}</span></div>`).join("")}</div>
- ${e.note?`<div class="note">${esc(e.note)}</div>`:""}`;
- document.getElementById("upnext").innerHTML=upNextHtml(e);
+ ${e.note?`<div class="note">${esc(e.note)}</div>`:""}</div></details>`;
  const dl={"":"Any demand",H:"High",M:"Medium",L:"Low"};
+ const mf=showMat||!!curSrc||bookOrder;
  document.getElementById("srcf").innerHTML=`<span class="label">Demand</span>`+["","H","M","L"].map(f=>`<button class="chip" data-dem="${f}" aria-pressed="${f===curDem}">${f?`<i class="dd d${f}"></i>`:""}${dl[f]}</button>`).join("")
-  +`<span class="dmsep"></span><button class="chip" data-ord aria-pressed="${!bookOrder}" title="Learning first, then high-demand topics, done topics last">Study order</button><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button>`
-  +`<button class="chip" data-mf aria-pressed="${showMat||!!curSrc}" aria-expanded="${showMat||!!curSrc}">My material${curSrc?": "+esc(SRC[curSrc][0]):""} ▾</button>`
-  +(showMat||curSrc?`<div class="matrow">`+[["","All topics"],["=","Match"],["-","No match"],["+","My material"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<span class="small muted">Compares each topic with your Study Material folders · <a class="lnk" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></span></div>`:"");
+  +`<span class="dmsep"></span><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button>`
+  +`<button class="chip" data-mf aria-pressed="${!!curSrc||bookOrder}" aria-expanded="${mf}">More filters${curSrc?": "+esc(SRC[curSrc][0]):bookOrder?": book order":""} ▾</button>`
+  +(mf?`<div class="matrow"><button class="chip" data-ord aria-pressed="${bookOrder}" title="Off: learning first, then high-demand topics, done topics last">Book order</button><span class="dmsep"></span>`+[["","All topics"],["=","Match"],["-","No match"],["+","My material"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<span class="small muted">Match = in your Study Material folders · <a class="lnk" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></span></div>`:"");
  document.getElementById("mods").innerHTML=examMods(e).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b]).filter(m=>(!curSrc||MODS[m].src.includes(curSrc))&&(!curDem||MODS[m].t.some((_,k)=>topicDem(m,k)===curDem&&(!curSrc||MODS[m].src[k]===curSrc)))).map(m=>{const M=MODS[m];const pc=modPct(m);const pr=state.progress[m]||{};const open=openMods.has(m);
     const ks=topicOrder(m).filter(k=>(!curSrc||M.src[k]===curSrc)&&(!curDem||topicDem(m,k)===curDem)&&!(hideDone&&(pr[M.ids[k]]||0)>=2));
     const nk=studyOrder(m).find(k=>(pr[M.ids[k]]||0)<2);const all=examsOf(m).length;
-    return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div><div class="tags">${GUIDE[m]?`<span class="gc">#${orderOf[m]}</span>${wtChip(m)}<span class="gc imp-${IMPC[GUIDE[m].imp]}">${esc(GUIDE[m].imp)}</span>`:""}</div>${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
+    return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div>${GUIDE[m]&&GUIDE[m].wt!=null?`<div class="tags">${wtChip(m)}</div>`:""}${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
   <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
   ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
     const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:te.length<all?`<span class="tx">Only in ${te.map(x=>esc(EXS[x])).join(", ")}</span>`:""}${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(t)}">📁 Notes</a>`:""}`;
@@ -923,36 +945,33 @@ function dayRow(m,k,sub){const M=MODS[m],v=(state.progress[m]||{})[M.ids[k]]||0,
  return `<div class="unr"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${sub?`<span class="muted">${esc(M.n)} · </span>`:""}${esc(M.t[k])}${DRV[m]&&DRV[m].ch[k]?` <a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(M.t[k])}">📁</a>`:""}${r?`<span class="dref small muted">${esc(r)}</span>`:""}</span><button class="sbtn ${v?"s"+v:""}" data-um="${m}" data-uk="${k}">${TSTATE[v]}</button></div>`;}
 function todayPlanHtml(){
  const i=planIdx();
- if(i<0)return `<div class="upnext"><div class="row"><span class="label">Study next · Day plan</span></div><div class="small muted">Your day plan starts ${fmtDate(planStart())}. Day 1 is ${esc(dayName(DAYPLAN[0]))}.</div></div>`;
+ if(i<0)return `<div class="upnext"><div class="row"><span class="label">Day plan</span></div><div class="small muted">Your day plan starts ${fmtDate(planStart())}. Day 1 is ${esc(dayName(DAYPLAN[0]))}.</div></div>`;
  if(i>=DAYPLAN.length)return "";
  const d=DAYPLAN[i],[m,ks,kd,x]=d;const done=(mm,k)=>((state.progress[mm]||{})[MODS[mm].ids[k]]||0)>=2;
  const late=[];for(let j=0;j<i;j++){const [a,b]=DAYPLAN[j];if(!MODS[a])continue;b.forEach(k=>{if(!done(a,k)&&!(a===m&&ks.includes(k))&&!late.some(z=>z[0]===a&&z[1]===k))late.push([a,k]);});}
  const kind=MODS[m]?(kd==="t"?"PYQ test":kd==="p"?"Practice":"New topics"):dayName(d);
  const nx=DAYPLAN[i+1];
- return `<div class="upnext"><div class="row"><span class="label">Study next · Today, Day ${i+1} of ${DAYPLAN.length}</span><span class="small muted">${esc(kind)}</span></div>
- <div><b>${esc(dayName(d))}</b>${x?`<div class="small muted">${esc(x)}</div>`:""}</div>
+ return `<div class="upnext"><div class="row"><span class="label">Today · Day ${i+1} of ${DAYPLAN.length}</span><span class="small muted">${esc(kind)}</span></div>
+ <div><div class="dayname">${esc(dayName(d))}</div>${x?`<div class="small muted">${esc(x)}</div>`:""}</div>
  ${MODS[m]?ks.map(k=>dayRow(m,k)).join(""):""}
- ${late.length?`<div class="label" style="margin-top:4px">Catch up · ${late.length} topic${late.length>1?"s":""} from earlier days</div>${late.slice(0,4).map(([a,k])=>dayRow(a,k,1)).join("")}${late.length>4?`<div class="small muted">+ ${late.length-4} more. Fall far behind? Move the plan start date in the Guide tab.</div>`:""}`:""}
+ ${late.length?`<div class="label" style="margin-top:4px">Catch up · ${late.length} topic${late.length>1?"s":""} from earlier days</div>${late.slice(0,4).map(([a,k])=>dayRow(a,k,1)).join("")}${late.length>4?`<div class="small muted">+ ${late.length-4} more. Far behind? Move the start date in More › Study plan.</div>`:""}`:""}
  ${nx?`<div class="small muted">Tomorrow: ${esc(dayName(nx))}${MODS[nx[0]]&&nx[1].length?" · "+nx[1].map(k=>esc(MODS[nx[0]].t[k])).join(", ")+(nx[2]==="p"?" (practice)":""):nx[3]?" · "+esc(nx[3]):""}</div>`:`<div class="small muted">Last day of round 1.</div>`}</div>`;
 }
 // Study order: topics you're learning, then not started by demand (High → Low), then done. Ties keep syllabus order.
 const DRANK={H:0,M:1,L:2};
 function studyOrder(m){const pr=state.progress[m]||{};const r=k=>{const v=pr[MODS[m].ids[k]]||0;return v===1?0:v===0?1+DRANK[topicDem(m,k)]:10+v;};return MODS[m].t.map((_,k)=>k).sort((a,b)=>r(a)-r(b)||a-b);}
 const topicOrder=m=>bookOrder?MODS[m].t.map((_,k)=>k):studyOrder(m);
-// The subject to study next in this exam: your pinned Guide subject if this exam has it, else the first unfinished one in Guide order.
-function upNextSub(e){const ms=examMods(e);const pin=curSubject(e.t);if(pin&&ms.includes(pin)&&pctOf(pin)<100)return pin;return ms.filter(m=>modPct(m).done<MODS[m].ids.length).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b])[0]||null;}
-function upNextHtml(e){
- if(e.t==="tech"){const h=todayPlanHtml();if(h)return h;}
- const m=upNextSub(e);if(!m)return `<div class="upnext"><b>Every topic for ${esc(e.name)} is done.</b><span class="small muted">Keep revising from the Guide tab.</span></div>`;
- const M=MODS[m],pr=state.progress[m]||{};const todo=studyOrder(m).filter(k=>(pr[M.ids[k]]||0)<2);const ks=(todo.filter(k=>topicExams(m,k).includes(e.id)).length?todo.filter(k=>topicExams(m,k).includes(e.id)):todo).slice(0,4);const pc=modPct(m);
- return `<div class="upnext"><div class="row"><span class="label">Study next · ${esc(M.n)}</span><span class="small muted num">${pc.done}/${pc.total} done</span></div>${ks.map(k=>{const v=pr[M.ids[k]]||0;const dm=topicDem(m,k);return `<div class="unr"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${esc(M.t[k])}${DRV[m]&&DRV[m].ch[k]?` <a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(M.t[k])}">📁</a>`:""}</span><button class="sbtn ${v?"s"+v:""}" data-um="${m}" data-uk="${k}">${TSTATE[v]}</button></div>`;}).join("")}</div>`;
-}
+// Today: the civil day plan, or (after day 121) the next unfinished civil topic. One non-tech topic alongside.
+function nextHtml(t,lab){const m=curSubject(t);if(!m)return "";const k=curTopic(m);if(k==null)return "";const pc=modPct(m);
+ return `<div class="upnext slim"><div class="row"><span class="label">${lab} · ${esc(MODS[m].n)}</span><span class="small muted num">${pc.done}/${pc.total} done</span></div>${dayRow(m,k)}</div>`;}
+const todayHtml=()=>todayPlanHtml()||nextHtml("tech","Civil");
 // With a Match / demand filter on, "Mark all done" and "Reset" only touch the topics you can see.
 const shownTopics=m=>MODS[m].t.map((_,k)=>k).filter(k=>(!curSrc||MODS[m].src[k]===curSrc)&&(!curDem||topicDem(m,k)===curDem));
 function renderExTable(){
  document.getElementById("extable").innerHTML=EXAMS.map(e=>{const i=examInfo(e.id);
  const d=e.def,mine=state.exams[e.id]||{};const stale=mine.date!==undefined&&(mine.date!==d.date||!!mine.confirmed!==d.confirmed)&&!!d.date;
- return `<div class="exrow"><div class="nm"><div style="font-weight:600">${esc(e.name)}</div><div class="small muted">${esc(i.label)}</div>${d.src?`<div class="small muted">Source: ${esc(d.src)}</div>`:""}${stale?`<button class="lnk" data-usedef="${e.id}">Use latest: ${fmtDate(d.date)}${d.confirmed?" (confirmed)":" (expected)"}</button>`:""}</div>
+ const dl=daysTo(i.date);
+ return `<div class="exrow"><div class="nm"><div style="font-weight:600">${esc(e.name)}${dl!=null&&dl>=0&&!DONEST.includes(i.status)?` <span class="small exdays" style="color:var(--accent)">· ${dl===0?"today":dl+" days"}</span>`:""}</div><div class="small muted">${esc(i.label)}</div>${d.src?`<div class="small muted">Source: ${esc(d.src)}</div>`:""}${stale?`<button class="lnk" data-usedef="${e.id}">Use latest: ${fmtDate(d.date)}${d.confirmed?" (confirmed)":" (expected)"}</button>`:""}</div>
  <div class="f"><label for="d-${e.id}">Exam date</label><input type="date" id="d-${e.id}" data-ed="${e.id}" data-f="date" value="${esc(i.date)}"></div>
  <label class="chk"><input type="checkbox" id="c-${e.id}" data-ed="${e.id}" data-f="confirmed" ${i.confirmed?"checked":""}> Confirmed</label>
  <div class="f"><label for="s-${e.id}">Status</label><select id="s-${e.id}" data-ed="${e.id}" data-f="status">${STATUS.map(s=>`<option value="${s[0]}" ${s[0]===i.status?"selected":""}>${s[1]}</option>`).join("")}</select></div>
@@ -1019,9 +1038,7 @@ function renderGuide(){
  else verdict=`No upcoming ${t==="tech"?"technical":"non-tech"} exam date set. Add dates in the Exam dates tab.`;
  document.getElementById("gplan").innerHTML=`<div class="f" style="max-width:190px"><label for="gStart">Plan start date</label><input type="date" id="gStart" value="${esc(P.st)}"></div>
   <div class="gsum"><div><span class="label">Full plan</span><div class="num" style="font-size:1.2rem;font-weight:600">${t==="tech"?DAYPLAN.length+" days":+P.weeks.toFixed(1)+" weeks"}</div><div class="small muted">${fmtDate(P.st)} → ${fmtDate(P.end)}</div></div><div class="small" style="min-width:0">${verdict}</div></div>`;
- document.getElementById("gnow").innerHTML=nowHtml(t);
  document.getElementById("gseq").innerHTML=seqHtml(t);
- document.getElementById("grev").innerHTML=revHtml(8);
  document.getElementById("gweak").innerHTML=weakHtml();
  document.getElementById("gphases").innerHTML=TRACKS[t].phases.map(ph=>`<div class="phase"><div><h2>${esc(ph.n)}</h2><div class="small muted">${esc(ph.note)}</div></div>
   <div class="gcards">${ph.m.map(m=>{const g=GUIDE[m],M=MODS[m],p=modPct(m),pct=Math.round(p.done*100/p.total),pd=P.per[m],y=state.plan.pyq[m]||0;
@@ -1047,41 +1064,40 @@ const pctOf=m=>{const p=modPct(m);return Math.round(p.done*100/p.total);};
 function curSubject(t){const pin=(state.plan.cur||{})[t];if(pin&&MODS[pin]&&pctOf(pin)<100)return pin;if(t==="tech"){const ps=planSubject();if(ps&&pctOf(ps)<100)return ps;}return trackMods(t).find(m=>pctOf(m)<100)||null;}
 function curTopic(m){const s=state.progress[m]||{};const ids=MODS[m].ids;const td=DAYPLAN[planIdx()];if(td&&td[0]===m){const k=td[1].find(k=>(s[ids[k]]||0)<2);if(k!=null)return k;}let k=ids.findIndex(id=>s[id]===1);if(k<0)k=ids.findIndex(id=>!s[id]);return k<0?null:k;}
 const wtChip=m=>GUIDE[m].wt!=null?`<span class="gc wt">~${GUIDE[m].wt} Qs / 100</span>`:"";
-function nowHtml(t,w){w=w||"g";
- const m=curSubject(t);const pin=(state.plan.cur||{})[t]||"";
- const sel=`<select id="cur-${w}-${t}" data-cur="${t}" aria-label="Choose current subject"><option value="">Auto (next in order)</option>${trackMods(t).map(x=>`<option value="${x}" ${x===pin?"selected":""}>#${orderOf[x]} ${esc(MODS[x].n)}</option>`).join("")}</select>`;
- if(!m)return `<div class="row"><span class="label">Now studying · ${TRACKS[t].n}</span></div><div class="empty">Every subject in this track is done. Keep revising from "Revise today".</div>`;
- const M=MODS[m],k=curTopic(m),s=(state.progress[m]||{});const v=k==null?0:(s[M.ids[k]]||0);const p=modPct(m);const nxt=trackMods(t)[trackMods(t).indexOf(m)+1];
- return `<div class="row"><span class="label">Now studying · ${TRACKS[t].n}</span><span class="small muted">${pin?"Chosen by you":"Auto: next in order"}</span></div>
- <div class="nowsub"><span class="nowno">#${orderOf[m]}</span><div style="min-width:0"><h3>${esc(M.n)}</h3><div class="gchips" style="margin-top:4px">${wtChip(m)}<span class="gc imp-${IMPC[GUIDE[m].imp]}">${esc(GUIDE[m].imp)}</span><span class="gc">${esc(GUIDE[m].d)}</span></div></div></div>
- <div style="display:grid;gap:4px"><div class="row small"><span class="muted">Topics ${p.done}/${p.total}</span><span class="num">${pctOf(m)}%</span></div><div class="bar"><i style="width:${pctOf(m)}%"></i></div></div>
- ${k==null?"":`<div class="nowtopic"><span class="label">Current topic · ${k+1} of ${M.t.length}</span><div class="nm">${esc(M.t[k])}</div><div class="row" style="justify-content:flex-start;gap:8px">${v===0?`<button class="btn ghost sm" data-now="${m}|${k}|1">Start learning</button>`:`<span class="sbtn s1" style="cursor:default">Learning</span>`}<button class="btn sm" data-now="${m}|${k}|2">Mark done → next topic</button><button class="lnk" data-open="${m}">All topics</button></div></div>`}
- <div class="row small"><span class="muted">${nxt?"Up next: #"+orderOf[nxt]+" "+esc(MODS[nxt].n):"Last subject in this track"}</span>${sel}</div>`;
-}
 function seqHtml(t){
- const P=planDates(t);const cur=curSubject(t);
- return `<div class="seqwrap"><table class="seq"><thead><tr><th>#</th><th>Subject</th><th>Weightage</th><th>Importance</th><th>Time</th><th>Plan</th><th>Progress</th><th></th></tr></thead><tbody>${trackMods(t).map(m=>{const g=GUIDE[m],pc=pctOf(m),pd=P.per[m];
+ const P=planDates(t);const cur=curSubject(t);const pin=(state.plan.cur||{})[t];
+ return `${pin&&MODS[pin]?`<div class="small" style="padding:0 16px 10px">You chose ${esc(MODS[pin].n)} to study now. <button class="lnk" data-pin="${t}|">Back to plan order</button></div>`:""}<div class="seqwrap"><table class="seq"><thead><tr><th>#</th><th>Subject</th><th>Weightage</th><th>Importance</th><th>Time</th><th>Plan</th><th>Progress</th><th></th></tr></thead><tbody>${trackMods(t).map(m=>{const g=GUIDE[m],pc=pctOf(m),pd=P.per[m];
   return `<tr class="${m===cur?"cur":""}"><td class="num">${orderOf[m]}</td><td><b>${esc(MODS[m].n)}</b>${m===cur?' <span class="pill st-applied">Now</span>':""}</td><td class="small">${esc(g.wtx)}</td><td><span class="gc imp-${IMPC[g.imp]}">${esc(g.imp)}</span></td><td class="num small">${durTxt(m,1)}</td><td class="small num">${fmtDate(pd.from).replace(/ \d{4}$/,"")} → ${fmtDate(pd.to).replace(/ \d{4}$/,"")}</td><td><div class="sqp"><div class="bar"><i style="width:${pc}%"></i></div><span class="small num">${pc}%</span></div></td><td>${m===cur?"":`<button class="lnk" data-pin="${t}|${m}">Study now</button>`}</td></tr>`;}).join("")}</tbody></table></div>`;
 }
 function setCur(t,m){setPlan({cur:{...(state.plan.cur||{}),[t]:m}});}
 
 let exTableFocus=false;
-function renderAll(){const R={guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderLedger,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
-function renderOverview(){["tech","non"].forEach(t=>{const el=document.getElementById("onow-"+t);if(!(document.activeElement&&el.contains(document.activeElement)&&document.activeElement.tagName==="SELECT"))el.innerHTML=nowHtml(t,"o");});document.getElementById("orev").innerHTML=revHtml(4);renderStats();document.getElementById("osplit").innerHTML=splitHtml(Object.keys(MODS).filter(m=>EXAMS.some(e=>examMods(e).includes(m))),"os");renderCards();renderChart();renderMocks();renderRecent();}
+function renderAll(){const R={guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
+function renderOverview(){renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
+ const L=revDue();document.getElementById("orev").innerHTML=L.length?`<div class="panel" style="gap:4px"><div class="row"><h3>Revise today</h3><span class="small muted">${L.length} due</span></div><div>${revHtml(4)}</div></div>`:"";
+ document.getElementById("onon").innerHTML=nextHtml("non","Non-tech");}
+function renderJournal(){renderLedger();renderChart();renderMocks();}
+function renderMore(){const nx=EXAMS.map(e=>({e,i:examInfo(e.id)})).filter(x=>x.i.date&&!DONEST.includes(x.i.status)&&daysTo(x.i.date)>=0).sort((a,b)=>a.i.date.localeCompare(b.i.date))[0];const i=planIdx();
+ document.getElementById("mi-exams").textContent=nx?`Next: ${nx.e.name} in ${daysTo(nx.i.date)} days · dates, status, roll numbers`:"Dates, status, roll numbers";
+ document.getElementById("mi-guide").textContent=(i>=0&&i<DAYPLAN.length?`Day ${i+1} of ${DAYPLAN.length} · `:"")+"subject order, weak spots, PYQ counts";
+ document.getElementById("mi-ver").textContent="This copy: "+appVer();}
 
 /* ---------------- EVENTS ---------------- */
 document.addEventListener("click",ev=>{
  const b=ev.target.closest("button");if(!b)return;
  if(b.dataset.tab)showTab(b.dataset.tab);
  else if(b.dataset.go)showTab(b.dataset.go);
- else if(b.dataset.exam){curExam=b.dataset.exam;renderSyllabus();showTab("syllabus");}
+ else if(b.dataset.exam){curExam=b.dataset.exam;showTab("syllabus");}
+ else if(b.dataset.logtoday){const d=DAYPLAN[planIdx()],jm=document.getElementById("jModule"),jt=document.getElementById("jTopics");
+  if(d&&MODS[d[0]]){if(!jm.value&&[...jm.options].some(o=>o.value===d[0]))jm.value=d[0];if(!jt.value&&d[1].length)jt.value=d[1].map(k=>MODS[d[0]].t[k]).join(", ");}
+  showTab("journal");document.getElementById("jHours").focus();}
+ else if(b.dataset.whatsnew){showUpdates();}
  else if(b.dataset.dem!==undefined){curDem=b.dataset.dem;if(curDem)examMods(EXBY[curExam]).forEach(m=>{if(MODS[m].t.some((_,k)=>topicDem(m,k)===curDem))openMods.add(m);});renderSyllabus();}
  else if(b.dataset.src!==undefined){curSrc=b.dataset.src;if(curSrc)examMods(EXBY[curExam]).forEach(m=>{if(MODS[m].src.includes(curSrc))openMods.add(m);});renderSyllabus();}
- else if(b.dataset.sel){curExam=b.dataset.sel;renderSyllabus();}
  else if(b.dataset.mod){const m=b.dataset.mod;openMods.has(m)?openMods.delete(m):openMods.add(m);renderSyllabus();}
  else if(b.dataset.ord!==undefined){bookOrder=!bookOrder;renderSyllabus();}
  else if(b.dataset.hd!==undefined){hideDone=!hideDone;renderSyllabus();}
- else if(b.dataset.mf!==undefined){if(curSrc){curSrc="";showMat=false;}else showMat=!showMat;renderSyllabus();}
+ else if(b.dataset.mf!==undefined){if(curSrc||bookOrder){curSrc="";bookOrder=false;showMat=false;}else showMat=!showMat;renderSyllabus();}
  else if(b.dataset.m||b.dataset.um){const m=b.dataset.m||b.dataset.um,kk=+(b.dataset.k??b.dataset.uk),id=MODS[m].ids[kk];const v=((state.progress[m]||{})[id]||0);
   // Tapping a Revised topic wraps to Not started and wipes its done date and revision count: ask first, one stray tap shouldn't cost that.
   if(v===3&&!confirm("Set \""+MODS[m].t[kk]+"\" back to Not started? Its done date and revisions ("+(((state.revs[m]||{})[id])||0)+" of 3) are cleared."))return;
@@ -1089,7 +1105,6 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.all){const m=b.dataset.all,v=+b.dataset.v,ks=shownTopics(m),part=ks.length<MODS[m].ids.length,pr=state.progress[m]||{};
   if(!v&&ks.some(k=>pr[MODS[m].ids[k]])&&!confirm(part?"Reset the "+ks.length+" topics shown in "+MODS[m].n+" to Not started? This also clears their revision dates.":"Reset every topic in "+MODS[m].n+" to Not started? This also clears its revision dates."))return;
   ks.forEach(k=>{const i=MODS[m].ids[k];const c=(state.progress[m]||{})[i]||0;applyTopic(m,i,v?Math.max(v,c):0);});saveMod(m);}
- else if(b.dataset.now){const [m,k,v]=b.dataset.now.split("|");setTopic(m,MODS[m].ids[+k],+v);}
  else if(b.dataset.pin){const [t,m]=b.dataset.pin.split("|");setCur(t,m);}
  else if(b.dataset.rev){const [m,id]=b.dataset.rev.split("|");markRevised(m,id);}
  else if(b.dataset.track){curTrack=b.dataset.track;renderGuide();}
@@ -1100,7 +1115,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.cmn!==undefined){cm.min=+b.dataset.cmn;renderCommon();}
  else if(b.dataset.cmclr){cm.type="all";cm.exams.clear();cm.match="any";cm.min=0;cm.subs.clear();renderCommon();}
  else if(b.dataset.cmsel!==undefined){cm.sel=b.dataset.cmsel||null;renderCommon();if(cm.sel)document.getElementById("cmdetail").scrollIntoView({behavior:"smooth",block:"nearest"});}
- else if(b.dataset.open){const m=b.dataset.open;const ex=EXAMS.find(e=>e.id===curExam&&examMods(e).includes(m))||EXAMS.find(e=>examMods(e).includes(m));curExam=ex.id;curSrc="";curDem="";openMods.add(m);renderSyllabus();showTab("syllabus");}
+ else if(b.dataset.open){const m=b.dataset.open;const ex=EXAMS.find(e=>e.id===curExam&&examMods(e).includes(m))||EXAMS.find(e=>examMods(e).includes(m));curExam=ex.id;curSrc="";curDem="";openMods.add(m);showTab("syllabus");}
  else if(b.dataset.usedef){const d=EXBY[b.dataset.usedef].def;exTableFocus=false;setExam(b.dataset.usedef,{date:d.date,confirmed:d.confirmed});renderExTable();}
  else if(b.dataset.more){ledgerN+=LEDGER_PAGE;renderLedger();}
  else if(b.dataset.del){if(b.dataset.confirm){pendingDel=null;delEntry(b.dataset.del);}else{pendingDel=b.dataset.del;renderLedger();setTimeout(()=>{if(pendingDel===b.dataset.del){pendingDel=null;renderLedger();}},4000);}}
@@ -1115,7 +1130,7 @@ document.getElementById("extable").addEventListener("change",ev=>{const el=ev.ta
 document.getElementById("v-guide").addEventListener("change",ev=>{const el=ev.target;
  if(el.id==="gStart"){el.blur();if(el.value&&!validDate(el.value)){alert("That start date doesn't look right. Pick a real date between 2000 and 2100.");renderGuide();return;}setPlan({[curTrack==="tech"?"dayStart":curTrack+"Start"]:el.value});}
  else if(el.dataset.pyq){const pq={...state.plan.pyq,[el.dataset.pyq]:Math.min(100000,Math.max(0,Math.round(+el.value||0)))};el.blur();setPlan({pyq:pq});}});
-document.addEventListener("change",ev=>{const el=ev.target;if(el.dataset&&el.dataset.cur){el.blur();setCur(el.dataset.cur,el.value);}});
+document.getElementById("exsel").addEventListener("change",ev=>{curExam=ev.target.value;renderSyllabus();});
 document.getElementById("jExam").addEventListener("change",fillModules);
 document.getElementById("fExam").addEventListener("change",()=>{ledgerN=LEDGER_PAGE;renderLedger();});
 document.getElementById("fType").addEventListener("change",()=>{ledgerN=LEDGER_PAGE;renderLedger();});
@@ -1170,12 +1185,12 @@ document.querySelector("nav.tabs").addEventListener("keydown",e=>{const B=[...do
 function flushProgress(){if(mode!=="db")return;for(const k in ptimers){clearTimeout(ptimers[k]);db.doc("progress/"+k).set({s:{...(state.progress[k]||{})},d:{...(state.dates[k]||{})},r:{...(state.revs[k]||{})}}).catch(err);delete ptimers[k];}}
 window.addEventListener("pagehide",()=>{flushNote();flushProgress();});
 document.getElementById("jDate").value=iso(today());document.getElementById("jDate").max=iso(today());
-fillSelects();syncMock();
+fillSelects();fillExSel();syncMock();
 document.addEventListener("click",ev=>{const d=document.querySelector(".cmpick[open]");if(d&&(!d.contains(ev.target)||ev.target.closest("[data-cmdone]")))d.open=false;});
 document.addEventListener("change",ev=>{const c=ev.target;if(c.dataset&&c.dataset.cms){c.checked?cm.subs.add(c.dataset.cms):cm.subs.delete(c.dataset.cms);renderCommon();}});
-document.addEventListener("toggle",ev=>{const d=ev.target;if(d.dataset&&d.dataset.det){d.open?openNotes.add(d.dataset.det):openNotes.delete(d.dataset.det);}},true);
+document.addEventListener("toggle",ev=>{const d=ev.target;if(d.id==="exdet")exDetOpen=d.open;if(d.dataset&&d.dataset.det){d.open?openNotes.add(d.dataset.det):openNotes.delete(d.dataset.det);}},true);
 renderVer();
-const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams"].includes(h))showTab(h);
+const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more"].includes(h))showTab(h);
 renderAll();
 /* ---------------- STORAGE: Firebase sync (own account) or this device ---------------- */
 const m=document.getElementById("mode"),authBtn=document.getElementById("authBtn");
