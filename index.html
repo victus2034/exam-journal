@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-06.22">
+<meta name="app-version" content="2026-12-15.23">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -199,6 +199,22 @@ table.cmt td.est{background:var(--sunk);color:var(--fg)}
 .dm.dH{background:var(--bad-soft,#fde8e8);color:var(--bad,#b42318)}.dm.dM{background:var(--warn-soft,#fef3c7);color:var(--warn,#a15c07)}.dm.dL{background:var(--line);color:var(--muted)}
 .tx{font-size:.72rem;color:var(--muted)}.tlk{font-size:.72rem;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}.tlk:hover{text-decoration:underline}.topic.nx .nm>:first-child{opacity:.85}.nxl{color:var(--warn);font-weight:600}.tn{font-style:italic}
 .dmsep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+/* 2026-12-15 clean topic list: one demand dot, extras only when they say something new, done topics sink and fade. */
+.sylbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sylbar .label{margin-right:2px}
+.matrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-basis:100%;padding-top:4px}
+.dd{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px;flex:none}
+.dd.dH{background:var(--bad)}.dd.dM{background:var(--warn)}.dd.dL{background:var(--line);box-shadow:inset 0 0 0 1px var(--muted)}
+.topic.dn .nm{color:var(--muted)}.topic.dn .dd{opacity:.45}
+.topic .tq:empty{display:none}
+.mnext{font-size:.8rem;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mnext b{color:var(--fg);font-weight:500}
+.minfo{flex-basis:100%;font-size:.75rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.upnext{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.upnext .row{gap:8px}
+.unr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;border-top:1px dashed var(--line)}
+.unr:first-of-type{border-top:0}
+.unr .nm{font-size:.92rem;min-width:0}
 .cmtop{display:grid;gap:6px}.cmtl{display:grid;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .cmti{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-top:1px solid var(--line);font-size:.85rem}.cmti:first-child{border-top:0}.cmti span:last-child{white-space:nowrap}.cmti.dn span:first-child{text-decoration:line-through;color:var(--muted)}
 
@@ -361,11 +377,8 @@ textarea{min-height:62px;resize:vertical}
  <section id="v-syllabus" role="tabpanel" aria-labelledby="t-syllabus" class="view" hidden style="display:grid;gap:16px">
   <div class="chips" id="exchips"></div>
   <div id="exinfo" style="display:grid;gap:12px"></div>
-  <div class="legend">
-   <span>Tap a topic's button to change it:</span>
-   <span><i class="dot"></i>Not started</span><span><i class="dot s1"></i>Learning</span><span><i class="dot s2"></i>Done</span><span><i class="dot s3"></i>Revised</span>
-  </div>
-  <div class="row"><div class="chips" id="srcf"></div><span class="small muted">Tags compare each topic with your Study Material folders · <a class="lnk" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></span></div>
+  <div id="upnext"></div>
+  <div class="sylbar" id="srcf"></div>
   <div class="mods" id="mods"></div>
  </section>
 
@@ -407,7 +420,7 @@ textarea{min-height:62px;resize:vertical}
 
  <!-- EXAMS -->
  <section id="v-exams" role="tabpanel" aria-labelledby="t-exams" class="view" hidden style="display:grid;gap:14px">
-  <div class="note">Dates with a dashed tag are my estimates from past cycles. When a notification comes out, put the real date here and tick <b>Confirmed</b>. Always check the official site.</div>
+  <div class="note">Each exam shows where its date comes from. Unticked dates are expected (a calendar or tentative notice), not final. When the admit card or a firm notice comes out, put the real date here and tick <b>Confirmed</b>.</div>
   <div class="extable" id="extable"></div>
  </section>
 </div>
@@ -457,37 +470,37 @@ const CIVIL=["bm","est","surv","sm","sa","rcc","steel","soil","fm","ocf","hm","h
 const EXAMS=[
  {id:"sscje",name:"SSC JE (Civil)",t:"tech",body:"Staff Selection Commission",
   stages:[{n:"Paper 1 · CBT (qualifying)",d:"Reasoning 50 · General Awareness 50 · Civil 100 Qs · 200 marks · 2 hrs · −0.25",m:["reas","gk","sci","ca",...CIVIL]},{n:"Paper 2 · CBT (merit)",d:"Civil only · 100 Qs · 300 marks · 2 hrs · −1 per wrong",m:CIVIL},{n:"DV + Medical",d:"Final merit from Paper 2 only",m:[]}],
-  def:{date:"2026-11-02",confirmed:true,label:"Paper 1: 2–6 Nov 2026"},note:"From 2026, Paper 1 is only qualifying and merit is decided by Paper 2 alone. Paper 2 civil weightage drives the Guide order."},
+  def:{date:"",confirmed:false,label:"Paper 1 held Nov 2026 · result and Paper 2 date not announced yet",src:"SSC JE 2026 notice (2 Sep 2026) and SSC revised dates (26 Oct 2026). Last cycle, Paper 2 came about 5 months after Paper 1."},note:"SSC JE 2026 notice: Paper 1 only qualifies you; merit is Paper 2 alone. No civil topics were added or dropped vs 2025. Paper 2 civil weightage drives the Guide order."},
  {id:"rrbje",name:"RRB JE (Civil)",t:"tech",body:"Railway Recruitment Boards",
   stages:[{n:"CBT 1",d:"Maths 30 · Reasoning 25 · General Awareness 15 · General Science 30 · 100 Qs · 90 min · −1/3",m:["quant","advm","reas","gk","ca","sci"]},{n:"CBT 2",d:"GA 15 · Physics & Chemistry 15 · Computer 10 · Environment 10 · Technical 100 · 150 Qs · 2 hrs · −1/3",m:["gk","ca","sci","comp","env",...CIVIL]},{n:"DV + Medical",d:"",m:[]}],
-  def:{date:"",confirmed:false,label:"CEN 04/2026 · 4,029 posts · applied 14 Aug–13 Sep 2026 · CBT 1 date TBA"},note:"CBT 1 is qualifying only. CBT 2 decides merit, so the civil part matters most."},
+  def:{date:"",confirmed:false,label:"CEN 04/2026 · CBT 1 held 27–28 Oct 2026 · result and CBT 2 date not announced yet",src:"RRB revised CBT 1 schedule (2 Oct 2026); answer key out 11 Nov 2026."},note:"CEN 04/2026 pattern is the same as the last cycle. CBT 1 is qualifying only. CBT 2 decides merit, so the civil part matters most."},
  {id:"mppscae",name:"MPPSC AE (State Engineering Services)",t:"tech",body:"MP Public Service Commission",
-  stages:[{n:"Written · Part A",d:"General Knowledge (MP, India, World): MP history, geography, polity, economy · current events · ICT (computers) · 50 Qs · 150 marks",m:["gk","mpgk","ca","comp"]},{n:"Written · Part B",d:"Civil Engineering · 100 Qs · 300 marks · English only",m:CIVIL},{n:"Interview",d:"50 marks · total 500",m:[]}],
-  def:{date:"2027-03-21",confirmed:false,label:"Notification expected ~Dec 2026, exam ~Mar 2027"},note:"One 3-hour OMR paper with both parts. −1 mark per wrong answer. Recheck the official notification."},
+  stages:[{n:"Written · Part A",d:"General Knowledge (MP, India, World): MP history, geography, polity, economy · current events · ICT (computers) · 50 Qs · 150 marks",m:["gk","mpgk","ca","comp"]},{n:"Written · Part B",d:"Civil Engineering · 100 Qs · 300 marks · English only",m:CIVIL},{n:"Interview",d:"50 marks · total 500 · no pass mark",m:[]}],
+  def:{date:"2027-02-14",confirmed:false,label:"State Engineering Service Exam 2027: 14 Feb 2027 in MPPSC's calendar · advertisement not out yet",src:"MPPSC Exam Calendar 2027 (20 Nov 2026). A calendar date, so expect the advertisement to confirm or move it."},note:"Exam plan of 7 Jan 2026 (Advt 08/2025): one 3-hour OMR paper with both parts, 3 marks each, −1 per wrong answer, 40% needed in each part (30% for reserved MP candidates). Part A in Hindi and English. Recheck when the 2027 advertisement comes."},
  {id:"mpesb",name:"MPESB Sub Engineer (Group 3)",t:"tech",body:"MP Employees Selection Board",
-  stages:[{n:"Single CBT · Part A",d:"100 Qs: GK + current affairs, General Hindi, English, Maths, Reasoning, Science, Computer · no negative marking",m:["gk","mpgk","ca","eng","quant","reas","sci","comp"]},{n:"Single CBT · Part B",d:"100 marks: Civil technical · 200 Qs total · 3 hrs",m:CIVIL},{n:"Document verification",d:"",m:[]}],
-  def:{date:"2026-10-07",confirmed:true,label:"Group-3 (Second) 2026 · exam from 7 Oct 2026"},note:"General Hindi is also in Part A; it is not tracked here. The 2026 exam has started, so update your status in Exam dates."},
+  stages:[{n:"Single CBT · Part A",d:"100 Qs: GK + current affairs, General Hindi, English, Maths, Reasoning, Science, Computer · check negative marking in the Group-3 2026 rule book",m:["gk","mpgk","ca","eng","quant","reas","sci","comp"]},{n:"Single CBT · Part B",d:"100 marks: Civil technical · 200 Qs total · 3 hrs",m:CIVIL},{n:"Document verification",d:"",m:[]}],
+  def:{date:"2027-01-20",confirmed:true,label:"Group-3 2026 · moved from 7 Oct 2026 · CBT from 20 Jan 2027",src:"MPESB revised Group-3 2026 exam schedule (13 Oct 2026)."},note:"General Hindi is also in Part A; it is not tracked here. The 2026 exam was moved from 7 Oct 2026 to start on 20 Jan 2027."},
  {id:"mpdept",name:"MP dept JE/AE drives",t:"tech",body:"MP PWD, WRD, PHED, MPPKVVCL",
   stages:[{n:"Written test",d:"Mostly civil technical + MP GK",m:[...CIVIL,"mpgk","gk"]}],
-  def:{date:"",confirmed:false,label:"Irregular drives"},note:"Track each department's site. Same civil prep as SSC JE."},
+  def:{date:"",confirmed:false,label:"Irregular drives · no date",src:"Each department posts its own notice."},note:"Track each department's site. Same civil prep as SSC JE."},
  {id:"fcije",name:"FCI JE (Civil)",t:"tech",body:"Food Corporation of India",
   stages:[{n:"Phase 1 · CBT (qualifying)",d:"English 25 · Reasoning 25 · Numerical 25 · General Studies 25 · 100 Qs · 60 min · −1/4",m:["eng","reas","quant","gk","ca","comp"]},{n:"Phase 2 · Paper I",d:"English 25 · Reasoning 25 · Numerical 25 · General Studies 45 (GA, current events, computer) · 120 Qs · 90 min",m:["eng","reas","quant","gk","ca","comp"]},{n:"Phase 2 · Paper II",d:"Civil only · 60 Qs × 2 marks = 120 · 60 min · merit from Phase 2",m:CIVIL},{n:"Document verification",d:"",m:[]}],
-  def:{date:"",confirmed:false,label:"No 2026 notification yet"},note:"Comes every 2–3 years. Civil prep for SSC JE covers most of it."},
+  def:{date:"",confirmed:false,label:"No FCI JE notification yet (checked 15 Dec 2026)",src:"FCI recruitment page."},note:"Comes every 2–3 years. Civil prep for SSC JE covers most of it."},
  {id:"cgl",name:"SSC CGL",t:"non",body:"Staff Selection Commission",
-  stages:[{n:"Tier 1 · CBT",d:"Reasoning 25 · GA 25 · Quant 25 · English 25 · 60 min · qualifying",m:["reas","gk","ca","sci","quant","advm","eng"]},{n:"Tier 2 · CBT",d:"Maths 30 · Reasoning 30 · English 45 · GA 25 · Computer 20 · DEST typing (some posts)",m:["quant","advm","reas","eng","gk","ca","comp"]},{n:"DV",d:"",m:[]}],
-  def:{date:"2027-06-01",confirmed:false,label:"2027 notification ~Mar 2027"},note:"Typing test (DEST) applies only to some posts."},
+  stages:[{n:"Tier 1 · CBT",d:"Reasoning 25 · GA 25 · Quant 25 · English 25 · 200 marks · 60 min (15 per section) · −0.5 · qualifying",m:["reas","gk","ca","sci","quant","advm","eng"]},{n:"Tier 2 · CBT",d:"Maths 30 · Reasoning 30 · English 45 · GA 25 · Computer 20 · DEST typing (some posts)",m:["quant","advm","reas","eng","gk","ca","comp"]},{n:"DV",d:"",m:[]}],
+  def:{date:"",confirmed:false,label:"CGL 2026: Tier 1 held 30 Sep–Oct 2026 · Tier 2 date not announced · CGL 2027 not notified",src:"SSC CGL 2026 notice (21 May 2026) and Tier 1 admission notice (21 Sep 2026)."},note:"Typing test (DEST) applies only to some posts. CGL 2026 adds a Paper III (General Studies: Finance & Economics) for AAO posts."},
  {id:"ntpc",name:"RRB NTPC (Graduate)",t:"non",body:"Railway Recruitment Boards",
   stages:[{n:"CBT 1",d:"GA 40 (incl. basics of computers) · Maths 30 · Reasoning 30 · 90 min",m:["gk","ca","sci","comp","quant","advm","reas"]},{n:"CBT 2",d:"GA 50 (incl. basics of computers) · Maths 35 · Reasoning 35 · 90 min",m:["gk","ca","sci","comp","quant","advm","reas"]},{n:"Typing / CBAT, DV, Medical",d:"Depends on post",m:[]}],
-  def:{date:"",confirmed:false,label:"Check rrbapply.gov.in"},note:"GA has the most weight. Static GK and science are key."},
+  def:{date:"2026-12-23",confirmed:false,label:"CEN 06/2026 (Graduate) CBT 1: 23–31 Dec 2026, tentative",src:"RRB tentative CBT 1 schedule for CEN 06/2026 (1 Dec 2026)."},note:"GA has the most weight. Static GK and science are key."},
  {id:"ibps",name:"IBPS PO / Clerk",t:"non",body:"Institute of Banking Personnel Selection",
-  stages:[{n:"Prelims",d:"Quant 35 Qs (30 marks) · Reasoning 35 (40) · English 30 (30) · 60 min",m:["eng","bdi","quant","breas"]},{n:"Mains",d:"Reasoning 40 · GA/Banking/Digital 35 · English 35 · DA&I 35 · Descriptive 25 marks",m:["breas","bdi","quant","eng","bank","ca","desc"]},{n:"Interview (PO only)",d:"",m:[]}],
-  def:{date:"2027-08-15",confirmed:false,label:"PO prelims usually Aug"},note:"Revised pattern from 2025. Clerk has no interview. Puzzles and DI decide the cutoff."},
+  stages:[{n:"Prelims",d:"Quant 35 Qs (30 marks) · Reasoning 35 (40) · English 30 (30) · 60 min",m:["eng","bdi","quant","breas"]},{n:"Mains",d:"Reasoning 40 · GA/Banking/Digital 50 · English 40 · DA&I 40 · 170 Qs, 160 min · Descriptive 25 marks",m:["breas","bdi","quant","eng","bank","ca","desc"]},{n:"Interview (PO only)",d:"",m:[]}],
+  def:{date:"",confirmed:false,label:"PO 2026 interviews from 8 Dec 2026 · 2027 calendar not out yet",src:"IBPS CRP PO/MT-XVI interview call letters (2 Dec 2026). IBPS usually posts next year's calendar in January."},note:"PO 2026 mains went to 170 questions (from 145), going by coaching reports; check ibps.in for the 2027 notice. Clerk has no interview. Puzzles and DI decide the cutoff."},
  {id:"sbi",name:"SBI PO / Clerk",t:"non",body:"State Bank of India",
   stages:[{n:"Prelims",d:"English 40 · Quant 30 · Reasoning 30 · 60 min",m:["eng","bdi","quant","breas"]},{n:"Mains",d:"Reasoning & Computer 40 Qs (60) · DA&I 30 (60) · GA/Economy/Banking 50 (60) · English 35 (40) · Descriptive 50 marks (letter + essay)",m:["breas","bdi","quant","eng","bank","ca","comp","desc"]},{n:"Psychometric + GE + Interview (PO)",d:"",m:[]}],
-  def:{date:"",confirmed:false,label:"Watch sbi.bank.in careers"},note:"SBI Clerk prelims/mains has no interview."},
+  def:{date:"",confirmed:false,label:"PO 2026 done (prelims Aug, mains 12 Sep 2026) · 2027 not notified",src:"SBI careers: PO 2026 mains information booklet."},note:"SBI Clerk prelims/mains has no interview."},
  {id:"rbi",name:"RBI Grade B / Assistant",t:"non",body:"Reserve Bank of India",
   stages:[{n:"Grade B Phase 1",d:"GA 80 · English 30 · Quant 30 · Reasoning 60 · 200 marks",m:["gk","ca","bank","eng","quant","bdi","breas"]},{n:"Grade B Phase 2",d:"ESI 100 · English descriptive 100 · Finance & Management 100",m:["esi","fmgt","eng","desc"]},{n:"Assistant prelims + mains, LPT",d:"Bank-style quant, reasoning, English, GA, computer",m:["comp"]},{n:"Interview (Grade B)",d:"75 marks",m:[]}],
-  def:{date:"",confirmed:false,label:"Grade B notification usually mid-year"},note:"Assistant has a language proficiency test in Hindi for MP."}
+  def:{date:"",confirmed:false,label:"Grade B 2026 done (Phase 1 Jun, Phase 2 Jul 2026) · 2027 not notified",src:"RBI Grade B 2026 notice (Apr 2026)."},note:"Assistant has a language proficiency test in Hindi for MP."}
 ];
 const STATUS=[["prep","Preparing"],["applied","Form filled"],["admit","Admit card out"],["appeared","Appeared"],["selected","Selected"],["dropped","Skipping"]];
 // Exams you have already sat or are skipping never count as the "next" exam.
@@ -627,7 +640,7 @@ function examPct(e){let d=0,t=0;examMods(e).forEach(m=>{const p=modPct(m);d+=p.d
 const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
 
 /* ---------------- RENDER ---------------- */
-let curTab="overview", curExam="sscje", curSrc="", curDem="";
+let curTab="overview", curExam="sscje", curSrc="", curDem="", hideDone=false, bookOrder=false, showMat=false;
 const openMods=new Set();
 function showTab(t){curTab=t;document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===t);b.tabIndex=b.dataset.tab===t?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
@@ -859,7 +872,8 @@ const UPDATES=[
  {v:"2026-11-21.19",n:"Audit fixes 4",i:["A long link in a journal entry no longer pushes the page off-screen; Guide sequence text fits on phones","Signed in: opens offline still sync, old device data can't overwrite synced data, 500+ entries upload, sign-out shows this device's data","Exam notes save while typing; full storage warns; two tabs don't wipe each other; Mark all done / Reset follow the filter"]},
  {v:"2026-11-22.20",n:"Audit fixes 5",i:["Phones get a new build on the next open, not one open later","Tabs work with arrow keys; dialogs take focus and give it back when closed"]},
  {v:"2026-11-29.21",n:"Easier to read",i:["Light mode: amber, green, teal, red and grey text darkened so every label and tag passes the 4.5:1 readability bar"]},
- {v:"2026-12-06.22",n:"Audit fixes 6",i:["Tapping a Revised topic asks before wiping its revision history","Guide: a plan start after your exam says so (it showed \"Short by 3831 weeks\")","Next exam on the day shows Today"]}
+ {v:"2026-12-06.22",n:"Audit fixes 6",i:["Tapping a Revised topic asks before wiping its revision history","Guide: a plan start after your exam says so (it showed \"Short by 3831 weeks\")","Next exam on the day shows Today"]},
+ {v:"2026-12-15.23",n:"Cleaner syllabus + new exam dates",i:["Syllabus: a Study next box, topics sorted learning → high demand → done, one demand dot per topic; exam lists, match tags and subject details moved out of the way","Exam dates refreshed from official notices (MPESB moved to 20 Jan 2027, MPPSC SES 14 Feb 2027, NTPC 23 Dec 2026); each shows its source, and a Use latest button if yours differs","Pattern notes updated: SSC JE 2026, CGL 2026, MPPSC SES, IBPS PO mains"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -872,22 +886,43 @@ function showUpdates(){
 function renderChips(){document.getElementById("exchips").innerHTML=EXAMS.map(e=>`<button class="chip ${e.t}" data-sel="${e.id}" aria-pressed="${e.id===curExam}">${esc(e.name)}</button>`).join("");}
 function renderSyllabus(){
  renderChips();const e=EXBY[curExam];const i=examInfo(e.id);const p=examPct(e);
- document.getElementById("exinfo").innerHTML=`<div class="row"><div><h2>${esc(e.name)}</h2><span class="small muted">${esc(e.body)} · ${i.date?fmtDate(i.date)+(i.confirmed?"":" (estimate)"):esc(i.label)}</span></div><span class="num" style="font-size:1.3rem;font-weight:600">${p}% done</span></div>
+ document.getElementById("exinfo").innerHTML=`<div class="row"><div><h2>${esc(e.name)}</h2><span class="small muted">${esc(e.body)} · ${i.date?fmtDate(i.date)+(i.confirmed?"":" (expected)"):esc(i.label)}</span></div><span class="num" style="font-size:1.3rem;font-weight:600">${p}% done</span></div>
  ${overviewHtml(e)}
  <div class="stages">${e.stages.map(s=>`<div class="stage"><b>${esc(s.n)}</b><span class="small muted">${esc(s.d)}</span></div>`).join("")}</div>
  ${e.note?`<div class="note">${esc(e.note)}</div>`:""}`;
- document.getElementById("srcf").innerHTML=[["","All topics"],["=","Match"],["-","No match"],["+","My material"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<span class="dmsep"></span>`+[["","Any demand"],["H","High"],["M","Medium"],["L","Low"]].map(f=>`<button class="chip" data-dem="${f[0]}" aria-pressed="${f[0]===curDem}">${f[1]}</button>`).join("");
+ document.getElementById("upnext").innerHTML=upNextHtml(e);
+ const dl={"":"Any demand",H:"High",M:"Medium",L:"Low"};
+ document.getElementById("srcf").innerHTML=`<span class="label">Demand</span>`+["","H","M","L"].map(f=>`<button class="chip" data-dem="${f}" aria-pressed="${f===curDem}">${f?`<i class="dd d${f}"></i>`:""}${dl[f]}</button>`).join("")
+  +`<span class="dmsep"></span><button class="chip" data-ord aria-pressed="${!bookOrder}" title="Learning first, then high-demand topics, done topics last">Study order</button><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button>`
+  +`<button class="chip" data-mf aria-pressed="${showMat||!!curSrc}" aria-expanded="${showMat||!!curSrc}">My material${curSrc?": "+esc(SRC[curSrc][0]):""} ▾</button>`
+  +(showMat||curSrc?`<div class="matrow">`+[["","All topics"],["=","Match"],["-","No match"],["+","My material"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<span class="small muted">Compares each topic with your Study Material folders · <a class="lnk" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></span></div>`:"");
  document.getElementById("mods").innerHTML=examMods(e).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b]).filter(m=>(!curSrc||MODS[m].src.includes(curSrc))&&(!curDem||MODS[m].t.some((_,k)=>topicDem(m,k)===curDem&&(!curSrc||MODS[m].src[k]===curSrc)))).map(m=>{const M=MODS[m];const pc=modPct(m);const pr=state.progress[m]||{};const open=openMods.has(m);
-    return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div><div class="tags">${GUIDE[m]?chips(m):""}${M.g==="civil"?(M.folder?`<span class="fold">📁 ${esc(M.folder)}</span>`:`<span class="tg">No folder in your material</span>`):""}${M.g==="civil"?`<span class="gx">${M.src.filter(x=>x==="=").length} match · ${M.src.filter(x=>x==="-").length} no match · ${M.src.filter(x=>x==="+").length} mine</span>`:""}${e.stages.length>1?`<span class="gx">${modStages(e,m).map(s=>esc(s.split(" · ")[0])).join(" + ")}</span>`:""}</div></div>
+    const ks=topicOrder(m).filter(k=>(!curSrc||M.src[k]===curSrc)&&(!curDem||topicDem(m,k)===curDem)&&!(hideDone&&(pr[M.ids[k]]||0)>=2));
+    const nk=studyOrder(m).find(k=>(pr[M.ids[k]]||0)<2);const all=examsOf(m).length;
+    return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div><div class="tags">${GUIDE[m]?`<span class="gc">#${orderOf[m]}</span>${wtChip(m)}<span class="gc imp-${IMPC[GUIDE[m].imp]}">${esc(GUIDE[m].imp)}</span>`:""}</div>${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
   <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
-  ${open?`<div class="topics">${M.t.map((t,k)=>{if(curSrc&&M.src[k]!==curSrc)return "";const dm=topicDem(m,k);if(curDem&&dm!==curDem)return "";const v=pr[M.ids[k]]||0;const sg=SRC[M.src[k]];const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);return `<div class="topic${nx?" nx":""}"><span class="nm">${esc(t)}${sg?`<span class="mt ${sg[1]}">${sg[0]}</span>`:""}<span class="tq"><span class="dm d${dm}">${DEM[dm][0]} demand</span><span class="tx">${te.length} exam${te.length>1?"s":""}: ${te.map(x=>esc(EXS[x])).join(", ")}</span>${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener">📁 Notes</a>`:""}</span></span><button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}">${TSTATE[v]}</button></div>`;}).join("")}</div>
-  <div class="modtools">${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Open ${esc(M.folder)} folder</a>${DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 Short notes</a>`:""}`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
+  ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
+    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:te.length<all?`<span class="tx">Only in ${te.map(x=>esc(EXS[x])).join(", ")}</span>`:""}${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(t)}">📁 Notes</a>`:""}`;
+    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${esc(t)}<span class="tq">${ex}</span></span><button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
+  <div class="modtools"><div class="minfo">${GUIDE[m]?`<span>${esc(GUIDE[m].d)} · ${esc(GUIDE[m].ty)} · ${GUIDE[m].w<1?Math.round(GUIDE[m].w*7)+" days":GUIDE[m].w+(GUIDE[m].w===1?" week":" weeks")}</span>`:""}<span>In ${all} of ${EXAMS.length} exams</span>${e.stages.length>1?`<span>${modStages(e,m).map(s=>esc(s.split(" · ")[0])).join(" + ")}</span>`:""}${M.g==="civil"?`<span>${M.folder?"Folder: "+esc(M.folder):"No folder in your material"} · ${M.src.filter(x=>x==="=").length} match · ${M.src.filter(x=>x==="-").length} no match · ${M.src.filter(x=>x==="+").length} mine</span>`:""}</div>${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Open ${esc(M.folder)} folder</a>${DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 Short notes</a>`:""}`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
+}
+// Study order: topics you're learning, then not started by demand (High → Low), then done. Ties keep syllabus order.
+const DRANK={H:0,M:1,L:2};
+function studyOrder(m){const pr=state.progress[m]||{};const r=k=>{const v=pr[MODS[m].ids[k]]||0;return v===1?0:v===0?1+DRANK[topicDem(m,k)]:10+v;};return MODS[m].t.map((_,k)=>k).sort((a,b)=>r(a)-r(b)||a-b);}
+const topicOrder=m=>bookOrder?MODS[m].t.map((_,k)=>k):studyOrder(m);
+// The subject to study next in this exam: your pinned Guide subject if this exam has it, else the first unfinished one in Guide order.
+function upNextSub(e){const ms=examMods(e);const pin=curSubject(e.t);if(pin&&ms.includes(pin)&&pctOf(pin)<100)return pin;return ms.filter(m=>modPct(m).done<MODS[m].ids.length).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b])[0]||null;}
+function upNextHtml(e){
+ const m=upNextSub(e);if(!m)return `<div class="upnext"><b>Every topic for ${esc(e.name)} is done.</b><span class="small muted">Keep revising from the Guide tab.</span></div>`;
+ const M=MODS[m],pr=state.progress[m]||{};const todo=studyOrder(m).filter(k=>(pr[M.ids[k]]||0)<2);const ks=(todo.filter(k=>topicExams(m,k).includes(e.id)).length?todo.filter(k=>topicExams(m,k).includes(e.id)):todo).slice(0,4);const pc=modPct(m);
+ return `<div class="upnext"><div class="row"><span class="label">Study next · ${esc(M.n)}</span><span class="small muted num">${pc.done}/${pc.total} done</span></div>${ks.map(k=>{const v=pr[M.ids[k]]||0;const dm=topicDem(m,k);return `<div class="unr"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${esc(M.t[k])}${DRV[m]&&DRV[m].ch[k]?` <a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(M.t[k])}">📁</a>`:""}</span><button class="sbtn ${v?"s"+v:""}" data-um="${m}" data-uk="${k}">${TSTATE[v]}</button></div>`;}).join("")}</div>`;
 }
 // With a Match / demand filter on, "Mark all done" and "Reset" only touch the topics you can see.
 const shownTopics=m=>MODS[m].t.map((_,k)=>k).filter(k=>(!curSrc||MODS[m].src[k]===curSrc)&&(!curDem||topicDem(m,k)===curDem));
 function renderExTable(){
  document.getElementById("extable").innerHTML=EXAMS.map(e=>{const i=examInfo(e.id);
- return `<div class="exrow"><div class="nm"><div style="font-weight:600">${esc(e.name)}</div><div class="small muted">${esc(i.label)}</div></div>
+ const d=e.def,mine=state.exams[e.id]||{};const stale=mine.date!==undefined&&(mine.date!==d.date||!!mine.confirmed!==d.confirmed)&&!!d.date;
+ return `<div class="exrow"><div class="nm"><div style="font-weight:600">${esc(e.name)}</div><div class="small muted">${esc(i.label)}</div>${d.src?`<div class="small muted">Source: ${esc(d.src)}</div>`:""}${stale?`<button class="lnk" data-usedef="${e.id}">Use latest: ${fmtDate(d.date)}${d.confirmed?" (confirmed)":" (expected)"}</button>`:""}</div>
  <div class="f"><label for="d-${e.id}">Exam date</label><input type="date" id="d-${e.id}" data-ed="${e.id}" data-f="date" value="${esc(i.date)}"></div>
  <label class="chk"><input type="checkbox" id="c-${e.id}" data-ed="${e.id}" data-f="confirmed" ${i.confirmed?"checked":""}> Confirmed</label>
  <div class="f"><label for="s-${e.id}">Status</label><select id="s-${e.id}" data-ed="${e.id}" data-f="status">${STATUS.map(s=>`<option value="${s[0]}" ${s[0]===i.status?"selected":""}>${s[1]}</option>`).join("")}</select></div>
@@ -1012,9 +1047,12 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.src!==undefined){curSrc=b.dataset.src;if(curSrc)examMods(EXBY[curExam]).forEach(m=>{if(MODS[m].src.includes(curSrc))openMods.add(m);});renderSyllabus();}
  else if(b.dataset.sel){curExam=b.dataset.sel;renderSyllabus();}
  else if(b.dataset.mod){const m=b.dataset.mod;openMods.has(m)?openMods.delete(m):openMods.add(m);renderSyllabus();}
- else if(b.dataset.m){const m=b.dataset.m,id=MODS[m].ids[+b.dataset.k];const v=((state.progress[m]||{})[id]||0);
+ else if(b.dataset.ord!==undefined){bookOrder=!bookOrder;renderSyllabus();}
+ else if(b.dataset.hd!==undefined){hideDone=!hideDone;renderSyllabus();}
+ else if(b.dataset.mf!==undefined){if(curSrc){curSrc="";showMat=false;}else showMat=!showMat;renderSyllabus();}
+ else if(b.dataset.m||b.dataset.um){const m=b.dataset.m||b.dataset.um,kk=+(b.dataset.k??b.dataset.uk),id=MODS[m].ids[kk];const v=((state.progress[m]||{})[id]||0);
   // Tapping a Revised topic wraps to Not started and wipes its done date and revision count: ask first, one stray tap shouldn't cost that.
-  if(v===3&&!confirm("Set \""+MODS[m].t[+b.dataset.k]+"\" back to Not started? Its done date and revisions ("+(((state.revs[m]||{})[id])||0)+" of 3) are cleared."))return;
+  if(v===3&&!confirm("Set \""+MODS[m].t[kk]+"\" back to Not started? Its done date and revisions ("+(((state.revs[m]||{})[id])||0)+" of 3) are cleared."))return;
   setTopic(m,id,(v+1)%4);}
  else if(b.dataset.all){const m=b.dataset.all,v=+b.dataset.v,ks=shownTopics(m),part=ks.length<MODS[m].ids.length,pr=state.progress[m]||{};
   if(!v&&ks.some(k=>pr[MODS[m].ids[k]])&&!confirm(part?"Reset the "+ks.length+" topics shown in "+MODS[m].n+" to Not started? This also clears their revision dates.":"Reset every topic in "+MODS[m].n+" to Not started? This also clears its revision dates."))return;
@@ -1031,6 +1069,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.cmclr){cm.type="all";cm.exams.clear();cm.match="any";cm.min=0;cm.subs.clear();renderCommon();}
  else if(b.dataset.cmsel!==undefined){cm.sel=b.dataset.cmsel||null;renderCommon();if(cm.sel)document.getElementById("cmdetail").scrollIntoView({behavior:"smooth",block:"nearest"});}
  else if(b.dataset.open){const m=b.dataset.open;const ex=EXAMS.find(e=>e.id===curExam&&examMods(e).includes(m))||EXAMS.find(e=>examMods(e).includes(m));curExam=ex.id;curSrc="";curDem="";openMods.add(m);renderSyllabus();showTab("syllabus");}
+ else if(b.dataset.usedef){const d=EXBY[b.dataset.usedef].def;exTableFocus=false;setExam(b.dataset.usedef,{date:d.date,confirmed:d.confirmed});renderExTable();}
  else if(b.dataset.more){ledgerN+=LEDGER_PAGE;renderLedger();}
  else if(b.dataset.del){if(b.dataset.confirm){pendingDel=null;delEntry(b.dataset.del);}else{pendingDel=b.dataset.del;renderLedger();setTimeout(()=>{if(pendingDel===b.dataset.del){pendingDel=null;renderLedger();}},4000);}}
 });

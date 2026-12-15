@@ -43,3 +43,5 @@ This is your own copy of the journal. It runs on GitHub Pages (free) and syncs w
 ## Checks (for whoever edits the app)
 
 `node tests/smoke.js` opens the app in a headless browser and clicks through every tab, then tries bad input on purpose: future dates, negative or 500 hours, more than 24h in a day, mock scores over the total, broken backup files, a save while offline, long pasted links at phone and iPad widths, full device storage, two tabs at once. It also runs sign-in, sign-out, offline start and 700-entry uploads against a stand-in for Firebase, and checks the offline cache in `sw.js`. It needs Playwright with Chromium. Run it twice before calling a change done.
+
+`node tests/audit.js` checks the built-in data without a browser: every exam date is real (or blank), confirmed dates have a date, each exam names its source, demand letters match the topic lists, and Drive links point at real topics.
