@@ -155,21 +155,23 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   ok(low.length===0,sch+' mode text contrast >= 4.5'+(low.length?': '+low.join(', '):''));}
  await p.emulateMedia({colorScheme:'light'});
  // week 7: plan start after the exam, revised-topic tap asks, exam today
- await p.evaluate(()=>{state.exams.sscje={date:iso(today()),confirmed:true,status:'prep',notes:''};state.plan.techStart='2099-12-01';saveLocal();});
- await p.click('[data-tab=guide]');await p.click('[data-track=tech]');ok(/Starts after the exam/.test(await p.textContent('#gplan'))&&!/Short by/.test(await p.textContent('#gplan')),'plan start after the exam is called out');
+ await p.evaluate(()=>{state.exams.ibps={date:iso(today()),confirmed:true,status:'prep',notes:''};state.exams.sscje={date:iso(today()),confirmed:true,status:'prep',notes:''};state.plan.nonStart='2099-12-01';saveLocal();});
+ await p.click('[data-tab=guide]');await p.click('[data-track=non]');ok(/Starts after the exam/.test(await p.textContent('#gplan'))&&!/Short by/.test(await p.textContent('#gplan')),'plan start after the exam is called out');
+ await p.click('[data-track=tech]');ok(/121 days/.test(await p.textContent('#gplan'))&&/Day 37/.test(await p.textContent('#gplan')),'civil plan shows the day plan with exam days');
  await p.click('[data-tab=overview]');ok((await p.textContent('#stats')).includes('Next examToday'),'exam today shows Today');
- await p.evaluate(()=>{state.exams={};state.plan.techStart='';const m='rcc',id=MODS[m].ids[0];state.progress[m]={[id]:3};state.dates[m]={[id]:'2026-10-01'};state.revs[m]={[id]:2};saveLocal();});
+ await p.evaluate(()=>{state.exams={};state.plan.nonStart='';const m='rcc',id=MODS[m].ids[0];state.progress[m]={[id]:3};state.dates[m]={[id]:'2026-10-01'};state.revs[m]={[id]:2};saveLocal();});
  await p.click('[data-tab=syllabus]');await p.click('[data-sel=sscje]');if(await p.getAttribute('[data-mod=rcc]','aria-expanded')!=='true')await p.click('[data-mod=rcc]');
  p.removeAllListeners('dialog');p.once('dialog',d=>{dialogs.push(d.message());d.dismiss();});await p.click('[data-m=rcc][data-k="0"]');
  ok(dialogs.some(d=>/back to Not started/.test(d))&&(await p.evaluate(()=>state.revs.rcc[MODS.rcc.ids[0]]))===2,'tap on Revised asks; cancel keeps revisions');
  p.on('dialog',d=>{dialogs.push(d.message());d.accept();});await p.click('[data-m=rcc][data-k="0"]');ok((await p.textContent('[data-m=rcc][data-k="0"]'))==='Not started','tap on Revised after OK resets');
  // 2026-12-15: clean syllabus view
- await p.evaluate(()=>{state.progress.sm={};state.progress.sm[MODS.sm.ids[2]]=2;state.progress.sm[MODS.sm.ids[5]]=1;saveLocal();curExam='sscje';curSrc='';curDem='';hideDone=false;bookOrder=false;showMat=false;openMods.clear();openMods.add('sm');renderSyllabus();});
+ await p.evaluate(()=>{state.progress.sm={};state.progress.sm[MODS.sm.ids[0]]=2;state.progress.sm[MODS.sm.ids[5]]=1;state.plan.dayStart=addDays(iso(today()),-3);saveLocal();curExam='sscje';curSrc='';curDem='';hideDone=false;bookOrder=false;showMat=false;openMods.clear();openMods.add('sm');renderSyllabus();});
  await p.click('[data-tab=syllabus]');
- ok(/Study next/.test(await p.textContent('#upnext'))&&(await p.textContent('#upnext .unr .nm')).startsWith('Shear force'),'Study next starts with the topic you are learning');
+ ok(/Today, Day 4 of 121/.test(await p.textContent('#upnext'))&&(await p.textContent('#upnext .unr .nm')).startsWith('Shear force'),'Study next shows today\'s day-plan topic');
+ ok(/Catch up · 3 topics/.test(await p.textContent('#upnext')),'Study next lists topics left from earlier days');
  const order=await p.$$eval('[data-mod=sm]~.topics .topic .nm',n=>n.map(x=>x.textContent));
  ok(order[order.length-1].startsWith('Simple stress')&&!(await p.textContent('#mods')).match(/\d exams:/),'done topics sink to the bottom; no repeated exam lists');
- await p.click('[data-um=sm][data-uk="5"]');ok(await p.evaluate(()=>state.progress.sm[MODS.sm.ids[5]])===2,'Study next button changes the topic');
+ await p.click('[data-um=sm][data-uk="4"]');ok(await p.evaluate(()=>state.progress.sm[MODS.sm.ids[4]])===1,'Study next button changes the topic');
  await p.click('[data-hd]');ok(!(await p.textContent('#mods')).includes('Simple stress and strain'),'Hide done hides done topics');await p.click('[data-hd]');
  await p.click('[data-mf]');ok(await p.isVisible('[data-src="="]'),'My material filter still reachable');await p.click('[data-src="="]');ok(await p.evaluate(()=>curSrc==='=')&&(await p.textContent('[data-all=sm][data-v="2"]'))==='Mark shown done','material filter still filters');await p.click('[data-mf]');
  await p.evaluate(()=>{state.exams.mpesb={date:'2026-10-07',confirmed:true,status:'prep',notes:''};saveLocal();});await p.click('[data-tab=exams]');
