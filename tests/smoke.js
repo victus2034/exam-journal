@@ -163,6 +163,18 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  p.removeAllListeners('dialog');p.once('dialog',d=>{dialogs.push(d.message());d.dismiss();});await p.click('[data-m=rcc][data-k="0"]');
  ok(dialogs.some(d=>/back to Not started/.test(d))&&(await p.evaluate(()=>state.revs.rcc[MODS.rcc.ids[0]]))===2,'tap on Revised asks; cancel keeps revisions');
  p.on('dialog',d=>{dialogs.push(d.message());d.accept();});await p.click('[data-m=rcc][data-k="0"]');ok((await p.textContent('[data-m=rcc][data-k="0"]'))==='Not started','tap on Revised after OK resets');
+ // 2026-12-15: clean syllabus view
+ await p.evaluate(()=>{state.progress.sm={};state.progress.sm[MODS.sm.ids[2]]=2;state.progress.sm[MODS.sm.ids[5]]=1;saveLocal();curExam='sscje';curSrc='';curDem='';hideDone=false;bookOrder=false;showMat=false;openMods.clear();openMods.add('sm');renderSyllabus();});
+ await p.click('[data-tab=syllabus]');
+ ok(/Study next/.test(await p.textContent('#upnext'))&&(await p.textContent('#upnext .unr .nm')).startsWith('Shear force'),'Study next starts with the topic you are learning');
+ const order=await p.$$eval('[data-mod=sm]~.topics .topic .nm',n=>n.map(x=>x.textContent));
+ ok(order[order.length-1].startsWith('Simple stress')&&!(await p.textContent('#mods')).match(/\d exams:/),'done topics sink to the bottom; no repeated exam lists');
+ await p.click('[data-um=sm][data-uk="5"]');ok(await p.evaluate(()=>state.progress.sm[MODS.sm.ids[5]])===2,'Study next button changes the topic');
+ await p.click('[data-hd]');ok(!(await p.textContent('#mods')).includes('Simple stress and strain'),'Hide done hides done topics');await p.click('[data-hd]');
+ await p.click('[data-mf]');ok(await p.isVisible('[data-src="="]'),'My material filter still reachable');await p.click('[data-src="="]');ok(await p.evaluate(()=>curSrc==='=')&&(await p.textContent('[data-all=sm][data-v="2"]'))==='Mark shown done','material filter still filters');await p.click('[data-mf]');
+ await p.evaluate(()=>{state.exams.mpesb={date:'2026-10-07',confirmed:true,status:'prep',notes:''};saveLocal();});await p.click('[data-tab=exams]');
+ await p.click('[data-usedef=mpesb]');ok(await p.evaluate(()=>state.exams.mpesb.date===EXBY.mpesb.def.date)&&(await p.inputValue('#d-mpesb'))===await p.evaluate(()=>EXBY.mpesb.def.date),'Use latest copies the new exam date');
+ await p.setViewportSize({width:390,height:844});await p.click('[data-tab=syllabus]');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'phone: syllabus fits');await p.setViewportSize({width:1280,height:720});
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
