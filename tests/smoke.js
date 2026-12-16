@@ -47,7 +47,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.evaluate(()=>{state.journal.push({id:'fut',date:'2099-01-01',hours:9,type:'Study'});saveLocal();});
  await go(p,'overview');ok((await p.textContent('#stats')).includes('This week21.5h'),'this week skips future entries');
  // exam dates: bad year refused
- await go(p,'exams');await p.evaluate(()=>{const el=document.getElementById('d-sscje');el.value='0201-11-02';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await go(p,'exams');await p.evaluate(()=>{const set=v=>{const el=document.getElementById('d-sscje');el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};set('2026-11-02');set('0201-11-02');});
  ok(dialogs.some(d=>/date doesn't look right/.test(d))&&(await p.inputValue('#d-sscje'))==='2026-11-02','bad exam date refused');
  // guide: PYQ count cleaned
  await go(p,'guide');await p.click('#gphd summary');await p.fill('[data-pyq=sm]','2.6');await p.dispatchEvent('[data-pyq=sm]','change');ok((await p.inputValue('[data-pyq=sm]'))==='3','PYQ rounded');
@@ -91,7 +91,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // week 3: 1h40m hours, double-save guard, appeared exams, paged journal, offline badge
  await go(p,'journal');await p.fill('#jHours','1.67');ok(await p.$eval('#jHours',e=>e.checkValidity()),'1.67 hours accepted');
  r=await entry({jDate:'2026-10-02',jHours:'1.67'});const n0=r.n;r=await entry({jDate:'2026-10-02',jHours:'1.67'});ok(r.n===n0&&/just saved/.test(r.toast),'double tap does not log twice');
- await p.evaluate(()=>{const f=new Date();f.setDate(f.getDate()+5);const g=new Date();g.setDate(g.getDate()+40);state.exams.cgl={date:iso(f),confirmed:false,status:'appeared',notes:''};state.exams.ntpc={date:iso(g),confirmed:false,status:'prep',notes:''};saveLocal();});
+ await p.evaluate(()=>{const f=new Date();f.setDate(f.getDate()+1);const g=new Date();g.setDate(g.getDate()+2);state.exams.cgl={date:iso(f),confirmed:false,status:'appeared',notes:''};state.exams.ntpc={date:iso(g),confirmed:false,status:'prep',notes:''};saveLocal();});
  await go(p,'overview');ok((await p.textContent('#stats')).includes('RRB NTPC'),'appeared exam is not the next exam');
  await p.evaluate(()=>{for(let i=0;i<120;i++)state.journal.push({id:'p'+i,date:'2026-09-01',hours:1,type:'Study'});saveLocal();});
  await go(p,'journal');const c1=await p.$$eval('#ledger .entry',e=>e.length);await p.click('[data-more]');const c2=await p.$$eval('#ledger .entry',e=>e.length);
