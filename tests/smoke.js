@@ -48,7 +48,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'overview');ok((await p.textContent('#stats')).includes('This week21.5h'),'this week skips future entries');
  // exam dates: bad year refused
  await go(p,'exams');await p.evaluate(()=>{const el=document.getElementById('d-sscje');el.value='0201-11-02';el.dispatchEvent(new Event('change',{bubbles:true}));});
- ok(dialogs.some(d=>/date doesn't look right/.test(d))&&(await p.inputValue('#d-sscje'))==='2026-11-02','bad exam date refused');
+ ok(dialogs.some(d=>/date doesn't look right/.test(d))&&(await p.inputValue('#d-sscje'))!=='0201-11-02'&&(await p.evaluate(()=>examInfo('sscje').date))!=='0201-11-02','bad exam date refused');
  // guide: PYQ count cleaned
  await go(p,'guide');await p.click('#gphd summary');await p.fill('[data-pyq=sm]','2.6');await p.dispatchEvent('[data-pyq=sm]','change');ok((await p.inputValue('[data-pyq=sm]'))==='3','PYQ rounded');
  // sync mode offline: save must not hang (Firestore set never resolves offline)
@@ -91,7 +91,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // week 3: 1h40m hours, double-save guard, appeared exams, paged journal, offline badge
  await go(p,'journal');await p.fill('#jHours','1.67');ok(await p.$eval('#jHours',e=>e.checkValidity()),'1.67 hours accepted');
  r=await entry({jDate:'2026-10-02',jHours:'1.67'});const n0=r.n;r=await entry({jDate:'2026-10-02',jHours:'1.67'});ok(r.n===n0&&/just saved/.test(r.toast),'double tap does not log twice');
- await p.evaluate(()=>{const f=new Date();f.setDate(f.getDate()+5);const g=new Date();g.setDate(g.getDate()+40);state.exams.cgl={date:iso(f),confirmed:false,status:'appeared',notes:''};state.exams.ntpc={date:iso(g),confirmed:false,status:'prep',notes:''};saveLocal();});
+ await p.evaluate(()=>{const f=new Date();f.setDate(f.getDate()+5);const g=new Date();g.setDate(g.getDate()+40);EXAMS.forEach(e=>{state.exams[e.id]={date:'',confirmed:false,status:'prep',notes:''};});state.exams.cgl={date:iso(f),confirmed:false,status:'appeared',notes:''};state.exams.ntpc={date:iso(g),confirmed:false,status:'prep',notes:''};saveLocal();});
  await go(p,'overview');ok((await p.textContent('#stats')).includes('RRB NTPC'),'appeared exam is not the next exam');
  await p.evaluate(()=>{for(let i=0;i<120;i++)state.journal.push({id:'p'+i,date:'2026-09-01',hours:1,type:'Study'});saveLocal();});
  await go(p,'journal');const c1=await p.$$eval('#ledger .entry',e=>e.length);await p.click('[data-more]');const c2=await p.$$eval('#ledger .entry',e=>e.length);
@@ -191,6 +191,15 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'overview');await p.click('[data-logtoday]');
  ok(await p.isVisible('#v-journal')&&(await p.inputValue('#jTopics')).startsWith('Simple stress')&&(await p.inputValue('#jModule'))==='sm'&&(await p.evaluate(()=>document.activeElement.id))==='jHours','Log today fills today\'s subject and topics');
  await go(p,'syllabus');await p.selectOption('#exsel','mppscae');ok(await p.evaluate(()=>curExam==='mppscae')&&!(await p.evaluate(()=>document.getElementById('exdet').open)),'exam picker switches exam; details folded');await p.selectOption('#exsel','sscje');
+ // 2026-12-16.26 audit fixes 7
+ await go(p,'journal');await p.fill('#jTopics','');await p.selectOption('#jModule','bm');await go(p,'overview');await p.click('[data-logtoday]');
+ ok((await p.inputValue('#jModule'))==='sm'&&(await p.inputValue('#jTopics')).startsWith('Simple stress'),'Log today replaces a subject left from an earlier log');
+ await p.evaluate(()=>{state.plan.dayStart=addDays(iso(today()),-36);saveLocal();});await go(p,'overview');
+ ok(((await p.textContent('#todayplan')).match(/Exam day/g)||[]).length===1,'exam day says Exam day once');await p.evaluate(()=>{state.plan.dayStart=iso(today());saveLocal();});
+ await p.evaluate(()=>{state.exams.sscje={date:addDays(iso(today()),-30),confirmed:true,status:'prep',notes:''};saveLocal();});await go(p,'exams');
+ ok(/Clear old date/.test(await p.textContent('[data-usedef=sscje]')),'passed date with none announced offers Clear old date');
+ await p.click('[data-usedef=sscje]');ok(await p.evaluate(()=>state.exams.sscje.date==='')&&(await p.inputValue('#d-sscje'))==='','Clear old date clears it');
+ await p.setViewportSize({width:360,height:740});await go(p,'syllabus');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'360px phone: exam picker fits');await p.setViewportSize({width:1280,height:720});
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
