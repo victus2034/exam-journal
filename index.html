@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-16.26">
+<meta name="app-version" content="2026-12-16.27">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -900,6 +900,7 @@ const UPDATES=[
  {v:"2026-12-15.24",n:"Day plan from your two books",i:["Civil topics merged from your PYQ book (2004–2024) and Concept Booster; each topic shows its PYQ and CB chapter, demand comes from PYQ pages","121-day civil plan from 15 Dec: Study next shows today's topics and anything left from earlier days","Exam days built in: MPESB 20 Jan, MPPSC AE 14 Feb; round 1 ends 14 Apr"]},
  {v:"2026-12-15.25",n:"Redesign: four tabs",i:["Today: next exam, this week, today's plan day with its topics, catch-up, revision due and one non-tech topic, and a Log button that fills in today's topics","Subjects: one exam picker, exam details folded away, one weight tag per subject; Log: short form, notes folded, hours chart and mocks above your entries","Study plan, Exam dates, Subjects across exams, Backup and What's new moved under More; tabs sit at the bottom on phones"]},
  {v:"2026-12-16.26",n:"Phone fix",i:["Subjects on a phone: the exam picker no longer pushes the page wider than the screen (it could be dragged sideways)"]},
+ {v:"2026-12-16.27",n:"Audit fixes 7",i:["Log today's study fills today's subject even if an older one is still picked","Today: exam days and revision days name the day once","Exam dates: a passed date with no new one announced gets a Clear old date button"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -950,7 +951,7 @@ function todayPlanHtml(){
  if(i>=DAYPLAN.length)return "";
  const d=DAYPLAN[i],[m,ks,kd,x]=d;const done=(mm,k)=>((state.progress[mm]||{})[MODS[mm].ids[k]]||0)>=2;
  const late=[];for(let j=0;j<i;j++){const [a,b]=DAYPLAN[j];if(!MODS[a])continue;b.forEach(k=>{if(!done(a,k)&&!(a===m&&ks.includes(k))&&!late.some(z=>z[0]===a&&z[1]===k))late.push([a,k]);});}
- const kind=MODS[m]?(kd==="t"?"PYQ test":kd==="p"?"Practice":"New topics"):dayName(d);
+ const kind=MODS[m]?(kd==="t"?"PYQ test":kd==="p"?"Practice":"New topics"):"";
  const nx=DAYPLAN[i+1];
  return `<div class="upnext"><div class="row"><span class="label">Today · Day ${i+1} of ${DAYPLAN.length}</span><span class="small muted">${esc(kind)}</span></div>
  <div><div class="dayname">${esc(dayName(d))}</div>${x?`<div class="small muted">${esc(x)}</div>`:""}</div>
@@ -971,8 +972,10 @@ const shownTopics=m=>MODS[m].t.map((_,k)=>k).filter(k=>(!curSrc||MODS[m].src[k]=
 function renderExTable(){
  document.getElementById("extable").innerHTML=EXAMS.map(e=>{const i=examInfo(e.id);
  const d=e.def,mine=state.exams[e.id]||{};const stale=mine.date!==undefined&&(mine.date!==d.date||!!mine.confirmed!==d.confirmed)&&!!d.date;
+ // a saved date that has passed while the official one was cleared (e.g. SSC JE Paper 1 held, Paper 2 not announced)
+ const gone=!d.date&&!!mine.date&&daysTo(mine.date)<0;
  const dl=daysTo(i.date);
- return `<div class="exrow"><div class="nm"><div style="font-weight:600">${esc(e.name)}${dl!=null&&dl>=0&&!DONEST.includes(i.status)?` <span class="small exdays" style="color:var(--accent)">· ${dl===0?"today":dl+" days"}</span>`:""}</div><div class="small muted">${esc(i.label)}</div>${d.src?`<div class="small muted">Source: ${esc(d.src)}</div>`:""}${stale?`<button class="lnk" data-usedef="${e.id}">Use latest: ${fmtDate(d.date)}${d.confirmed?" (confirmed)":" (expected)"}</button>`:""}</div>
+ return `<div class="exrow"><div class="nm"><div style="font-weight:600">${esc(e.name)}${dl!=null&&dl>=0&&!DONEST.includes(i.status)?` <span class="small exdays" style="color:var(--accent)">· ${dl===0?"today":dl+" days"}</span>`:""}</div><div class="small muted">${esc(i.label)}</div>${d.src?`<div class="small muted">Source: ${esc(d.src)}</div>`:""}${stale?`<button class="lnk" data-usedef="${e.id}">Use latest: ${fmtDate(d.date)}${d.confirmed?" (confirmed)":" (expected)"}</button>`:gone?`<button class="lnk" data-usedef="${e.id}">Clear old date (next date not announced)</button>`:""}</div>
  <div class="f"><label for="d-${e.id}">Exam date</label><input type="date" id="d-${e.id}" data-ed="${e.id}" data-f="date" value="${esc(i.date)}"></div>
  <label class="chk"><input type="checkbox" id="c-${e.id}" data-ed="${e.id}" data-f="confirmed" ${i.confirmed?"checked":""}> Confirmed</label>
  <div class="f"><label for="s-${e.id}">Status</label><select id="s-${e.id}" data-ed="${e.id}" data-f="status">${STATUS.map(s=>`<option value="${s[0]}" ${s[0]===i.status?"selected":""}>${s[1]}</option>`).join("")}</select></div>
@@ -1090,7 +1093,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.go)showTab(b.dataset.go);
  else if(b.dataset.exam){curExam=b.dataset.exam;showTab("syllabus");}
  else if(b.dataset.logtoday){const d=DAYPLAN[planIdx()],jm=document.getElementById("jModule"),jt=document.getElementById("jTopics");
-  if(d&&MODS[d[0]]){if(!jm.value&&[...jm.options].some(o=>o.value===d[0]))jm.value=d[0];if(!jt.value&&d[1].length)jt.value=d[1].map(k=>MODS[d[0]].t[k]).join(", ");}
+  if(d&&MODS[d[0]]&&!jt.value){if([...jm.options].some(o=>o.value===d[0]))jm.value=d[0];if(d[1].length)jt.value=d[1].map(k=>MODS[d[0]].t[k]).join(", ");}
   showTab("journal");document.getElementById("jHours").focus();}
  else if(b.dataset.whatsnew){showUpdates();}
  else if(b.dataset.dem!==undefined){curDem=b.dataset.dem;if(curDem)examMods(EXBY[curExam]).forEach(m=>{if(MODS[m].t.some((_,k)=>topicDem(m,k)===curDem))openMods.add(m);});renderSyllabus();}

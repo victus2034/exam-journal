@@ -191,6 +191,15 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'overview');await p.click('[data-logtoday]');
  ok(await p.isVisible('#v-journal')&&(await p.inputValue('#jTopics')).startsWith('Simple stress')&&(await p.inputValue('#jModule'))==='sm'&&(await p.evaluate(()=>document.activeElement.id))==='jHours','Log today fills today\'s subject and topics');
  await go(p,'syllabus');await p.selectOption('#exsel','mppscae');ok(await p.evaluate(()=>curExam==='mppscae')&&!(await p.evaluate(()=>document.getElementById('exdet').open)),'exam picker switches exam; details folded');await p.selectOption('#exsel','sscje');
+ // 2026-12-16.27 audit fixes 7
+ await go(p,'journal');await p.fill('#jTopics','');await p.selectOption('#jModule','bm');await go(p,'overview');await p.click('[data-logtoday]');
+ ok((await p.inputValue('#jModule'))==='sm'&&(await p.inputValue('#jTopics')).startsWith('Simple stress'),'Log today replaces a subject left from an earlier log');
+ await p.evaluate(()=>{state.plan.dayStart=addDays(iso(today()),-36);saveLocal();});await go(p,'overview');
+ ok(((await p.textContent('#todayplan')).match(/Exam day/g)||[]).length===1,'exam day says Exam day once');await p.evaluate(()=>{state.plan.dayStart=iso(today());saveLocal();});
+ await p.evaluate(()=>{state.exams.sscje={date:addDays(iso(today()),-30),confirmed:true,status:'prep',notes:''};saveLocal();});await go(p,'exams');
+ ok(/Clear old date/.test(await p.textContent('[data-usedef=sscje]')),'passed date with none announced offers Clear old date');
+ await p.click('[data-usedef=sscje]');ok(await p.evaluate(()=>state.exams.sscje.date==='')&&(await p.inputValue('#d-sscje'))==='','Clear old date clears it');
+ await p.setViewportSize({width:360,height:740});await go(p,'syllabus');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'360px phone: exam picker fits');await p.setViewportSize({width:1280,height:720});
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
