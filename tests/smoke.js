@@ -6,7 +6,7 @@ const ok=(c,msg)=>{console.log((c?'PASS ':'FAIL ')+msg);if(!c)fails++;};
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0])==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d);});});
 // Study plan, Exam dates and Subjects across exams live under More; Backup too.
-const SUB=['guide','common','exams'];
+const SUB=['guide','common','exams','stats','bookmarks'];
 async function go(q,t){if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(`[data-tab=${t}]`);}
 async function backup(q){await go(q,'more');await q.click('#bkBtn');}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -46,6 +46,23 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // this week ignores future-dated entries stored by older builds
  await p.evaluate(()=>{state.journal.push({id:'fut',date:'2099-01-01',hours:9,type:'Study'});saveLocal();});
  await go(p,'overview');ok((await p.textContent('#stats')).includes('This week21.5h'),'this week skips future entries');
+ // dashboard: PYQ correct / tried, accuracy, red alert, bookmarks, goal, stats, theme
+ await go(p,'journal');await p.evaluate(()=>{const m=document.getElementById('jModule');if(![...m.options].some(o=>o.value==='sm'))m.add(new Option('SOM','sm'));m.value='sm';});
+ r=await entry({type:'PYQ',jDate:'2026-10-02',jHours:'1',jScore:'25',jTotal:'20'});ok(/more than questions tried/.test(r.toast),'PYQ: correct over tried refused');
+ r=await entry({type:'PYQ',jDate:'2026-10-02',jHours:'1',jScore:'5',jTotal:''});ok(/fill both/.test(r.toast),'PYQ: only one of correct/tried refused');
+ r=await entry({type:'PYQ',jDate:'2026-10-02',jHours:'1',jScore:'4.5',jTotal:'20'});ok(/whole numbers/.test(r.toast),'PYQ: fractional correct refused');
+ await p.evaluate(()=>{const m=document.getElementById('jModule');m.value='sm';});
+ r=await entry({type:'PYQ',jDate:'2026-10-02',jHours:'1',jScore:'3',jTotal:'20'});ok(r.toast==='Saved','PYQ: 3 of 20 saves');
+ ok((await p.textContent('#ledger')).includes('3/20 correct · 15%'),'PYQ entry shows accuracy');
+ await go(p,'overview');ok((await p.textContent('#stats')).includes('PYQ accuracy15%'),'progress card shows PYQ accuracy');
+ ok((await p.textContent('#oalert')).includes('PYQ accuracy 15%'),'red alert lists a subject under 50%');
+ await p.selectOption('#goalSel','8');ok(await p.evaluate(()=>state.plan.goal===8&&JSON.parse(localStorage.getItem(LKEY)).plan.goal===8),'daily goal saved');
+ await go(p,'syllabus');if((await p.getAttribute('[data-mod=rcc]','aria-expanded'))!=='true')await p.click('[data-mod=rcc]');await p.click('[data-bm="rcc|0"]');ok(await p.evaluate(()=>state.plan.bm.length===1),'star bookmarks a topic');
+ await go(p,'bookmarks');ok((await p.$$('#bmbody .unr')).length===1,'bookmark listed under More');await p.click('#bmbody [data-bm="rcc|0"]');ok((await p.textContent('#bmbody')).includes('No bookmarks yet'),'unstar removes it');
+ ok(await p.evaluate(()=>normalize({plan:{bm:['rcc|nope','zz|x',5,'sm|'+MODS.sm.ids[0],'sm|'+MODS.sm.ids[0]],goal:99}}).plan.bm.length===1&&normalize({plan:{goal:99}}).plan.goal===18),'bad bookmarks and goal cleaned');
+ await go(p,'stats');ok((await p.$$('#stbody .hm i')).length===84&&(await p.textContent('#stbody')).includes('Strength'),'stats: 12-week heatmap + subject table');
+ await p.click('#themeBtn');const th1=await p.evaluate(()=>document.documentElement.dataset.theme);await p.click('#themeBtn');const th2=await p.evaluate(()=>document.documentElement.dataset.theme);
+ ok(th1&&th2&&th1!==th2&&(await p.evaluate(()=>localStorage.getItem('ej-theme')))===th2,'theme button toggles and remembers');
  // exam dates: bad year refused
  await go(p,'exams');await p.evaluate(()=>{const set=v=>{const el=document.getElementById('d-sscje');el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};set('2026-11-02');set('0201-11-02');});
  ok(dialogs.some(d=>/date doesn't look right/.test(d))&&(await p.inputValue('#d-sscje'))==='2026-11-02','bad exam date refused');
@@ -92,7 +109,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'journal');await p.fill('#jHours','1.67');ok(await p.$eval('#jHours',e=>e.checkValidity()),'1.67 hours accepted');
  r=await entry({jDate:'2026-10-02',jHours:'1.67'});const n0=r.n;r=await entry({jDate:'2026-10-02',jHours:'1.67'});ok(r.n===n0&&/just saved/.test(r.toast),'double tap does not log twice');
  await p.evaluate(()=>{const f=new Date();f.setDate(f.getDate()+1);const g=new Date();g.setDate(g.getDate()+2);state.exams.cgl={date:iso(f),confirmed:false,status:'appeared',notes:''};state.exams.ntpc={date:iso(g),confirmed:false,status:'prep',notes:''};saveLocal();});
- await go(p,'overview');ok((await p.textContent('#stats')).includes('RRB NTPC'),'appeared exam is not the next exam');
+ await go(p,'overview');ok(/Next exam\d+d · NTPC/.test(await p.textContent('#stats')),'appeared exam is not the next exam');
  await p.evaluate(()=>{for(let i=0;i<120;i++)state.journal.push({id:'p'+i,date:'2026-09-01',hours:1,type:'Study'});saveLocal();});
  await go(p,'journal');const c1=await p.$$eval('#ledger .entry',e=>e.length);await p.click('[data-more]');const c2=await p.$$eval('#ledger .entry',e=>e.length);
  ok(c1===50&&c2===100,'journal shows 50 at a time ('+c1+','+c2+')');
@@ -184,7 +201,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.setViewportSize({width:390,height:844});await go(p,'syllabus');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'phone: syllabus fits');await p.setViewportSize({width:1280,height:720});
  // 2026-12-15.25 redesign: four tabs, Today, More, Log today, exam picker
  ok((await p.$$eval('[role=tab]',t=>t.map(x=>x.id).join()))==='t-overview,t-syllabus,t-journal,t-more','four tabs: Today, Subjects, Log, More');
- await go(p,'overview');ok(!(await p.$('#excards'))&&!(await p.$('#recent'))&&(await p.$$eval('#stats .stat',s=>s.length))===3,'Today: 3 stats, no exam cards or recent list');
+ await go(p,'overview');ok(!(await p.$('#excards'))&&!(await p.$('#recent'))&&(await p.$$eval('#stats > .panel',s=>s.length))===2&&!!(await p.$('#stats .ring'))&&!!(await p.$('#stats .wk')),'Today: progress ring + streak cards, no exam cards or recent list');
  await go(p,'guide');ok((await p.getAttribute('#t-more','aria-selected'))==='true','Study plan keeps More highlighted');await p.click('#v-guide .back');ok(await p.isVisible('#v-more'),'back goes to More');
  await go(p,'more');await p.click('#mi-ver');ok(!!(await p.$('.dlg')),'More: What\'s new opens');await p.keyboard.press('Escape');
  await p.evaluate(()=>{state.plan.dayStart=iso(today());saveLocal();});await go(p,'journal');await p.fill('#jTopics','');await p.selectOption('#jModule','');

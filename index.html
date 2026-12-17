@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-16.27">
+<meta name="app-version" content="2026-12-17.28">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -355,12 +355,72 @@ details.panel>summary{margin:0}
  .stat .v{font-size:1.15rem}
  .unr .sbtn{min-width:88px}
 }
+
+/* Dashboard (SolvGate-style): progress ring, streak week strip, weightage bars, red alert, bookmarks, stats */
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.dash{grid-template-columns:1fr}}
+.prog{display:flex;gap:16px;align-items:center}
+.ringw{position:relative;flex:none;width:112px;height:112px}
+.ring .rbg{fill:none;stroke:var(--sunk);stroke-width:10}
+.ring .rfg{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round}
+.ringt{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.ringt b{font-family:var(--display);font-size:1.6rem;font-weight:800}
+.ringt span{font-size:.72rem;color:var(--muted)}
+.kvs{display:grid;flex:1;min-width:0}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.86rem;min-width:0}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--muted);white-space:nowrap}
+.kv b{font-family:var(--mono);font-weight:600;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.strk{display:flex;align-items:baseline;gap:6px}
+.strk b{font-family:var(--mono);font-size:2rem;line-height:1}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wkc{display:grid;gap:3px;justify-items:center;font-size:.66rem;color:var(--muted);font-family:var(--mono)}
+.wkc i{display:block;width:100%;height:30px;border-radius:6px;background:var(--sunk);border:1px solid var(--line)}
+.l1{background:var(--accent-soft)!important}
+.l2{background:color-mix(in srgb,var(--accent) 55%,var(--surface))!important}
+.l3{background:var(--accent)!important;border-color:var(--accent)!important}
+.wkc i.now{outline:2px solid var(--accent);outline-offset:1px}
+.wkc i.fut{opacity:.4}
+.goal{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#v-overview>div:empty{display:none}
+.goal select{padding:2px 4px;font-size:.8rem}
+.wts{list-style:none;margin:0;padding:0;display:grid}
+.wtr{display:grid;grid-template-columns:16px minmax(0,1fr) minmax(50px,90px) 42px;align-items:center;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:7px 0;color:var(--fg);text-align:left;cursor:pointer;font:inherit;font-size:.9rem}
+.wts li:first-child .wtr{border-top:0}
+.wtr .wn{min-width:0;display:grid}
+.wtr .wn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wtr .wn span{font-size:.72rem;color:var(--muted)}
+.wtr .wb{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.wtr .wb i{display:block;height:100%}
+.wtr .wi,.wtr .wp{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.wtr .wp{text-align:right;color:var(--fg)}
+.ralert .label{color:var(--bad)}
+.arow{display:grid;text-align:left;gap:1px;width:100%;background:var(--bad-soft);border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:8px;padding:8px 10px;color:var(--fg);cursor:pointer;font:inherit}
+.star{background:none;border:0;color:var(--muted);font-size:1.15rem;cursor:pointer;padding:2px 4px;line-height:1}
+.star.on{color:var(--warn)}
+.topic,.unr{grid-template-columns:minmax(0,1fr) auto auto}
+.iconbtn{background:var(--surface);border:1px solid var(--line);color:var(--fg);border-radius:6px;width:30px;height:26px;cursor:pointer;font-size:.9rem;line-height:1}
+.sttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sttiles .stat .v{font-family:var(--mono);font-size:1.2rem;font-weight:600}
+.hmw{overflow-x:auto}
+.hm{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;max-width:560px}
+.hm i{display:block;aspect-ratio:1;border-radius:3px;background:var(--sunk);border:1px solid var(--line)}
+.hm i.fut{visibility:hidden}
+.hmk{display:flex;align-items:center;gap:4px}.hmk i{width:11px;height:11px;border-radius:2px;display:inline-block;background:var(--sunk);border:1px solid var(--line)}
+table.sts{width:100%;border-collapse:collapse;font-size:.86rem}
+table.sts th{text-align:left;font-weight:600;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:4px 6px}
+table.sts td{padding:6px;border-top:1px solid var(--line)}
+table.sts td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+table.sts td .lnk{text-align:left;padding:0}
+@media (max-width:520px){table.sts .sx{display:none}}
+.bmgrp{display:grid;gap:2px}
+@media (max-width:520px){.sttiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="wrap">
  <header class="top">
-  <div class="ttl"><h1>Exam Journal</h1><button id="appVerPill" class="verpill" aria-label="App version, tap for what's new">v</button></div>
+  <div class="ttl"><h1>Exam Journal</h1><button id="appVerPill" class="verpill" aria-label="App version, tap for what's new">v</button><button id="themeBtn" class="iconbtn" aria-label="Switch light or dark theme">◐</button></div>
   <div class="syncbar"><span id="mode" class="mode">Connecting…</span><button class="btn ghost sm" id="authBtn" hidden></button></div>
  </header>
 
@@ -373,9 +433,12 @@ details.panel>summary{margin:0}
 
  <!-- TODAY: next exam, this week, today's plan day, revision due, one non-tech topic. Nothing else. -->
  <section id="v-overview" role="tabpanel" aria-labelledby="t-overview" class="view" style="display:grid;gap:14px">
-  <div class="stats" id="stats"></div>
+  <div class="dash" id="stats"></div>
   <div id="todayplan"></div>
+  <div id="ocont"></div>
   <div id="orev"></div>
+  <div id="oalert"></div>
+  <div id="owt"></div>
   <div id="onon"></div>
   <button class="btn wide" data-logtoday="1">Log today's study</button>
  </section>
@@ -399,9 +462,9 @@ details.panel>summary{margin:0}
      <div class="f"><label for="jType">Type</label><select id="jType"><option>Study</option><option>Revision</option><option value="PYQ">PYQ practice</option><option>Mock</option></select></div>
      <div class="f"><label for="jModule">Subject</label><select id="jModule"></select></div>
      <div class="f w4"><label for="jTopics">Topics covered</label><input id="jTopics" maxlength="5000" placeholder="e.g. Moment distribution, Kani's method"></div>
-     <div class="f mockf"><label for="jScore">Mock score</label><input type="number" id="jScore" step="any" placeholder="142.5"></div>
-     <div class="f mockf"><label for="jTotal">Out of</label><input type="number" id="jTotal" step="1" placeholder="200"></div>
-     <div class="f mockf w2"><label for="jMockName">Mock name / source</label><input id="jMockName" maxlength="5000" placeholder="e.g. Testbook full mock 7"></div>
+     <div class="f mockf"><label for="jScore" id="lScore">Mock score</label><input type="number" id="jScore" step="any" placeholder="142.5"></div>
+     <div class="f mockf"><label for="jTotal" id="lTotal">Out of</label><input type="number" id="jTotal" step="1" placeholder="200"></div>
+     <div class="f mockf mockonly w2"><label for="jMockName">Mock name / source</label><input id="jMockName" maxlength="5000" placeholder="e.g. Testbook full mock 7"></div>
     </div>
     <details class="gdet" id="jmore"><summary>Add notes: exam, confidence, mistakes, next step</summary>
      <div class="fgrid" style="margin-top:10px">
@@ -428,9 +491,23 @@ details.panel>summary{margin:0}
    <button class="mi" data-tab="guide"><span><b>Study plan</b><span class="small muted" id="mi-guide">Subject order, weak spots, PYQ counts</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="exams"><span><b>Exam dates</b><span class="small muted" id="mi-exams">Dates, status, roll numbers</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="common"><span><b>Subjects across exams</b><span class="small muted">Which subjects count in the most exams</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="stats"><span><b>Stats</b><span class="small muted">Hours, PYQ accuracy by subject, 12-week heatmap</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="bookmarks"><span><b>Bookmarks</b><span class="small muted" id="mi-bm">Topics you starred</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" id="bkBtn"><span><b>Backup</b><span class="small muted">Download or restore all your data</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-whatsnew="1"><span><b>What's new</b><span class="small muted" id="mi-ver"></span></span><span class="chev" aria-hidden="true">›</span></button>
   </div>
+ </section>
+
+ <!-- STATS (from More) -->
+ <section id="v-stats" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Stats</h2></div>
+  <div id="stbody" style="display:grid;gap:14px"></div>
+ </section>
+
+ <!-- BOOKMARKS (from More) -->
+ <section id="v-bookmarks" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Bookmarks</h2></div>
+  <div id="bmbody" style="display:grid;gap:12px"></div>
  </section>
 
  <!-- STUDY PLAN (from More) -->
@@ -621,7 +698,8 @@ function cleanExam(x){x=obj(x);return{date:validDate(x.date)?x.date:"",confirmed
 const cleanMap=(o,lo,hi)=>Object.fromEntries(Object.entries(obj(o)).map(([k,v])=>[k,Math.round(num(v,lo,hi))]).filter(([,v])=>v));
 const cleanDates=o=>Object.fromEntries(Object.entries(obj(o)).filter(([,v])=>validDate(v)));
 const cleanPlan=pl=>{pl=obj(pl);const cur=Object.fromEntries(Object.entries(obj(pl.cur)).filter(([k,v])=>TRACKS[k]&&(v===""||MODS[v])));
- return{...pl,techStart:validDate(pl.techStart)?pl.techStart:"",dayStart:validDate(pl.dayStart)?pl.dayStart:"",nonStart:validDate(pl.nonStart)?pl.nonStart:"",pyq:Object.fromEntries(Object.entries(obj(pl.pyq)).filter(([k])=>MODS[k]).map(([k,v])=>[k,Math.round(num(v,0,100000))])),cur};};
+ return{...pl,techStart:validDate(pl.techStart)?pl.techStart:"",dayStart:validDate(pl.dayStart)?pl.dayStart:"",nonStart:validDate(pl.nonStart)?pl.nonStart:"",pyq:Object.fromEntries(Object.entries(obj(pl.pyq)).filter(([k])=>MODS[k]).map(([k,v])=>[k,Math.round(num(v,0,100000))])),cur,
+ goal:pl.goal==null||pl.goal===""?0:Math.round(num(pl.goal,1,18)),bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500)};};
 function normalize(s){s=obj(s);const per=(o,f)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>MODS[k]&&obj(v)===v).map(([k,v])=>[k,f(v)]));const seen=new Set();
  const journal=(Array.isArray(s.journal)?s.journal:[]).filter(j=>obj(j)===j).map(j=>{let id=typeof j.id==="string"&&j.id?j.id:"";if(!id||seen.has(id))id=newId();seen.add(id);return{...cleanEntry(j),id};});
  return{exams:Object.fromEntries(Object.entries(obj(s.exams)).filter(([k])=>EXBY[k]).map(([k,v])=>[k,cleanExam(v)])),progress:per(s.progress,v=>cleanMap(v,0,3)),dates:per(s.dates,cleanDates),revs:per(s.revs,v=>cleanMap(v,0,3)),journal,plan:cleanPlan(s.plan)};}
@@ -678,21 +756,74 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 let curTab="overview", curExam="sscje", curSrc="", curDem="", hideDone=false, bookOrder=false, showMat=false;
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
-const UNDER_MORE=["guide","common","exams"];
+const UNDER_MORE=["guide","common","exams","stats","bookmarks"];
 function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
+/* ---------------- DASHBOARD: progress ring, streak, weightage, red alert, bookmarks, stats ---------------- */
+const isPyqAcc=j=>j.type==="PYQ"&&+j.total>0&&j.score!==""&&j.score!=null&&isFinite(+j.score);
+function pyqStats(){const by={};let c=0,a=0;state.journal.forEach(j=>{if(j.example||!isPyqAcc(j))return;const x=Math.max(0,+j.score),t=+j.total;c+=x;a+=t;if(j.module){const o=by[j.module]||(by[j.module]={c:0,a:0,n:0});o.c+=x;o.a+=t;o.n++;}});return{c,a,by};}
+function studyDays(){const d={},t=iso(today());state.journal.forEach(j=>{const h=+j.hours||0;if(j.date&&h>0&&j.date<=t)d[j.date]=(d[j.date]||0)+h;});return d;}
+function streaks(days){const t=today();let cur=0;const c=new Date(t);if(!days[iso(c)])c.setDate(c.getDate()-1);while(days[iso(c)]){cur++;c.setDate(c.getDate()-1);}
+ let best=0,run=0,prev=null;Object.keys(days).sort().forEach(d=>{run=prev&&addDays(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d;});return{cur,best:Math.max(best,cur)};}
+const goalH=()=>state.plan.goal||6;
+const hLvl=h=>h<=0?0:h<goalH()/2?1:h<goalH()?2:3;
+const fmtH=h=>+(+h).toFixed(1)+"h";
+function ring(pc){const r=42,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 100 100" width="112" height="112" aria-hidden="true"><circle cx="50" cy="50" r="${r}" class="rbg"/>${pc>0?`<circle cx="50" cy="50" r="${r}" class="rfg" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/>`:""}</svg>`;}
 function renderStats(){
- const t=today();const wk=new Date(t);wk.setDate(t.getDate()-6);
- const J=state.journal;let week=0,total=0;const days=new Set();
- J.forEach(j=>{const h=+j.hours||0;total+=h;if(j.date&&parse(j.date)>=wk&&parse(j.date)<=t)week+=h;if(h>0&&j.date)days.add(j.date);});
- let streak=0;const c=new Date(t);if(!days.has(iso(c)))c.setDate(c.getDate()-1);while(days.has(iso(c))){streak++;c.setDate(c.getDate()-1);}
+ const ti=iso(today()),days=studyDays();let week=0;for(let i=0;i<7;i++)week+=days[addDays(ti,-i)]||0;
+ const st=streaks(days);const cs=sideStat(CIVIL);
  let ad=0,at=0;const all=new Set();EXAMS.forEach(e=>examMods(e).forEach(m=>all.add(m)));all.forEach(m=>{const p=modPct(m);ad+=p.done;at+=p.total;});
+ const pq=pyqStats();
  const next=EXAMS.map(e=>({e,d:daysTo(examInfo(e.id).date)})).filter(x=>x.d!==null&&x.d>=0&&!DONEST.includes(examInfo(x.e.id).status)).sort((a,b)=>a.d-b.d)[0];
+ const dow=(today().getDay()+6)%7,mon=addDays(ti,-dow),th=days[ti]||0,g=goalH();
+ const cells=[0,1,2,3,4,5,6].map(i=>{const d=addDays(mon,i),h=days[d]||0;return `<div class="wkc"><span>${"MTWTFSS"[i]}</span><i class="l${hLvl(h)}${d===ti?" now":""}${d>ti?" fut":""}" title="${fmtShort(d)} · ${fmtH(h)}"></i></div>`;}).join("");
  document.getElementById("stats").innerHTML=
- `<div class="stat"><span class="label">Next exam</span><span class="v">${next?(next.d===0?"Today":next.d+"d"):"—"}</span><span class="s">${next?esc(next.e.name)+" · "+fmtShort(examInfo(next.e.id).date):"No dates set"}</span></div>
-  <div class="stat"><span class="label">This week</span><span class="v">${week.toFixed(1)}h</span><span class="s">${total.toFixed(1)}h in total</span></div>
-  <div class="stat"><span class="label">Streak</span><span class="v">${streak}d</span><span class="s">days in a row</span></div>`;
+ `<div class="panel"><span class="label">Progress · civil</span><div class="prog"><div class="ringw" role="img" aria-label="${cs.pc}% of civil topics done">${ring(cs.pc)}<div class="ringt"><b>${cs.pc}%</b><span>done</span></div></div>
+  <div class="kvs"><div class="kv"><span>Civil topics</span><b>${cs.d} / ${cs.t}</b></div><div class="kv"><span>All topics</span><b>${ad} / ${at}</b></div>
+  <div class="kv"><span>PYQ accuracy</span><b>${pq.a?Math.round(pq.c*100/pq.a)+"%":"—"}</b></div>
+  <div class="kv"><span>Next exam</span><b title="${next?esc(next.e.name):""}">${next?(next.d===0?"Today":next.d+"d")+" · "+esc(EXS[next.e.id]||next.e.name):"—"}</b></div>
+  <div class="kv"><span>This week</span><b>${week.toFixed(1)}h</b></div></div></div></div>
+ <div class="panel"><div class="row"><span class="label">Daily streak</span><button class="btn ghost sm" data-go="stats">Stats</button></div>
+  <div class="strk"><span aria-hidden="true">🔥</span><b>${st.cur}</b><span>day${st.cur===1?"":"s"}</span><span class="small muted">· best ${st.best}</span></div>
+  <div class="small muted">${!st.cur?"Log one session to start a streak.":th?"Studied today. Keep it going tomorrow.":"Log today to keep your streak."}</div>
+  <div class="wk">${cells}</div>
+  <div class="row small"><span class="muted">Today ${fmtH(th)} / ${g}h</span><label class="goal small muted">Daily goal <select id="goalSel">${[2,3,4,5,6,7,8,9,10,12].map(n=>`<option value="${n}" ${n===g?"selected":""}>${n}h</option>`).join("")}</select></label></div></div>`;
 }
+function contHtml(){const j=sortedJournal().find(j=>MODS[j.module]&&!j.example);if(!j)return "";const m=j.module;const d=DAYPLAN[planIdx()];if(d&&d[0]===m)return "";
+ const p=modPct(m),pc=Math.round(p.done*100/p.total),k=studyOrder(m).find(k=>((state.progress[m]||{})[MODS[m].ids[k]]||0)<2);
+ return `<div class="panel" style="gap:8px"><div class="row" style="align-items:flex-start"><div style="min-width:0"><span class="label">Pick up where you left off</span><h3 style="margin:2px 0 0">${esc(MODS[m].n)}</h3><div class="small muted">Last logged ${fmtDate(j.date)}${j.topics?" · "+esc(j.topics.slice(0,80)):""}</div>${k!=null?`<div class="small">Next: <b>${esc(MODS[m].t[k])}</b></div>`:""}</div><button class="btn sm" data-open="${m}">Open</button></div>
+ <div class="row small"><div class="bar" style="flex:1"><i style="width:${pc}%"></i></div><span class="num muted">${p.done}/${p.total}</span></div></div>`;}
+let wtAll=false;const WTC=["var(--accent)","var(--tech)","var(--non)","var(--ok)","var(--warn)","var(--bad)"];
+function wtHtml(){const L=CIVIL.filter(m=>GUIDE[m].wt).sort((a,b)=>GUIDE[b].wt-GUIDE[a].wt||orderOf[a]-orderOf[b]);const mx=GUIDE[L[0]].wt;
+ return `<div class="panel" style="gap:6px"><div class="row"><span class="label">Subject weightage · SSC JE Paper 2</span><button class="lnk" data-wtall="1">${wtAll?"Top 5":"All "+L.length}</button></div>
+ <ol class="wts">${L.slice(0,wtAll?L.length:5).map((m,i)=>{const p=modPct(m);return `<li><button class="wtr" data-open="${m}"><span class="wi">${i+1}</span><span class="wn"><b>${esc(MODS[m].n)}</b><span>${Math.round(p.done*100/p.total)}% done</span></span><span class="wb"><i style="width:${Math.round(GUIDE[m].wt*100/mx)}%;background:${WTC[i%WTC.length]}"></i></span><span class="wp">~${GUIDE[m].wt}%</span></button></li>`;}).join("")}</ol>
+ <div class="small muted">Approx. questions per 100 in past SSC JE civil papers. Tap a subject to open it.</div></div>`;}
+function alertList(){const out=[];const pq=pyqStats();
+ Object.entries(pq.by).filter(([,o])=>o.a>=10&&o.c/o.a<0.5).sort((a,b)=>a[1].c/a[1].a-b[1].c/b[1].a).forEach(([m,o])=>out.push({m,why:`PYQ accuracy ${Math.round(o.c*100/o.a)}% (${o.c} of ${o.a} correct)`}));
+ const since=addDays(iso(today()),-14);sortedJournal().forEach(j=>{if(!j.example&&j.date>=since&&+j.conf<=2&&MODS[j.module]&&!out.some(x=>x.m===j.module))out.push({m:j.module,why:`Rated shaky (${j.conf}/5) on ${fmtShort(j.date)}${j.topics?" · "+j.topics.slice(0,60):""}`});});
+ return out;}
+function alertHtml(lim){const L=alertList();
+ return `<div class="panel ralert" style="gap:8px"><div class="row"><span class="label">⚠ Red alert${L.length?" · "+L.length:""}</span>${L.length>lim?`<button class="lnk" data-go="stats">View all</button>`:""}</div>
+ ${L.length?L.slice(0,lim).map(x=>`<button class="arow" data-open="${x.m}"><b>${esc(MODS[x.m].n)}</b><span class="small muted">${esc(x.why)}</span></button>`).join(""):`<div class="small muted">A subject shows up here when your PYQ accuracy in it is under 50% (after 10+ questions), or when you rate a session 1–2 confidence in the last 14 days. Log PYQ practice with correct / questions tried to fill it.</div>`}</div>`;}
+const bmKey=(m,k)=>m+"|"+MODS[m].ids[k];
+const isBm=(m,k)=>(state.plan.bm||[]).includes(bmKey(m,k));
+const starBtn=(m,k)=>{const on=isBm(m,k);return `<button class="star${on?" on":""}" data-bm="${m}|${k}" aria-pressed="${on}" aria-label="${on?"Remove bookmark":"Bookmark"}: ${esc(MODS[m].t[k])}" title="${on?"Remove bookmark":"Bookmark this topic"}">${on?"★":"☆"}</button>`;};
+function toggleBm(m,k){const key=bmKey(m,k),L=state.plan.bm||[];setPlan({bm:L.includes(key)?L.filter(x=>x!==key):[...L,key]});}
+function renderBookmarks(){const by={};(state.plan.bm||[]).forEach(x=>{const [m,id]=x.split("|");const k=MODS[m].ids.indexOf(id);(by[m]=by[m]||[]).push(k);});
+ const ms=Object.keys(by).sort((a,b)=>orderOf[a]-orderOf[b]);
+ document.getElementById("bmbody").innerHTML=ms.length?ms.map(m=>`<div class="panel bmgrp" style="gap:4px"><div class="row"><h3>${esc(MODS[m].n)}</h3><button class="lnk" data-open="${m}">Open subject</button></div>${by[m].sort((a,b)=>a-b).map(k=>dayRow(m,k)).join("")}</div>`).join("")
+  :`<div class="panel"><div class="empty">No bookmarks yet. Tap ☆ next to any topic (in Subjects or on Today) to save it here, e.g. formulas to revise or questions to retry.</div></div>`;}
+function renderStatsPage(){
+ const ti=iso(today()),days=studyDays(),st=streaks(days),pq=pyqStats();const J=state.journal.filter(j=>!j.example);
+ const tot=J.reduce((a,j)=>a+(+j.hours||0),0);const mk=J.filter(j=>j.type==="Mock"&&+j.total>0&&j.score!==""&&j.score!=null).map(j=>+j.score*100/+j.total);
+ const tiles=[["Total hours",fmtH(tot)],["Sessions",J.length],["Study days",Object.keys(days).length],["Streak",st.cur+"d · best "+st.best],["PYQ accuracy",pq.a?Math.round(pq.c*100/pq.a)+"%":"—",pq.a?pq.c+" of "+pq.a+" correct":"Log PYQ practice"],["Mock average",mk.length?Math.round(mk.reduce((a,b)=>a+b,0)/mk.length)+"%":"—",mk.length?mk.length+" mock"+(mk.length>1?"s":""):"No mocks yet"]];
+ const W=12,dow=(today().getDay()+6)%7,start=addDays(ti,-dow-(W-1)*7);let cells="";for(let i=0;i<W*7;i++){const d=addDays(start,i),h=days[d]||0;cells+=`<i class="l${hLvl(h)}${d>ti?" fut":""}" title="${fmtShort(d)} · ${fmtH(h)}"></i>`;}
+ const rows={};J.forEach(j=>{if(!MODS[j.module])return;const r=rows[j.module]||(rows[j.module]={h:0,n:0});r.h+=+j.hours||0;r.n++;});
+ const ms=Object.keys(rows).sort((a,b)=>rows[b].h-rows[a].h);
+ document.getElementById("stbody").innerHTML=`<div class="sttiles">${tiles.map(t=>`<div class="stat"><span class="label">${t[0]}</span><span class="v">${t[1]}</span>${t[2]?`<span class="s small muted">${t[2]}</span>`:""}</div>`).join("")}</div>
+ <div class="panel"><div class="row"><h3>Last 12 weeks</h3><span class="hmk small muted">Less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More · goal ${goalH()}h</span></div><div class="hmw"><div class="hm">${cells}</div></div></div>
+ ${alertHtml(99)}
+ <div class="panel"><h3>By subject</h3>${ms.length?`<div style="overflow-x:auto"><table class="sts"><thead><tr><th>Subject</th><th style="text-align:right">Hours</th><th class="sx" style="text-align:right">Sessions</th><th style="text-align:right">PYQ</th><th style="text-align:right">Topics</th></tr></thead><tbody>${ms.map(m=>{const r=rows[m],q=pq.by[m],p=modPct(m);return `<tr><td><button class="lnk" data-open="${m}">${esc(MODS[m].n)}</button></td><td class="n">${fmtH(r.h)}</td><td class="n sx">${r.n}</td><td class="n">${q&&q.a?`${Math.round(q.c*100/q.a)}% <span class="muted">(${q.c}/${q.a})</span>`:"—"}</td><td class="n">${p.done}/${p.total}</td></tr>`;}).join("")}</tbody></table></div>`:`<div class="empty">Log sessions with a subject to see hours and PYQ accuracy per subject.</div>`}</div>`;}
 function renderChart(){
  const t=today();const days=[];for(let i=27;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);days.push(iso(d));}
  const hrs=Object.fromEntries(days.map(d=>[d,0]));state.journal.forEach(j=>{if(j.date in hrs)hrs[j.date]+=(+j.hours||0);});
@@ -720,7 +851,7 @@ function renderMocks(){
 }
 function entryHtml(j,full){
  const ex=EXBY[j.exam];const md=MODS[j.module];
- const sc=j.type==="Mock"&&+j.total>0?`<span class="score">${esc(j.score)}/${esc(j.total)} · ${(Math.round(+j.score*1000/+j.total)/10)}%</span>`:"";
+ const sc=j.type==="Mock"&&+j.total>0?`<span class="score">${esc(j.score)}/${esc(j.total)} · ${(Math.round(+j.score*1000/+j.total)/10)}%</span>`:isPyqAcc(j)?`<span class="score">${esc(j.score)}/${esc(j.total)} correct · ${Math.round(+j.score*100/+j.total)}%</span>`:"";
  const conf="●".repeat(+j.conf||0)+"○".repeat(5-(+j.conf||0));
  const notes=[["Went well",j.well],["Mistakes",j.miss],["Next",j.next]].filter(x=>x[1]);
  return `<div class="entry"><div class="meta"><span class="date">${fmtDate(j.date)}</span><span class="type ${esc(j.type)}">${j.type==="PYQ"?"PYQ practice":esc(j.type)}</span><span class="num">${+(+j.hours||0).toFixed(2)}h</span>${sc}<span class="conf" title="Confidence ${+j.conf||0} of 5">${conf}</span>${j.example?'<span class="ex-flag">Example</span>':""}
@@ -900,7 +1031,8 @@ const UPDATES=[
  {v:"2026-12-15.24",n:"Day plan from your two books",i:["Civil topics merged from your PYQ book (2004–2024) and Concept Booster; each topic shows its PYQ and CB chapter, demand comes from PYQ pages","121-day civil plan from 15 Dec: Study next shows today's topics and anything left from earlier days","Exam days built in: MPESB 20 Jan, MPPSC AE 14 Feb; round 1 ends 14 Apr"]},
  {v:"2026-12-15.25",n:"Redesign: four tabs",i:["Today: next exam, this week, today's plan day with its topics, catch-up, revision due and one non-tech topic, and a Log button that fills in today's topics","Subjects: one exam picker, exam details folded away, one weight tag per subject; Log: short form, notes folded, hours chart and mocks above your entries","Study plan, Exam dates, Subjects across exams, Backup and What's new moved under More; tabs sit at the bottom on phones"]},
  {v:"2026-12-16.26",n:"Phone fix",i:["Subjects on a phone: the exam picker no longer pushes the page wider than the screen (it could be dragged sideways)"]},
- {v:"2026-12-16.27",n:"Audit fixes 7",i:["Log today's study fills today's subject even if an older one is still picked","Today: exam days and revision days name the day once","Exam dates: a passed date with no new one announced gets a Clear old date button"]}
+ {v:"2026-12-16.27",n:"Audit fixes 7",i:["Log today's study fills today's subject even if an older one is still picked","Today: exam days and revision days name the day once","Exam dates: a passed date with no new one announced gets a Clear old date button"]},
+ {v:"2026-12-17.28",n:"Dashboard",i:["Today: progress ring, daily streak with a Mon–Sun strip and daily goal, pick up where you left off, red alert and SSC JE subject weightage bars","PYQ practice logs correct / questions tried, giving accuracy per subject; ☆ bookmarks on any topic","More › Stats (12-week heatmap, hours and PYQ accuracy by subject) and More › Bookmarks; ☾/☀ dark mode button"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -933,7 +1065,7 @@ function renderSyllabus(){
   <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
   ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
     const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:te.length<all?`<span class="tx">Only in ${te.map(x=>esc(EXS[x])).join(", ")}</span>`:""}${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(t)}">📁 Notes</a>`:""}`;
-    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${esc(t)}<span class="tq">${ex}</span></span><button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
+    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
   <div class="modtools"><div class="minfo">${GUIDE[m]?`<span>${esc(GUIDE[m].d)} · ${esc(GUIDE[m].ty)} · ${durTxt(m)}</span>`:""}<span>In ${all} of ${EXAMS.length} exams</span>${e.stages.length>1?`<span>${modStages(e,m).map(s=>esc(s.split(" · ")[0])).join(" + ")}</span>`:""}${M.g==="civil"?`<span>${M.folder?"Folder: "+esc(M.folder):"No folder in your material"} · ${M.src.filter(x=>x==="=").length} match · ${M.src.filter(x=>x==="-").length} no match · ${M.src.filter(x=>x==="+").length} mine</span>`:""}</div>${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Open ${esc(M.folder)} folder</a>${DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 Short notes</a>`:""}`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
 }
 /* ---------------- DAY PLAN: today's civil topics ---------------- */
@@ -944,7 +1076,7 @@ const dayName=d=>!d?"":d[0]==="R"?"Revision":d[0]==="X"?"Exam day":MODS[d[0]].n;
 function planSubject(){for(let i=Math.max(0,planIdx());i<DAYPLAN.length;i++)if(MODS[DAYPLAN[i][0]])return DAYPLAN[i][0];return null;}
 const durTxt=(m,sh)=>{if(MODS[m]&&MODS[m].g==="civil"){const n=DAYPLAN.filter(d=>d[0]===m).length;if(n)return n+(sh?"d":n===1?" day":" days");}const w=GUIDE[m].w;return sh?(w<1?Math.round(w*7)+"d":w+"w"):(w<1?Math.round(w*7)+" days":w+(w===1?" week":" weeks"));};
 function dayRow(m,k,sub){const M=MODS[m],v=(state.progress[m]||{})[M.ids[k]]||0,dm=topicDem(m,k),r=(BOOKREF[m]||{})[k];
- return `<div class="unr"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${sub?`<span class="muted">${esc(M.n)} · </span>`:""}${esc(M.t[k])}${DRV[m]&&DRV[m].ch[k]?` <a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(M.t[k])}">📁</a>`:""}${r?`<span class="dref small muted">${esc(r)}</span>`:""}</span><button class="sbtn ${v?"s"+v:""}" data-um="${m}" data-uk="${k}">${TSTATE[v]}</button></div>`;}
+ return `<div class="unr"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand"></i>${sub?`<span class="muted">${esc(M.n)} · </span>`:""}${esc(M.t[k])}${DRV[m]&&DRV[m].ch[k]?` <a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(M.t[k])}">📁</a>`:""}${r?`<span class="dref small muted">${esc(r)}</span>`:""}</span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-um="${m}" data-uk="${k}">${TSTATE[v]}</button></div>`;}
 function todayPlanHtml(){
  const i=planIdx();
  if(i<0)return `<div class="upnext"><div class="row"><span class="label">Day plan</span></div><div class="small muted">Your day plan starts ${fmtDate(planStart())}. Day 1 is ${esc(dayName(DAYPLAN[0]))}.</div></div>`;
@@ -1076,15 +1208,17 @@ function seqHtml(t){
 function setCur(t,m){setPlan({cur:{...(state.plan.cur||{}),[t]:m}});}
 
 let exTableFocus=false;
-function renderAll(){const R={guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
+function renderAll(){const R={stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
 function renderOverview(){renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
  const L=revDue();document.getElementById("orev").innerHTML=L.length?`<div class="panel" style="gap:4px"><div class="row"><h3>Revise today</h3><span class="small muted">${L.length} due</span></div><div>${revHtml(4)}</div></div>`:"";
+ document.getElementById("ocont").innerHTML=contHtml();document.getElementById("oalert").innerHTML=alertHtml(3);document.getElementById("owt").innerHTML=wtHtml();
  document.getElementById("onon").innerHTML=nextHtml("non","Non-tech");}
 function renderJournal(){renderLedger();renderChart();renderMocks();}
 function renderMore(){const nx=EXAMS.map(e=>({e,i:examInfo(e.id)})).filter(x=>x.i.date&&!DONEST.includes(x.i.status)&&daysTo(x.i.date)>=0).sort((a,b)=>a.i.date.localeCompare(b.i.date))[0];const i=planIdx();
  document.getElementById("mi-exams").textContent=nx?`Next: ${nx.e.name} in ${daysTo(nx.i.date)} days · dates, status, roll numbers`:"Dates, status, roll numbers";
  document.getElementById("mi-guide").textContent=(i>=0&&i<DAYPLAN.length?`Day ${i+1} of ${DAYPLAN.length} · `:"")+"subject order, weak spots, PYQ counts";
- document.getElementById("mi-ver").textContent="This copy: "+appVer();}
+ document.getElementById("mi-ver").textContent="This copy: "+appVer();
+ const nb=(state.plan.bm||[]).length;document.getElementById("mi-bm").textContent=nb?nb+" starred topic"+(nb>1?"s":""):"Topics you starred";}
 
 /* ---------------- EVENTS ---------------- */
 document.addEventListener("click",ev=>{
@@ -1113,6 +1247,9 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.rev){const [m,id]=b.dataset.rev.split("|");markRevised(m,id);}
  else if(b.dataset.track){curTrack=b.dataset.track;renderGuide();}
  else if(b.id==="appVerPill"){showUpdates();}
+ else if(b.id==="themeBtn"){setTheme(document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches)?"light":"dark");}
+ else if(b.dataset.bm){const [m,k]=b.dataset.bm.split("|");toggleBm(m,+k);}
+ else if(b.dataset.wtall){wtAll=!wtAll;document.getElementById("owt").innerHTML=wtHtml();}
  else if(b.dataset.cmt){cm.type=b.dataset.cmt;renderCommon();}
  else if(b.dataset.cmx){cm.exams.has(b.dataset.cmx)?cm.exams.delete(b.dataset.cmx):cm.exams.add(b.dataset.cmx);renderCommon();}
  else if(b.dataset.cmm){cm.match=b.dataset.cmm;renderCommon();}
@@ -1134,18 +1271,22 @@ document.getElementById("extable").addEventListener("change",ev=>{const el=ev.ta
 document.getElementById("v-guide").addEventListener("change",ev=>{const el=ev.target;
  if(el.id==="gStart"){el.blur();if(el.value&&!validDate(el.value)){alert("That start date doesn't look right. Pick a real date between 2000 and 2100.");renderGuide();return;}setPlan({[curTrack==="tech"?"dayStart":curTrack+"Start"]:el.value});}
  else if(el.dataset.pyq){const pq={...state.plan.pyq,[el.dataset.pyq]:Math.min(100000,Math.max(0,Math.round(+el.value||0)))};el.blur();setPlan({pyq:pq});}});
+document.getElementById("v-overview").addEventListener("change",ev=>{if(ev.target.id==="goalSel")setPlan({goal:+ev.target.value});});
 document.getElementById("exsel").addEventListener("change",ev=>{curExam=ev.target.value;renderSyllabus();});
 document.getElementById("jExam").addEventListener("change",fillModules);
 document.getElementById("fExam").addEventListener("change",()=>{ledgerN=LEDGER_PAGE;renderLedger();});
 document.getElementById("fType").addEventListener("change",()=>{ledgerN=LEDGER_PAGE;renderLedger();});
 const jType=document.getElementById("jType");
-const syncMock=()=>document.querySelectorAll(".mockf").forEach(f=>f.hidden=jType.value!=="Mock");
+const syncMock=()=>{const t=jType.value,q=t==="PYQ";document.querySelectorAll(".mockf").forEach(f=>f.hidden=!(t==="Mock"||(q&&!f.classList.contains("mockonly"))));
+ document.getElementById("lScore").textContent=q?"Correct":"Mock score";document.getElementById("lTotal").textContent=q?"Questions tried":"Out of";
+ document.getElementById("jScore").placeholder=q?"17":"142.5";document.getElementById("jTotal").placeholder=q?"20":"200";};
 jType.addEventListener("change",syncMock);
 let toastT=null;
 document.getElementById("jform").addEventListener("submit",async ev=>{
  ev.preventDefault();const g=id=>document.getElementById(id).value.trim();
  const e={date:g("jDate"),hours:+g("jHours")||0,type:g("jType"),exam:g("jExam"),module:g("jModule"),topics:g("jTopics"),conf:+g("jConf")||3,well:g("jWell"),miss:g("jMiss"),next:g("jNext"),createdAt:Date.now()};
  if(e.type==="Mock"){e.score=g("jScore");e.total=g("jTotal");e.mockName=g("jMockName");}
+ if(e.type==="PYQ"&&(g("jScore")||g("jTotal"))){e.score=g("jScore");e.total=g("jTotal");}
  const toast=document.getElementById("jtoast");
  const bad=entryProblem(e)||(isDupe(e)?"This exact entry was just saved. Change something to log another.":"");if(bad){clearTimeout(toastT);toast.style.color="var(--bad)";toast.textContent=bad;return;}
  try{await addEntry(e);["jTopics","jScore","jTotal","jMockName","jWell","jMiss","jNext","jHours"].forEach(id=>document.getElementById(id).value="");toast.style.color="var(--ok)";toast.textContent="Saved";clearTimeout(toastT);toastT=setTimeout(()=>toast.textContent="",2500);}
@@ -1162,6 +1303,10 @@ function entryProblem(e){
  if(!(e.hours>=0&&e.hours<=18))return "Hours must be between 0 and 18.";
  const day=state.journal.filter(j=>j.date===e.date).reduce((a,j)=>a+(+j.hours||0),0);
  if(day+e.hours>24)return `That day already has ${+day.toFixed(2)}h logged. A day can't go over 24h.`;
+ if(e.type==="PYQ"&&("score" in e||"total" in e)){const c=+e.score,a=+e.total;
+  if(e.score===""||e.total==="")return "PYQ: fill both correct and questions tried, or leave both empty.";
+  if(!Number.isInteger(c)||!Number.isInteger(a)||c<0||a<1||a>1000)return "PYQ: use whole numbers (questions tried 1 to 1000).";
+  if(c>a)return "PYQ: correct can't be more than questions tried.";}
  if(e.type==="Mock"){const sc=+e.score,tt=+e.total;
   if(e.total===""||!(tt>0))return "Mock: enter the total marks (more than 0).";
   if(e.score===""||!isFinite(sc))return "Mock: enter your score.";
@@ -1193,6 +1338,9 @@ fillSelects();fillExSel();syncMock();
 document.addEventListener("click",ev=>{const d=document.querySelector(".cmpick[open]");if(d&&(!d.contains(ev.target)||ev.target.closest("[data-cmdone]")))d.open=false;});
 document.addEventListener("change",ev=>{const c=ev.target;if(c.dataset&&c.dataset.cms){c.checked?cm.subs.add(c.dataset.cms):cm.subs.delete(c.dataset.cms);renderCommon();}});
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.id==="exdet")exDetOpen=d.open;if(d.dataset&&d.dataset.det){d.open?openNotes.add(d.dataset.det):openNotes.delete(d.dataset.det);}},true);
+const THKEY="ej-theme";
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(THKEY,t);}catch(e){}const b=document.getElementById("themeBtn");b.textContent=t==="dark"?"☀":"☾";}
+(()=>{let t="";try{t=localStorage.getItem(THKEY)||"";}catch(e){}if(t==="dark"||t==="light")setTheme(t);else document.getElementById("themeBtn").textContent=matchMedia("(prefers-color-scheme: dark)").matches?"☀":"☾";})();
 renderVer();
 const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more"].includes(h))showTab(h);
 renderAll();
