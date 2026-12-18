@@ -24,4 +24,12 @@ for(const m in D.MODS){const M=D.MODS[m];
  for(const k in (D.TNT[m]||{}))ok(+k<M.t.length,m+' note '+k+': points at a real topic');
  if(D.DRV[m])ok(D.DRV[m].ch.length<=M.t.length,m+': Drive chapter links fit the topic list');}
 for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a Guide weight');
+// PYQ bank (pyq.js): every question well formed and tagged to a real subject/topic
+{const w={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','pyq.js'),'utf8'),{window:w});const Q=(w.PYQ_DATA||{}).q;
+ ok(Array.isArray(Q),'pyq.js defines PYQ_DATA.q');const ids=new Set();let bad=[];
+ (Q||[]).forEach(q=>{const M=D.MODS[q.m];const e=[];if(!/^[a-z0-9][a-z0-9._-]{0,60}$/.test(q.id)||ids.has(q.id))e.push('id');ids.add(q.id);
+  if(!['sscje','rrbje'].includes(q.ex))e.push('exam');if(!(q.y>=2015&&q.y<=2030))e.push('year');if(!M)e.push('subject');else if(q.k!=null&&!(q.k>=0&&q.k<M.t.length))e.push('topic');
+  if(!q.q||q.q.length<8)e.push('question');if(!Array.isArray(q.o)||q.o.length!==4||q.o.some(o=>!o||/Q\.\d+ Ans/.test(o))||new Set(q.o).size!==4)e.push('options');
+  if(!(Number.isInteger(q.a)&&q.a>=0&&q.a<=3))e.push('answer');if(!['official','solved'].includes(q.key))e.push('key');if(e.length)bad.push(q.id+':'+e.join('/'));});
+ ok(!bad.length,'PYQ bank: '+(Q||[]).length+' questions well formed'+(bad.length?' — bad: '+bad.slice(0,8).join(', '):''));}
 console.log(fails?fails+' FAILED':'ALL DATA CHECKS PASSED');process.exit(fails?1:0);
