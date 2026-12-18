@@ -6,7 +6,7 @@ const ok=(c,msg)=>{console.log((c?'PASS ':'FAIL ')+msg);if(!c)fails++;};
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0])==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d);});});
 // Study plan, Exam dates and Subjects across exams live under More; Backup too.
-const SUB=['guide','common','exams','stats','bookmarks'];
+const SUB=['guide','common','exams','stats','bookmarks','ready','expref','insights'];
 async function go(q,t){if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(`[data-tab=${t}]`);}
 async function backup(q){await go(q,'more');await q.click('#bkBtn');}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -286,6 +286,21 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(/Clear old date/.test(await p.textContent('[data-usedef=sscje]')),'passed date with none announced offers Clear old date');
  await p.click('[data-usedef=sscje]');ok(await p.evaluate(()=>state.exams.sscje.date==='')&&(await p.inputValue('#d-sscje'))==='','Clear old date clears it');
  await p.setViewportSize({width:360,height:740});await go(p,'syllabus');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'360px phone: exam picker fits');await p.setViewportSize({width:1280,height:720});
+ // New look (2026-12-18.33): hero, subject goal (max 3), quick log sheet, rhythm, readiness, exam order, insights
+ await go(p,'overview');ok(await p.isVisible('#ohero .hero')&&await p.isVisible('#ohero .tiles'),'Today: hero countdown and tiles');
+ await p.evaluate(()=>setPlan({sg:null}));await p.click('#ogoal [data-sg]');for(const m of ['soil','fm','sm'])await p.check(`#sgbox [data-sgm=${m}]`);
+ ok(await p.$$eval('#sgbox [data-sgm]',L=>L.filter(c=>!c.checked).every(c=>c.disabled)),'goal: a 4th subject cannot be picked');
+ await p.click('#sgbox [data-sgx=start]');ok(await p.evaluate(()=>state.plan.sg&&state.plan.sg.m.length===3),'goal: saved with 3 subjects');
+ ok(/Day 1 of \d+/.test(await p.textContent('#ogoal')),'goal card shows the day count');
+ await p.click('#ogoal [data-sg]');await p.click('#sgbox [data-sgx=end]');ok(await p.evaluate(()=>state.plan.sg===null),'goal: end goal');
+ await p.setViewportSize({width:390,height:844});ok(await p.isVisible('#qlBtn'),'phone: + button shows in the bottom bar');
+ const nq=await p.evaluate(()=>state.journal.length);await p.click('#qlBtn');await p.click('#qlbox [data-qlset="2"]');await p.click('#qlbox [data-qlx=save]');
+ ok(await p.evaluate(n=>state.journal.length===n+1&&!document.getElementById('qlbox'),nq),'quick log: + saves a 2h session');
+ for(const t of ['overview','journal','ready','expref','insights']){await go(p,t);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'phone: new look '+t+' fits the screen');}
+ await p.setViewportSize({width:360,height:740});for(const t of ['overview','journal','ready']){await go(p,t);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'360px phone: new look '+t+' fits');}
+ await p.setViewportSize({width:1280,height:720});
+ await go(p,'expref');const sec=await p.evaluate(()=>exActive()[1]);await p.click(`[data-exmv="${sec}|-1"]`);ok(await p.evaluate(s=>mainExam()===s,sec),'exam preference: ▲ makes it the main exam');
+ await p.click('[data-exreset]');await go(p,'insights');ok(/Revision schedule/.test(await p.textContent('#inbody')),'insights renders');
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);

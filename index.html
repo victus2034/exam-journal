@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-18.32">
+<meta name="app-version" content="2026-12-18.33">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -445,6 +445,120 @@ table.sts td .lnk{text-align:left;padding:0}
 #pclock.low{color:var(--bad)}
 .pyqn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit;font-size:.72rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* New look (2026-12-18.33): pastel cards, floating phone nav, subject goal, quick log, rhythm, readiness, exam order, insights */
+/* 2026-12-18 new look: soft colour cards, floating tab bar with a + button, hero countdown, subject goal, quick log, readiness, exam order, insights. */
+:root{--p-blue:#e1e7ff;--p-teal:#d9f1ec;--p-peach:#fbe8d5;--p-rose:#fbe4e1;--p-ink:#161c26}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--p-blue:#1e2744;--p-teal:#12322f;--p-peach:#3a2a17;--p-rose:#3d1c19;--p-ink:#e6e9ef}}
+:root[data-theme="dark"]{--p-blue:#1e2744;--p-teal:#12322f;--p-peach:#3a2a17;--p-rose:#3d1c19;--p-ink:#e6e9ef}
+.panel{border-radius:18px}
+.mi{border-radius:16px}
+@keyframes ejrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes ejgrow{from{transform:scaleY(.15)}to{transform:none}}
+@keyframes ejsheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes ejfall{0%{transform:translateY(-14px) rotate(0);opacity:0}20%{opacity:1}100%{transform:translateY(26px) rotate(160deg);opacity:0}}
+.rise{animation:ejrise .45s ease-out both}
+@media (prefers-reduced-motion:reduce){.rise,.rbar i,.sheetbox,.conf i{animation:none!important}}
+/* tab bar: icons, and a round + that opens quick log */
+nav.tabs [role=tab] .ti{display:none}
+nav.tabs button.navplus{display:none;padding:0;border:0;background:var(--fg);color:var(--bg);width:40px;height:40px;border-radius:50%;place-items:center;cursor:pointer;flex:0 0 auto;align-self:center;margin:0 6px}
+nav.tabs .navplus svg{width:20px;height:20px}
+@media (max-width:700px){
+ nav.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:999px;padding:5px;align-items:center;box-shadow:0 8px 24px rgba(16,20,27,.16)}
+ nav.tabs [role=tab]{display:grid;justify-items:center;gap:1px;border-top:0!important;border-radius:999px;padding:6px 2px;font-size:.68rem;min-width:0}
+ nav.tabs [role=tab] .ti{display:block;width:20px;height:20px}
+ nav.tabs [role=tab][aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+ nav.tabs button.navplus{display:grid;flex:0 0 auto;width:46px;height:46px;margin:0 2px;padding:0;border:0}
+ .wrap{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+}
+/* Today hero + tiles */
+.hero{background:var(--p-blue);color:var(--p-ink);border-radius:26px;padding:18px;display:grid;gap:14px;min-width:0}
+.hrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.hlab{font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hbig{font-family:var(--display);font-weight:800;font-size:2.4rem;line-height:1.05;letter-spacing:-.02em;margin:4px 0 6px}
+.hchip{display:inline-block;font-size:.8rem;font-weight:600;background:var(--surface);color:var(--fg);border-radius:999px;padding:3px 11px}
+.hart{flex:0 0 auto;width:84px;height:84px}
+.hstats{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:end;border-top:1px solid rgba(127,140,170,.28);padding-top:10px}
+.hstats>div{display:grid;gap:0}.hstats span{font-size:.76rem;color:var(--muted)}.hstats b{font-family:var(--display);font-size:1.25rem}
+.hbtn{margin-left:auto;border:0;background:var(--surface);color:var(--fg);font-weight:600;border-radius:999px;padding:7px 14px;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border:0;border-radius:22px;padding:14px;display:grid;gap:2px;text-align:left;color:var(--p-ink);min-width:0;align-content:start;font:inherit}
+button.tile{cursor:pointer}
+.t-teal{background:var(--p-teal)}.t-peach{background:var(--p-peach)}.t-blue{background:var(--p-blue)}.t-rose{background:var(--p-rose)}
+.tl{font-size:.82rem;font-weight:600}.tb{font-family:var(--display);font-size:1.6rem;font-weight:800;line-height:1.1}
+.ts{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spark{width:100%;height:26px;margin-top:4px;color:var(--non)}
+/* subject goal */
+.sgcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px dashed var(--line);background:var(--surface);color:var(--fg);border-radius:20px;padding:14px 16px;cursor:pointer;font:inherit}
+.sgcta>span:nth-child(2){display:grid;flex:1;min-width:0}.sgcta .small{color:var(--muted)}
+.sgi{width:38px;height:38px;border-radius:12px;background:var(--p-teal);display:grid;place-items:center;flex:0 0 auto}
+.sgcard{background:var(--p-teal);color:var(--p-ink);border-radius:26px;padding:18px;display:grid;gap:12px;min-width:0;position:relative;overflow:hidden}
+.segs{display:flex;gap:3px}.segs i{flex:1;height:10px;border-radius:4px;background:var(--surface)}.segs i.on{background:var(--non)}
+.sgsub{background:var(--surface);color:var(--fg);border-radius:18px;padding:12px 14px;display:grid;gap:6px}
+.sgsub .bar{border:0;height:8px;border-radius:4px}.sgsub .bar i{background:var(--non);border-radius:4px}
+.sgnext{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.84rem}
+.sgnext span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;font-size:.76rem;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--surface);color:var(--fg)}
+.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+.conf{position:absolute;right:16px;top:8px;width:90px;height:40px;pointer-events:none}
+.conf i{position:absolute;width:7px;height:7px;border-radius:2px;animation:ejfall 1.6s ease-out both}
+.sgrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.sgrow input{width:20px;height:20px;accent-color:var(--non)}
+.sgrow .nm{flex:1;min-width:0}.sgrow.off{opacity:.55;cursor:not-allowed}
+.sgopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sgopt{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:16px;padding:12px;text-align:left;display:grid;gap:2px;cursor:pointer;font:inherit}
+.sgopt[aria-pressed="true"]{border:2px solid var(--non);background:var(--p-teal)}
+.sglist{max-height:42vh;overflow:auto}
+/* bottom sheet dialogs */
+.dlg.sheet{place-items:end center;padding:0}
+.sheetbox{background:var(--surface);color:var(--fg);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;max-height:92vh;overflow:auto;animation:ejsheet .25s ease-out both}
+@media (min-width:701px){.dlg.sheet{place-items:center;padding:16px}.sheetbox{border-radius:22px}}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--sunk);color:var(--fg);font-size:1.3rem;cursor:pointer}
+.step b{font-family:var(--display);font-size:2rem;min-width:90px;text-align:center}
+.qrow{display:flex;flex-wrap:wrap;gap:6px}
+.snack{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:600;z-index:60;font-size:.9rem;max-width:90vw}
+/* rhythm card (Log) */
+.rhy{background:var(--p-blue);color:var(--p-ink);border-radius:26px;padding:18px;display:grid;gap:12px;min-width:0}
+.rbars{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:150px;align-items:end}
+.rbar{border:0;background:none;padding:0;height:100%;display:grid;grid-template-rows:1fr auto;gap:4px;cursor:pointer;color:var(--muted);font:inherit;font-size:.72rem;min-width:0}
+.rbar span.col{display:flex;align-items:flex-end;height:100%}
+.rbar i{display:block;width:100%;border-radius:12px;background:rgba(127,140,170,.35);transform-origin:bottom;animation:ejgrow .5s ease-out both;min-height:6px}
+.rbar[aria-pressed="true"] i{background:var(--accent)}
+.rbar[aria-pressed="true"]{color:var(--fg);font-weight:600}
+.rbar:disabled{cursor:default;opacity:.45}
+.rgoal{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);opacity:.55;pointer-events:none}
+.rnav{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.86rem}
+.rnav button{width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);color:var(--fg);cursor:pointer}
+.rnav button:disabled{opacity:.4;cursor:default}
+.sess{display:grid;gap:6px}.sess>div{display:flex;justify-content:space-between;gap:10px;font-size:.86rem;border-bottom:1px solid var(--line);padding-bottom:5px}
+/* readiness, exam order, insights */
+.rdchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.rdchips .chip{white-space:nowrap}
+.stk{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--surface)}
+.stk i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.76rem;color:var(--muted)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.wrow{display:grid;gap:4px}.wrow .row{font-size:.88rem}.wrow .bar{border:0;height:8px;border-radius:4px}.wrow .bar i{border-radius:4px}
+.nextbox{background:var(--p-rose);color:var(--p-ink);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.exr{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.exr.main{background:var(--p-blue);border-color:transparent}
+.exr.off{opacity:.6}
+.exr .nm{flex:1;min-width:0;display:grid;gap:1px}
+.exr .rk{font-family:var(--display);font-weight:800;font-size:1.3rem;min-width:20px;text-align:center}
+.mv{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.mv:disabled{opacity:.35;cursor:default}
+.sw{width:46px;height:28px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex:0 0 auto}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:left .2s}
+.sw[aria-checked="true"]{background:var(--ok)}.sw[aria-checked="true"]::after{left:21px}
+.cnt4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;gap:6px}
+.cnt4 b{font-family:var(--display);font-size:1.5rem;display:block}.cnt4 span{font-size:.74rem;color:var(--muted)}
+.mk{display:flex;align-items:flex-end;gap:6px;height:80px}
+.mk>div{flex:1;display:grid;gap:3px;justify-items:center;font-size:.7rem;color:var(--muted);height:100%;grid-template-rows:1fr auto}
+.mk>div span.col{display:flex;align-items:flex-end;width:100%;height:100%}
+.mk i{display:block;width:100%;border-radius:8px;background:var(--ok)}
+.ftime{font-family:var(--display);font-weight:800;font-size:1.9rem}
+
 </style>
 
 <div class="wrap">
@@ -454,15 +568,18 @@ table.sts td .lnk{text-align:left;padding:0}
  </header>
 
  <nav class="tabs" role="tablist" aria-label="Sections">
-  <button role="tab" id="t-overview" aria-selected="true" aria-controls="v-overview" tabindex="0" data-tab="overview">Today</button>
-  <button role="tab" id="t-syllabus" aria-selected="false" aria-controls="v-syllabus" tabindex="-1" data-tab="syllabus">Subjects</button>
-  <button role="tab" id="t-bank" aria-selected="false" aria-controls="v-bank" tabindex="-1" data-tab="bank">PYQ</button>
-  <button role="tab" id="t-journal" aria-selected="false" aria-controls="v-journal" tabindex="-1" data-tab="journal">Log</button>
-  <button role="tab" id="t-more" aria-selected="false" aria-controls="v-more" tabindex="-1" data-tab="more">More</button>
+  <button role="tab" id="t-overview" aria-selected="true" aria-controls="v-overview" tabindex="0" data-tab="overview"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Today</span></button>
+  <button role="tab" id="t-syllabus" aria-selected="false" aria-controls="v-syllabus" tabindex="-1" data-tab="syllabus"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span>Subjects</span></button>
+  <button class="navplus" id="qlBtn" data-ql="1" aria-label="Log a session" title="Log a session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button role="tab" id="t-bank" aria-selected="false" aria-controls="v-bank" tabindex="-1" data-tab="bank"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 2 2 4-4M8 16h8"/></svg><span>PYQ</span></button>
+  <button role="tab" id="t-journal" aria-selected="false" aria-controls="v-journal" tabindex="-1" data-tab="journal"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span>Log</span></button>
+  <button role="tab" id="t-more" aria-selected="false" aria-controls="v-more" tabindex="-1" data-tab="more"><svg class="ti" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span></button>
  </nav>
 
  <!-- TODAY: next exam, this week, today's plan day, revision due, one non-tech topic. Nothing else. -->
  <section id="v-overview" role="tabpanel" aria-labelledby="t-overview" class="view" style="display:grid;gap:14px">
+  <div id="ohero" style="display:grid;gap:12px"></div>
+  <div id="ogoal"></div>
   <div class="dash" id="stats"></div>
   <div id="todayplan"></div>
   <div id="ocont"></div>
@@ -483,6 +600,7 @@ table.sts td .lnk{text-align:left;padding:0}
 
  <!-- LOG -->
  <section id="v-journal" role="tabpanel" aria-labelledby="t-journal" class="view" hidden style="display:grid;gap:14px">
+  <div id="jrhythm"></div>
   <div class="panel">
    <h2>Log a session</h2>
    <form class="jf" id="jform">
@@ -518,6 +636,9 @@ table.sts td .lnk{text-align:left;padding:0}
  <!-- MORE: everything you need now and then -->
  <section id="v-more" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:10px">
   <div class="menu">
+   <button class="mi" data-tab="ready"><span><b>Readiness</b><span class="small muted" id="mi-ready">Weightage-wise completion, numerical and theory topics</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="expref"><span><b>Exam preference</b><span class="small muted">Put your exams in order, pause the ones you skip</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="insights"><span><b>Insights</b><span class="small muted">Streak, focus timer, weak topics, revision schedule</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="guide"><span><b>Study plan</b><span class="small muted" id="mi-guide">Subject order, weak spots, PYQ counts</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="exams"><span><b>Exam dates</b><span class="small muted" id="mi-exams">Dates, status, roll numbers</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="common"><span><b>Subjects across exams</b><span class="small muted">Which subjects count in the most exams</span></span><span class="chev" aria-hidden="true">›</span></button>
@@ -532,6 +653,20 @@ table.sts td .lnk{text-align:left;padding:0}
  <section id="v-bank" role="tabpanel" aria-labelledby="t-bank" class="view" hidden style="display:grid;gap:14px">
   <div id="bkbody" style="display:grid;gap:14px"></div>
   <input type="file" id="pkFile" accept=".json,application/json" hidden>
+ </section>
+
+ <!-- NEW LOOK views (from More) -->
+ <section id="v-ready" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Readiness</h2></div>
+  <div id="rdbody" style="display:grid;gap:14px"></div>
+ </section>
+ <section id="v-expref" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Exam preference</h2></div>
+  <div id="epbody" style="display:grid;gap:14px"></div>
+ </section>
+ <section id="v-insights" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Insights</h2></div>
+  <div id="inbody" style="display:grid;gap:14px"></div>
  </section>
 
  <!-- STATS (from More) -->
@@ -735,7 +870,8 @@ const cleanMap=(o,lo,hi)=>Object.fromEntries(Object.entries(obj(o)).map(([k,v])=
 const cleanDates=o=>Object.fromEntries(Object.entries(obj(o)).filter(([,v])=>validDate(v)));
 const cleanPlan=pl=>{pl=obj(pl);const cur=Object.fromEntries(Object.entries(obj(pl.cur)).filter(([k,v])=>TRACKS[k]&&(v===""||MODS[v])));
  return{...pl,techStart:validDate(pl.techStart)?pl.techStart:"",dayStart:validDate(pl.dayStart)?pl.dayStart:"",nonStart:validDate(pl.nonStart)?pl.nonStart:"",pyq:Object.fromEntries(Object.entries(obj(pl.pyq)).filter(([k])=>MODS[k]).map(([k,v])=>[k,Math.round(num(v,0,100000))])),cur,
- goal:pl.goal==null||pl.goal===""?0:Math.round(num(pl.goal,1,18)),bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500)};};
+ goal:pl.goal==null||pl.goal===""?0:Math.round(num(pl.goal,1,18)),bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500),
+ sg:sgClean(pl.sg),exo:[...new Set((Array.isArray(pl.exo)?pl.exo:[]).filter(x=>typeof x==="string"&&EXBY[x]))],exoff:[...new Set((Array.isArray(pl.exoff)?pl.exoff:[]).filter(x=>typeof x==="string"&&EXBY[x]))]};};
 function normalize(s){s=obj(s);const per=(o,f)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>MODS[k]&&obj(v)===v).map(([k,v])=>[k,f(v)]));const seen=new Set();
  const journal=(Array.isArray(s.journal)?s.journal:[]).filter(j=>obj(j)===j).map(j=>{let id=typeof j.id==="string"&&j.id?j.id:"";if(!id||seen.has(id))id=newId();seen.add(id);return{...cleanEntry(j),id};});
  return{exams:Object.fromEntries(Object.entries(obj(s.exams)).filter(([k])=>EXBY[k]).map(([k,v])=>[k,cleanExam(v)])),progress:per(s.progress,v=>cleanMap(v,0,3)),dates:per(s.dates,cleanDates),revs:per(s.revs,v=>cleanMap(v,0,3)),journal,plan:cleanPlan(s.plan),pq:cleanPq(s.pq)};}
@@ -796,8 +932,8 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 let curTab="overview", curExam="sscje", curSrc="", curDem="", hideDone=false, bookOrder=false, showMat=false;
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
-const UNDER_MORE=["guide","common","exams","stats","bookmarks"];
-function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs button").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
+const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","expref","insights"];
+function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
 /* ---------------- PYQ BANK ---------------- */
 // Questions live in pyq.js (window.PYQ_DATA = {q:[{id,ex,y,sh,m,k,q,o:[4],a,s,key}]}), loaded on first use.
@@ -1250,7 +1386,8 @@ const UPDATES=[
  {v:"2026-12-18.29",n:"PYQ bank",i:["New PYQ tab: past SSC JE and RRB JE civil questions, filter by exam, year, subject, not tried / got wrong / saved","Practice one by one with answer and working, or take a timed test (1 min a question) and log it","Topics show how many PYQs they have; bank answers count in PYQ accuracy and red alert"]},
  {v:"2026-12-18.30",n:"Question packs",i:["PYQ bank: 1041 questions (SSC JE 2023, 2024, 2026 with official key, RRB JE 2026)","Import your own question packs (like DPPs) from a file: kept privately in your account or on this device, never on the public site","Pack questions show under \"Your packs\" with their own answer key, and count in practice, tests and accuracy"]},
  {v:"2026-12-18.31",n:"PYQ: topics, numerical and exam paper",i:["PYQ bank: pick a topic inside a subject, and show only numerical or only theory questions (numerical questions carry a tag)","Exam paper: a random timed paper (25, 50 or 100 questions) mixed across subjects, one question at a time with a palette, mark for review and negative marking","The result shows marks, right, wrong and skipped, marks by subject, numerical vs theory, and a review of every answer; a paper in progress survives a reload"]},
- {v:"2026-12-18.32",n:"PYQ: 4 answer keys corrected",i:["Every PYQ answer was checked again; 4 wrong keys are fixed (two quarrying methods, a ranging signal and offsets from tangents), with new explanations"]},
+ {v:"2026-12-18.32",n:"PYQ: 4 answer keys corrected",i:["Every PYQ answer was checked again; 4 wrong keys are fixed (two quarrying methods, a ranging signal and offsets from tangents), with new explanations"]},,
+ {v:"2026-12-18.33",n:"New look and subject goals",i:["New look: main exam countdown, pastel cards, a floating bottom bar on phones with a + button to log a session in a few taps","Subject goal: pick up to 3 subjects and a recommended or custom finish date, with a daily target and ahead or behind","More > Readiness, Exam preference and Insights: weightage-wise completion, numerical and theory topics, exam order, focus timer, weak PYQ topics"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1426,22 +1563,224 @@ function seqHtml(t){
 function setCur(t,m){setPlan({cur:{...(state.plan.cur||{}),[t]:m}});}
 
 let exTableFocus=false;
-function renderAll(){const R={bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
-function renderOverview(){renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
+function renderAll(){const R={bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
+function renderOverview(){document.getElementById("ohero").innerHTML=heroHtml()+tilesHtml();document.getElementById("ogoal").innerHTML=sgHtml();renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
  const L=revDue();document.getElementById("orev").innerHTML=L.length?`<div class="panel" style="gap:4px"><div class="row"><h3>Revise today</h3><span class="small muted">${L.length} due</span></div><div>${revHtml(4)}</div></div>`:"";
  document.getElementById("ocont").innerHTML=contHtml();document.getElementById("oalert").innerHTML=alertHtml(3);document.getElementById("owt").innerHTML=wtHtml();
  document.getElementById("onon").innerHTML=nextHtml("non","Non-tech");}
-function renderJournal(){renderLedger();renderChart();renderMocks();}
+function renderJournal(){document.getElementById("jrhythm").innerHTML=rhythmHtml();renderLedger();renderChart();renderMocks();}
 function renderMore(){const nx=EXAMS.map(e=>({e,i:examInfo(e.id)})).filter(x=>x.i.date&&!DONEST.includes(x.i.status)&&daysTo(x.i.date)>=0).sort((a,b)=>a.i.date.localeCompare(b.i.date))[0];const i=planIdx();
  document.getElementById("mi-exams").textContent=nx?`Next: ${nx.e.name} in ${daysTo(nx.i.date)} days · dates, status, roll numbers`:"Dates, status, roll numbers";
  document.getElementById("mi-guide").textContent=(i>=0&&i<DAYPLAN.length?`Day ${i+1} of ${DAYPLAN.length} · `:"")+"subject order, weak spots, PYQ counts";
  document.getElementById("mi-ver").textContent="This copy: "+appVer();
+ const rx=mainExam();document.getElementById("mi-ready").textContent=rx?exName(rx)+": "+examPct(EXBY[rx])+"% done · weightage, numerical and theory topics":"Weightage-wise completion, numerical and theory topics";
  const nb=(state.plan.bm||[]).length;document.getElementById("mi-bm").textContent=nb?nb+" starred topic"+(nb>1?"s":""):"Topics you starred";}
+
+/* ---------------- NEW LOOK (2026-12-18.33) ----------------
+   Hero countdown for your main exam, subject goal (up to 3 subjects), quick log sheet (+),
+   study rhythm (Log), Readiness, Exam preference and Insights (under More). */
+const SG_MAX=3;
+const dDiff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const ICO={
+ today:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
+ syllabus:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>',
+ bank:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 2 2 4-4M8 16h8"/></svg>',
+ journal:'<svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>',
+ more:'<svg class="ti" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+ trophy:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg>'};
+const HERO_ART='<svg class="hart" viewBox="0 0 84 84" aria-hidden="true"><rect x="8" y="50" width="46" height="10" rx="3" fill="#2c4bd1"/><rect x="12" y="40" width="40" height="10" rx="3" fill="#f0a95e"/><rect x="6" y="60" width="50" height="10" rx="3" fill="#08655c"/><circle cx="60" cy="28" r="18" fill="#fff" stroke="#161c26" stroke-width="2.5"/><path d="M60 18v10l7 5" stroke="#161c26" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>';
+/* ---- exam preference ---- */
+const exPaused=id=>(state.plan.exoff||[]).includes(id);
+function exOrder(){const o=(state.plan.exo||[]).filter(id=>EXBY[id]);
+ const key=id=>{const d=examInfo(id).date;return d&&daysTo(d)>=0?0:d?2:1;};
+ const rest=EXAMS.map(e=>e.id).filter(id=>!o.includes(id)).sort((a,b)=>(EXBY[a].t==="tech"?0:1)-(EXBY[b].t==="tech"?0:1)||key(a)-key(b)||(examInfo(a).date||"").localeCompare(examInfo(b).date||"")||EXAMS.indexOf(EXBY[a])-EXAMS.indexOf(EXBY[b]));
+ return [...o,...rest];}
+const exActive=()=>exOrder().filter(id=>!exPaused(id)&&!DONEST.includes(examInfo(id).status));
+const mainExam=()=>exActive()[0]||null;
+const exName=id=>EXS[id]||EXBY[id].name;
+function moveExam(id,dir){const L=exOrder(),i=L.indexOf(id),j=i+dir;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];setPlan({exo:L});}
+function togglePause(id){const L=state.plan.exoff||[];setPlan({exoff:L.includes(id)?L.filter(x=>x!==id):[...L,id]});}
+/* ---- hero + tiles (Today) ---- */
+function nlSpark(L){const mx=Math.max(...L,0.01),w=100,h=26,pts=L.map((v,i)=>`${(i*w/(L.length-1)).toFixed(1)},${(h-2-v/mx*(h-4)).toFixed(1)}`).join(" ");
+ return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;}
+function heroHtml(){const id=mainExam();
+ if(!id)return `<div class="hero rise"><div class="hlab">Main exam</div><div class="hbig">No exam picked</div><div class="small">Every exam is paused, sat or skipped. Switch one on in Exam preference.</div><button class="hbtn" style="margin-left:0;justify-self:start" data-tab="expref">Exam preference ›</button></div>`;
+ const e=EXBY[id],i=examInfo(id),d=i.date?daysTo(i.date):null;
+ const big=d==null?"Date not out":d<0?"Date passed":d===0?"Today":d+" day"+(d===1?"":"s")+" left";
+ const sec=exActive().slice(1).map(x=>({x,i:examInfo(x)})).find(o=>o.i.date&&daysTo(o.i.date)>=0);
+ return `<div class="hero rise"><div class="hrow"><div style="min-width:0"><div class="hlab">${(state.plan.exo||[]).length?"Main exam":"Next exam"} · ${esc(exName(id))}</div><div class="hbig">${big}</div>${i.date?`<span class="hchip">${fmtDate(i.date)}${i.confirmed?"":" · expected"}</span>`:""}</div>${HERO_ART}</div>
+ <div class="hstats"><div><span>Syllabus done</span><b>${examPct(e)}%</b></div>${sec?`<div><span>${esc(exName(sec.x))}</span><b>${daysTo(sec.i.date)} days</b></div>`:""}<button class="hbtn" data-tab="ready">Readiness ›</button></div></div>`;}
+function tilesHtml(){const ti=iso(today()),days=studyDays(),g=goalH(),L=[6,5,4,3,2,1,0].map(i=>days[addDays(ti,-i)]||0),wk=L.reduce((a,b)=>a+b,0),wg=g*7,R=revDue();
+ return `<div class="tiles"><button class="tile t-teal rise" data-tab="journal"><span class="tl">Last 7 days</span><b class="tb">${fmtH(wk)}</b><span class="ts">${Math.round(wk*100/wg)}% of ${wg}h goal</span>${nlSpark(L)}</button>
+ <div class="tile t-peach rise"><span class="tl">Revision due</span><b class="tb">${R.length} topic${R.length===1?"":"s"}</b><span class="ts">${R.length?"Oldest: "+esc(MODS[R[0].m].t[R[0].k]):"Nothing due today"}</span></div></div>`;}
+/* ---- subject goal ---- */
+function sgClean(x){if(!x||typeof x!=="object")return null;const m=[...new Set((Array.isArray(x.m)?x.m:[]).filter(k=>typeof k==="string"&&MODS[k]))].slice(0,SG_MAX);
+ if(!m.length||!validDate(x.st)||!validDate(x.end)||x.end<x.st)return null;const b=obj(x.base),base={};m.forEach(k=>base[k]=Math.round(num(b[k],0,MODS[k].ids.length)));
+ return{m,st:x.st,end:x.end,rec:!!x.rec,base};}
+function sgStat(g){const ti=iso(today());let tot=0,done=0,base=0;g.m.forEach(m=>{const p=modPct(m);tot+=p.total;done+=p.done;base+=Math.min(g.base[m]||0,p.total);});
+ const span=dDiff(g.st,g.end)+1,day=Math.min(span,Math.max(1,dDiff(g.st,ti)+1)),left=Math.max(0,dDiff(ti,g.end)+1),need=Math.max(0,tot-base);
+ const exp=Math.min(tot,base+Math.floor(need*(day-1)/span));return{tot,done,span,day,left,over:ti>g.end,ahead:done-exp,perDay:left?Math.ceil(Math.max(0,tot-done)/left):0};}
+function nextTopic(m){const k=studyOrder(m).find(k=>((state.progress[m]||{})[MODS[m].ids[k]]||0)<2);return k==null?null:k;}
+const CONF_C=["#2c4bd1","#f0a95e","#08655c","#ad3123","#8aa2ff"];
+function sgHtml(){const g=state.plan.sg;
+ if(!g)return `<button class="sgcta rise" data-sg="1"><span class="sgi">${ICO.trophy}</span><span><b>Set a subject goal</b><span class="small">Pick up to 3 subjects and a finish date</span></span><span aria-hidden="true">›</span></button>`;
+ const s=sgStat(g),n=Math.min(s.span,30),on=Math.round(s.day/s.span*n),done=s.done>=s.tot;
+ const badge=done?`<span class="badge ok">Goal done</span>`:s.over?`<span class="badge bad">Ended ${fmtShort(g.end)} · ${s.tot-s.done} left</span>`:s.ahead>0?`<span class="badge ok">${s.ahead} topic${s.ahead>1?"s":""} ahead of plan</span>`:s.ahead<0?`<span class="badge bad">${-s.ahead} topic${s.ahead<-1?"s":""} behind plan</span>`:`<span class="badge ok">On plan</span>`;
+ return `<div class="sgcard rise">${done?`<div class="conf" aria-hidden="true">${[0,1,2,3,4,5,6,7].map(i=>`<i style="left:${i*11}px;background:${CONF_C[i%5]};animation-delay:${(i%4)*.12}s"></i>`).join("")}</div>`:""}
+ <div class="row" style="align-items:flex-start"><div style="min-width:0"><div class="hlab">Subject goal · ${g.rec?"recommended":"your date"}</div><div class="hbig" style="font-size:1.9rem">${s.over?"Finished":"Day "+s.day+" of "+s.span}</div><div class="small">Ends ${fmtDate(g.end)} · ${s.done} of ${s.tot} topics done</div></div><button class="hbtn" data-sg="1" style="margin-left:0">Edit</button></div>
+ <div class="segs" role="img" aria-label="Day ${s.day} of ${s.span}">${Array.from({length:n},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")}</div>
+ <div>${badge}</div>
+ ${g.m.map(m=>{const p=modPct(m),k=nextTopic(m);return `<div class="sgsub"><div class="row"><b>${esc(MODS[m].n)}</b><span class="num small">${p.done}/${p.total}</span></div><div class="bar"><i style="width:${Math.round(p.done*100/p.total)}%"></i></div>${k!=null?`<div class="sgnext"><span class="muted">Next: ${esc(MODS[m].t[k])}</span><button class="btn sm" data-sgdone="${m}|${k}">Done</button></div>`:`<div class="small" style="color:var(--ok)">All topics done</div>`}</div>`;}).join("")}
+ ${!done&&!s.over?`<div class="small"><b>Today's target:</b> ${s.perDay} topic${s.perDay===1?"":"s"} to finish on time</div>`:""}</div>`;}
+let sgD=null;
+function sgPool(){const act=new Set();exActive().forEach(id=>examMods(EXBY[id]).forEach(m=>act.add(m)));CIVIL.forEach(m=>act.add(m));
+ return [...act].filter(m=>MODS[m]).sort((a,b)=>(trackOf(a)==="tech"?0:1)-(trackOf(b)==="tech"?0:1)||(orderOf[a]||99)-(orderOf[b]||99));}
+function sgRec(ms){let w=0;ms.forEach(m=>{const p=modPct(m);w+=((GUIDE[m]&&GUIDE[m].w)||1)*7*(p.total-p.done)/p.total;});let days=Math.max(3,Math.ceil(w)),why="";
+ const id=mainExam(),ed=id&&examInfo(id).date,dl=ed?daysTo(ed):null;if(dl!=null&&dl>=2&&days>dl){days=dl;why=" (before "+exName(id)+")";}
+ return{days,end:addDays(iso(today()),days-1),why};}
+function sgBody(){const ms=sgD.m,pool=sgPool(),full=ms.length>=SG_MAX,ti=iso(today());
+ let left=0;ms.forEach(m=>{const p=modPct(m);left+=p.total-p.done;});const R=ms.length?sgRec(ms):null;
+ const end=sgD.mode==="rec"?(R&&R.end):sgD.end,days=end&&end>=ti?dDiff(ti,end)+1:0,okEnd=sgD.mode==="rec"?!!R:(validDate(end)&&end>=ti&&dDiff(ti,end)<=730);
+ const can=ms.length&&okEnd&&left>0;let civ=true;
+ return `<div class="row"><h3 id="sgT">${state.plan.sg?"Edit subject goal":"New subject goal"}</h3><button class="lnk" data-sgx="close">Close</button></div>
+ <div class="row"><b>Pick up to 3 subjects</b><span class="badge" style="background:var(--p-teal)">${ms.length} of ${SG_MAX}</span></div>
+ <div class="sglist">${pool.map((m,i)=>{const p=modPct(m),on=ms.includes(m),dis=!on&&full;let hd="";if(i===0)hd=`<div class="label" style="margin-top:4px">Civil</div>`;else if(civ&&trackOf(m)!=="tech"){civ=false;hd=`<div class="label" style="margin-top:10px">Other subjects</div>`;}if(trackOf(m)!=="tech")civ=false;
+  return `${hd}<label class="sgrow${dis?" off":""}"><input type="checkbox" data-sgm="${m}" ${on?"checked":""} ${dis?"disabled":""}><span class="nm">${esc(MODS[m].n)}</span><span class="small muted">${p.total-p.done} of ${p.total} left</span></label>`;}).join("")}</div>
+ ${full?`<div class="small muted">That's 3. Untick one to pick another.</div>`:""}
+ <b>Time period</b>
+ <div class="sgopts"><button class="sgopt" data-sgx="rec" aria-pressed="${sgD.mode==="rec"}"><span class="label">Recommended</span><b>${R?R.days+" days":"Pick subjects"}</b><span class="small muted">${R?"Ends "+fmtDate(R.end)+esc(R.why)+". About "+Math.ceil(left/R.days)+" topics a day.":"Based on subject size and your next exam."}</span></button>
+ <button class="sgopt" data-sgx="custom" aria-pressed="${sgD.mode==="custom"}"><span class="label">Custom</span><b>${sgD.mode==="custom"&&okEnd?days+" days":"Your date"}</b><span class="small muted">${sgD.mode==="custom"&&okEnd&&left?"About "+Math.ceil(left/days)+" topics a day.":"Pick an end date."}</span></button></div>
+ ${sgD.mode==="custom"?`<div class="f"><label for="sgEnd">End date</label><input type="date" id="sgEnd" min="${ti}" max="${addDays(ti,730)}" value="${esc(sgD.end)}"></div>`:""}
+ <button class="btn wide" data-sgx="start" ${can?"":"disabled"}>${!ms.length?"Pick at least 1 subject":left<=0?"These subjects are already done":!okEnd?"Pick an end date":`Start goal: ${left} topics in ${days} days`}</button>
+ ${state.plan.sg?`<button class="btn ghost" data-sgx="end">End this goal</button>`:""}`;}
+function sgOpen(){const g=state.plan.sg;sgD={m:g?[...g.m]:[],mode:g&&!g.rec?"custom":"rec",end:g&&!g.rec?g.end:""};
+ const d=document.createElement("div");d.className="dlg sheet";d.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="sgT" class="sheetbox" id="sgbox">${sgBody()}</div>`;
+ const re=()=>{const y=d.querySelector("#sgbox .sglist");const t=y?y.scrollTop:0;d.querySelector("#sgbox").innerHTML=sgBody();const z=d.querySelector("#sgbox .sglist");if(z)z.scrollTop=t;};
+ d.onclick=e=>{if(e.target===d){closeDlg(d);return;}const b=e.target.closest("[data-sgx]");if(!b||b.disabled)return;const a=b.dataset.sgx;
+  if(a==="close")closeDlg(d);else if(a==="rec"||a==="custom"){sgD.mode=a;re();}
+  else if(a==="end"){if(confirm("End this subject goal? Your topic ticks stay as they are.")){closeDlg(d);setPlan({sg:null});}}
+  else if(a==="start"){const ti=iso(today()),R=sgRec(sgD.m),end=sgD.mode==="rec"?R.end:sgD.end;if(!validDate(end)||end<ti)return;const old=state.plan.sg,keep=old&&old.st<=ti;
+   const base={};sgD.m.forEach(m=>base[m]=keep&&old.m.includes(m)?old.base[m]:modPct(m).done);closeDlg(d);setPlan({sg:{m:[...sgD.m],st:keep?old.st:ti,end,rec:sgD.mode==="rec",base}});snack("Goal set: "+sgD.m.map(m=>MODS[m].n).join(", "));}};
+ d.onchange=e=>{const c=e.target;if(c.dataset.sgm){const m=c.dataset.sgm;sgD.m=c.checked?(sgD.m.includes(m)||sgD.m.length>=SG_MAX?sgD.m:[...sgD.m,m]):sgD.m.filter(x=>x!==m);re();}else if(c.id==="sgEnd"){sgD.end=c.value;re();}};
+ openDlg(d);}
+/* ---- quick log sheet (+) ---- */
+let qlD=null,snackT=null;
+function snack(t){let s=document.getElementById("snack");if(!s){s=document.createElement("div");s.id="snack";s.className="snack";s.setAttribute("role","status");document.body.appendChild(s);}s.textContent=t;s.hidden=false;clearTimeout(snackT);snackT=setTimeout(()=>{s.hidden=true;},2600);}
+function lastMod(){const d=DAYPLAN[planIdx()];if(d&&MODS[d[0]])return d[0];const j=sortedJournal().find(j=>MODS[j.module]&&!j.example);return j?j.module:"";}
+function qlBody(){const q=qlD,ti=iso(today()),y=addDays(ti,-1),pool=Object.keys(MODS).sort((a,b)=>(trackOf(a)==="tech"?0:1)-(trackOf(b)==="tech"?0:1)||(orderOf[a]||99)-(orderOf[b]||99));
+ return `<div class="row"><h3 id="qlT">Log a session</h3><button class="lnk" data-qlx="close">Close</button></div>
+ <div class="qrow"><button class="chip" data-qld="${ti}" aria-pressed="${q.date===ti}">Today</button><button class="chip" data-qld="${y}" aria-pressed="${q.date===y}">Yesterday</button></div>
+ <div class="step"><button data-qlh="-0.5" aria-label="Half an hour less">−</button><b aria-live="polite">${fmtH(q.h)}</b><button data-qlh="0.5" aria-label="Half an hour more">+</button></div>
+ <div class="qrow">${[0.5,1,2,3,4].map(h=>`<button class="chip" data-qlset="${h}" aria-pressed="${q.h===h}">${fmtH(h)}</button>`).join("")}</div>
+ <div class="qrow" role="group" aria-label="Type">${[["Study","Study"],["Revision","Revision"],["PYQ","PYQ practice"]].map(([v,l])=>`<button class="chip" data-qlt="${v}" aria-pressed="${q.type===v}">${l}</button>`).join("")}<button class="chip" data-qlx="full">Mock: full form</button></div>
+ ${q.type==="PYQ"?`<div class="fgrid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="f"><label for="qlC">Correct</label><input type="number" id="qlC" min="0" step="1" value="${esc(q.c)}" placeholder="17"></div><div class="f"><label for="qlA">Questions tried</label><input type="number" id="qlA" min="1" step="1" value="${esc(q.a)}" placeholder="20"></div></div>`:""}
+ <div class="f"><label for="qlM">Subject</label><select id="qlM"><option value="">No subject</option>${pool.map(m=>`<option value="${m}" ${m===q.m?"selected":""}>${esc(MODS[m].n)}</option>`).join("")}</select></div>
+ <div class="f"><label for="qlTop">Topics covered</label><input id="qlTop" maxlength="5000" value="${esc(q.topics)}" placeholder="e.g. Permeability, Darcy's law"></div>
+ <div class="row"><span class="toast" id="qltoast" aria-live="polite" style="color:var(--bad)"></span><button class="btn" data-qlx="save">Save session</button></div>`;}
+function qlOpen(pre){pre=pre||{};qlD={h:pre.h||1,type:"Study",m:lastMod(),topics:"",date:iso(today()),c:"",a:""};
+ const d=document.createElement("div");d.className="dlg sheet";d.id="qldlg";d.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="qlT" class="sheetbox" id="qlbox">${qlBody()}</div>`;
+ const keep=()=>{const v=id=>{const el=d.querySelector("#"+id);return el?el.value:null;};const m=v("qlM"),t=v("qlTop"),c=v("qlC"),a=v("qlA");if(m!=null)qlD.m=m;if(t!=null)qlD.topics=t;if(c!=null)qlD.c=c;if(a!=null)qlD.a=a;};
+ const re=()=>{keep();d.querySelector("#qlbox").innerHTML=qlBody();};
+ d.onclick=async e=>{if(e.target===d){closeDlg(d);return;}const b=e.target.closest("button");if(!b)return;const s=b.dataset;
+  if(s.qld){qlD.date=s.qld;re();}else if(s.qlh){keep();qlD.h=Math.min(18,Math.max(0.5,Math.round((qlD.h+ +s.qlh)*2)/2));re();}else if(s.qlset){qlD.h=+s.qlset;re();}else if(s.qlt){qlD.type=s.qlt;re();}
+  else if(s.qlx==="close")closeDlg(d);
+  else if(s.qlx==="full"){keep();closeDlg(d);const jm=document.getElementById("jModule");document.getElementById("jType").value="Mock";syncMock();document.getElementById("jHours").value=qlD.h;document.getElementById("jDate").value=qlD.date;if(qlD.m&&[...jm.options].some(o=>o.value===qlD.m))jm.value=qlD.m;showTab("journal");document.getElementById("jScore").focus();}
+  else if(s.qlx==="save"){keep();const q=qlD,e2={date:q.date,hours:q.h,type:q.type,exam:"",module:q.m,topics:q.topics.trim(),conf:3,well:"",miss:"",next:"",createdAt:Date.now()};
+   if(q.type==="PYQ"&&(String(q.c).trim()||String(q.a).trim())){e2.score=String(q.c).trim();e2.total=String(q.a).trim();}
+   const bad=entryProblem(e2)||(isDupe(e2)?"This exact entry was just saved. Change something to log another.":"");const t=d.querySelector("#qltoast");if(bad){t.textContent=bad;return;}
+   try{await addEntry(e2);closeDlg(d);snack("Saved "+fmtH(q.h)+" · "+(q.type==="PYQ"?"PYQ practice":q.type)+(MODS[q.m]?" · "+MODS[q.m].n:""));}catch(x){t.textContent="Not saved ("+(x&&x.code||"error")+"). Check your connection and try again.";}}};
+ openDlg(d);}
+/* ---- study rhythm (Log) ---- */
+let rw=0,rdSel=null;
+function rhythmHtml(){const ti=iso(today()),dow=(today().getDay()+6)%7,mon=addDays(ti,-dow-7*rw),D=[0,1,2,3,4,5,6].map(i=>addDays(mon,i)),days=studyDays(),g=goalH();
+ if(!rdSel||!D.includes(rdSel)||rdSel>ti)rdSel=rw===0?ti:D[6];
+ const mx=Math.max(g*1.25,...D.map(d=>days[d]||0)),wk=D.reduce((a,d)=>a+(days[d]||0),0),sel=days[rdSel]||0;
+ const ms=ti.slice(0,8),mt=Object.keys(days).filter(d=>d.startsWith(ms)).reduce((a,d)=>a+days[d],0),dim=new Date(today().getFullYear(),today().getMonth()+1,0).getDate(),mg=g*dim;
+ const E=state.journal.filter(j=>j.date===rdSel&&!j.example).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+ const wd=s=>parse(s).toLocaleDateString("en-IN",{weekday:"short"});
+ return `<div class="rhy rise"><div class="row" style="align-items:flex-end"><div><div class="hlab">Study rhythm</div><div class="small">${parse(rdSel).toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"})}</div></div><div class="hbig" style="font-size:2rem;margin:0">${fmtH(sel)}</div></div>
+ <div class="rbars"><div class="rgoal" style="bottom:calc(${(g/mx*100).toFixed(1)}% * (150 - 22) / 150 + 22px)" title="Daily goal ${g}h"></div>${D.map(d=>{const h=days[d]||0;return `<button class="rbar" data-rd="${d}" aria-pressed="${d===rdSel}" ${d>ti?"disabled":""} aria-label="${fmtDate(d)}: ${fmtH(h)}"><span class="col"><i style="height:${Math.max(4,h/mx*100).toFixed(1)}%"></i></span><span>${wd(d).slice(0,2)}<br>${+d.slice(8)}</span></button>`;}).join("")}</div>
+ <div class="rnav"><button data-rw="1" aria-label="Earlier week">‹</button><span>${fmtShort(D[0])} – ${fmtShort(D[6])} · <b>${fmtH(wk)}</b></span><button data-rw="-1" aria-label="Later week" ${rw===0?"disabled":""}>›</button></div>
+ <div style="display:grid;gap:4px"><div class="row small"><span>${today().toLocaleDateString("en-IN",{month:"long"})} so far <b>${fmtH(mt)}</b></span><span class="muted">Goal ${mg}h</span></div><div class="bar" style="border:0;background:var(--surface)"><i style="width:${Math.min(100,Math.round(mt*100/mg))}%"></i></div></div>
+ ${E.length?`<div class="sess">${E.map(j=>`<div><span>${esc(j.type==="PYQ"?"PYQ practice":j.type)}${MODS[j.module]?" · "+esc(MODS[j.module].n):""}</span><b class="num">${fmtH(+j.hours||0)}</b></div>`).join("")}</div>`:`<div class="small muted">No sessions on this day.</div>`}</div>`;}
+/* ---- readiness ---- */
+let rdEx=null;const STKC=["var(--accent)","var(--non)","var(--tech)","#8aa2ff"];
+function readyData(id){const e=EXBY[id],mods=examMods(e),civ=mods.filter(m=>GUIDE[m]&&GUIDE[m].wt),oth=mods.filter(m=>!civ.includes(m));
+ const pc=m=>{const p=modPct(m);return p.done/p.total;};const W=civ.reduce((a,m)=>a+GUIDE[m].wt,0),cov=civ.reduce((a,m)=>a+GUIDE[m].wt*pc(m),0);
+ let nd=0,nt=0,tl=0,tt=0;mods.forEach(m=>{const p=modPct(m),ty=GUIDE[m]&&GUIDE[m].ty;if(ty==="Pure theory"){tl+=p.total-p.done;tt+=p.total;}else{nd+=p.done;nt+=p.total;}});
+ const by=pyqStats().by;let pa=0,pc2=0;mods.forEach(m=>{if(by[m]){pa+=by[m].a;pc2+=by[m].c;}});
+ const od=oth.reduce((a,m)=>a+modPct(m).done,0),ot=oth.reduce((a,m)=>a+modPct(m).total,0);
+ const best=civ.filter(m=>pc(m)<1).sort((a,b)=>GUIDE[b].wt*(1-pc(b))-GUIDE[a].wt*(1-pc(a)))[0]||oth.filter(m=>pc(m)<1).sort((a,b)=>(modPct(b).total-modPct(b).done)-(modPct(a).total-modPct(a).done))[0]||null;
+ let left=0;mods.forEach(m=>{const p=modPct(m);left+=p.total-p.done;});
+ return{e,civ,oth,W,cov,nd,nt,tl,tt,pa,pc:pc2,od,ot,best,left};}
+function renderReady(){const act=exActive(),ids=act.length?act:exOrder();if(!rdEx||!ids.includes(rdEx))rdEx=ids[0];const r=readyData(rdEx),i=examInfo(rdEx),dl=i.date?daysTo(i.date):null;
+ const top=[...r.civ].sort((a,b)=>GUIDE[b].wt*modPct(b).done/modPct(b).total-GUIDE[a].wt*modPct(a).done/modPct(a).total);const seg=top.slice(0,3).map(m=>({m,v:GUIDE[m].wt*modPct(m).done/modPct(m).total}));const rest=r.cov-seg.reduce((a,s)=>a+s.v,0);
+ const col=p=>p>=75?"var(--ok)":p<25?"var(--bad)":"var(--accent)";
+ let h=`<div class="rdchips" role="group" aria-label="Exam">${ids.map(id=>`<button class="chip" data-rdex="${id}" aria-pressed="${id===rdEx}">${id===act[0]?"★ ":""}${esc(exName(id))}</button>`).join("")}</div>`;
+ if(r.civ.length)h+=`<div class="hero rise"><div class="hlab">Weightage-wise completion · civil</div><div><span class="hbig" style="font-size:2.6rem">${Math.round(r.cov)}</span> <b>of ${r.W} questions covered</b></div>
+  <div class="small">Topics done: ${r.civ.reduce((a,m)=>a+modPct(m).done,0)} of ${r.civ.reduce((a,m)=>a+modPct(m).total,0)}. Heavy subjects count more.</div>
+  <div class="stk" role="img" aria-label="${Math.round(r.cov)} of ${r.W} weighted questions covered">${seg.map((s,j)=>`<i style="width:${(s.v/r.W*100).toFixed(1)}%;background:${STKC[j]}"></i>`).join("")}<i style="width:${(Math.max(0,rest)/r.W*100).toFixed(1)}%;background:${STKC[3]}"></i></div>
+  <div class="leg">${seg.map((s,j)=>`<span><i style="background:${STKC[j]}"></i>${esc(MODS[s.m].n.replace(/ \(.*\)$/,""))} ${Math.round(s.v)}</span>`).join("")}<span><i style="background:${STKC[3]}"></i>Others ${Math.round(Math.max(0,rest))}</span></div>
+  <div class="small muted">Weightage = approx questions per 100 in SSC JE Paper 2, my estimate. Other exams use it as a guide.</div></div>`;
+ if(r.ot)h+=`<div class="panel"><div class="row"><b>${r.civ.length?"Other subjects":"All subjects"} · by topics</b><span class="num">${r.od} / ${r.ot}</span></div><div class="bar" style="border:0;height:8px"><i style="width:${Math.round(r.od*100/r.ot)}%"></i></div></div>`;
+ h+=`<div class="tiles"><div class="tile t-peach"><span class="tl">Numerical topics</span><b class="tb">${r.nd} / ${r.nt}</b><span class="ts">done${r.pa?" · "+r.pa+" PYQs tried":""}</span></div><div class="tile t-teal"><span class="tl">Theory topics</span><b class="tb">${r.tl} left</b><span class="ts">of ${r.tt}</span></div></div>`;
+ if(dl!=null&&dl>0&&r.left)h+=`<div class="panel" style="gap:4px"><div class="row"><b>To finish before ${esc(exName(rdEx))}</b><span class="num">${Math.ceil(r.left/dl)} topics a day</span></div><div class="small muted">${r.left} topics left · ${dl} days to ${fmtDate(i.date)}${i.confirmed?"":" (expected)"}${r.pa?" · PYQ accuracy "+Math.round(r.pc*100/r.pa)+"%":""}</div></div>`;
+ if(r.civ.length)h+=`<div class="panel"><div class="row"><h3>By weightage</h3><span class="small muted">Qs · done</span></div>${[...r.civ].sort((a,b)=>GUIDE[b].wt-GUIDE[a].wt||orderOf[a]-orderOf[b]).map(m=>{const p=modPct(m),pc=Math.round(p.done*100/p.total);return `<div class="wrow"><div class="row"><button class="lnk" data-open="${m}" style="text-align:left"><b>${esc(MODS[m].n)}</b></button><span class="num">~${GUIDE[m].wt} · ${pc}%</span></div><div class="bar"><i style="width:${pc}%;background:${col(pc)}"></i></div></div>`;}).join("")}</div>`;
+ if(r.oth.length)h+=`<details class="panel gdet"><summary>${r.civ.length?"Other subjects":"Subjects"} (${r.oth.length})</summary>${r.oth.map(m=>{const p=modPct(m),pc=Math.round(p.done*100/p.total);return `<div class="wrow" style="margin-top:8px"><div class="row"><button class="lnk" data-open="${m}" style="text-align:left"><b>${esc(MODS[m].n)}</b></button><span class="num">${p.done}/${p.total}</span></div><div class="bar"><i style="width:${pc}%;background:${col(pc)}"></i></div></div>`;}).join("")}</details>`;
+ if(r.best){const p=modPct(r.best),pc=Math.round(p.done*100/p.total);h+=`<div class="nextbox"><span><b>Best next:</b> ${esc(MODS[r.best].n)}. ${GUIDE[r.best]&&GUIDE[r.best].wt&&r.civ.includes(r.best)?"~"+GUIDE[r.best].wt+" Qs and ":""}${pc}% done.</span><button class="btn sm" data-open="${r.best}">Open</button></div>`;}
+ document.getElementById("rdbody").innerHTML=h;}
+/* ---- exam preference ---- */
+function renderExpref(){const L=exOrder(),act=exActive();let rk=0;
+ document.getElementById("epbody").innerHTML=`<div class="small muted">Use the arrows to put your exams in order. Your top exam sets the Today countdown, Readiness and the recommended subject goal. Switch an exam off to pause it.</div>
+ <div style="display:grid;gap:8px">${L.map((id,i)=>{const e=EXBY[id],x=examInfo(id),off=exPaused(id),gone=DONEST.includes(x.status),on=!off&&!gone;if(on)rk++;const d=x.date?daysTo(x.date):null;
+  const sub=gone?(STATUS.find(s=>s[0]===x.status)||[,""])[1]+" · not counted":x.date?fmtDate(x.date)+(d>=0?" · "+d+" days":" · passed")+(x.confirmed?" · confirmed":" · expected"):"Date not announced";
+  return `<div class="exr${id===act[0]?" main":""}${on?"":" off"}"><span class="rk">${on?rk:"–"}</span><div class="nm"><b>${esc(e.name)}${id===act[0]?' <span class="badge" style="background:var(--accent);color:var(--on-accent)">Main</span>':""}</b><span class="small muted">${esc(sub)}</span></div>
+  <button class="mv" data-exmv="${id}|-1" aria-label="Move ${esc(e.name)} up" ${i===0?"disabled":""}>▲</button><button class="mv" data-exmv="${id}|1" aria-label="Move ${esc(e.name)} down" ${i===L.length-1?"disabled":""}>▼</button>
+  <button class="sw" role="switch" aria-checked="${!off}" data-exoff="${id}" aria-label="Count ${esc(e.name)}"></button></div>`;}).join("")}</div>
+ ${(state.plan.exo||[]).length||(state.plan.exoff||[]).length?`<button class="btn ghost" data-exreset="1" style="justify-self:start">Back to date order</button>`:""}`;}
+/* ---- insights ---- */
+const FKEY="ej-focus";let fT=null;
+const focusStart=()=>{try{const v=+localStorage.getItem(FKEY);return v>0&&v<=Date.now()?v:0;}catch(e){return 0;}};
+const focusClock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):String(m))+":"+String(x).padStart(2,"0");};
+function focusTick(){clearInterval(fT);fT=null;if(!focusStart())return;fT=setInterval(()=>{const el=document.getElementById("ftime");if(!el||!focusStart()){clearInterval(fT);fT=null;return;}el.textContent=focusClock(Date.now()-focusStart());},1000);}
+function weakTopics(){const Q=bankQ();if(!Q)return null;const by={};Q.forEach(q=>{const r=state.pq.a[q.id];if(!r||q.k==null||!MODS[q.m]||!MODS[q.m].t[q.k])return;const k=q.m+"|"+q.k,o=by[k]||(by[k]={m:q.m,k:q.k,c:0,a:0});o.a++;o.c+=r.r;});
+ return Object.values(by).filter(o=>o.a>=3&&o.c/o.a<0.6).sort((a,b)=>a.c/a.a-b.c/b.a||b.a-a.a);}
+function revCounts(){const t=iso(today()),t1=addDays(t,1),t7=addDays(t,7);let od=0,td=0,tm=0,wk=0;
+ for(const m in MODS){const s=state.progress[m]||{},d=state.dates[m]||{},r=state.revs[m]||{};MODS[m].ids.forEach(id=>{if((s[id]||0)>=2&&d[id]&&(r[id]||0)<3){const due=addDays(d[id],REV[r[id]||0]);if(due<t)od++;else if(due===t)td++;else if(due===t1)tm++;else if(due<=t7)wk++;}});}
+ return{od,td,tm,wk};}
+function renderInsights(){const days=studyDays(),st=streaks(days),ti=iso(today()),f=focusStart(),W=weakTopics(),rc=revCounts();
+ const mocks=sortedJournal().filter(j=>j.type==="Mock"&&!j.example&&+j.total>0&&isFinite(+j.score)).slice(0,6).reverse();
+ const by=pyqStats().by,weakSub=Object.entries(by).filter(([m,o])=>MODS[m]&&o.a>=10&&o.c/o.a<0.6).sort((a,b)=>a[1].c/a[1].a-b[1].c/b[1].a).slice(0,3);
+ if(W===null&&typeof loadBank==="function")loadBank().then(()=>{if(curTab==="insights")renderInsights();}).catch(()=>{});
+ document.getElementById("inbody").innerHTML=`<div class="tiles"><div class="tile t-peach rise"><span class="tl">Study streak</span><b class="tb">${st.cur} day${st.cur===1?"":"s"}</b><span class="ts">Best ${st.best} · ${days[ti]?"studied today":"log today to keep it"}</span></div>
+ <div class="tile t-blue rise"><span class="tl">Focus timer</span><b class="ftime" id="ftime">${f?focusClock(Date.now()-f):"0:00"}</b>${f?`<div class="qrow"><button class="btn sm" data-focus="stop">Stop and log</button><button class="btn ghost sm" data-focus="cancel">Cancel</button></div>`:`<button class="btn sm" data-focus="start" style="justify-self:start">Start</button>`}</div></div>
+ <div class="panel"><div class="row"><h3>Weak topics from PYQs</h3><span class="small muted">under 60% right</span></div>
+ ${W&&W.length?W.slice(0,5).map(o=>`<div class="row" style="flex-wrap:nowrap"><div style="min-width:0"><div>${esc(MODS[o.m].t[o.k])}</div><div class="small muted">${esc(MODS[o.m].n)} · ${o.c} of ${o.a} right</div></div><span class="num" style="color:${o.c/o.a<0.5?"var(--bad)":"var(--warn)"};font-weight:600">${Math.round(o.c*100/o.a)}%</span><button class="btn ghost sm" data-pyqt="${o.m}|${o.k}">Practise</button></div>`).join("")
+  :weakSub.length?weakSub.map(([m,o])=>`<div class="row"><div><div>${esc(MODS[m].n)}</div><div class="small muted">${o.c} of ${o.a} right</div></div><button class="btn ghost sm" data-open="${m}">Open</button></div>`).join("")
+  :`<div class="small muted">${W===null?"Loading your PYQ answers…":"Nothing weak yet. A topic shows here once you've tried 3 or more of its PYQs and got under 60% right."}</div>`}</div>
+ <div class="panel"><div><h3>Revision schedule</h3><div class="small muted">Each Done topic comes back after 1, 7 and 30 days.</div></div>
+ <div class="cnt4"><div><b>${rc.td}</b><span>Today</span></div><div><b>${rc.tm}</b><span>Tomorrow</span></div><div><b>${rc.wk}</b><span>Rest of week</span></div><div><b style="color:${rc.od?"var(--bad)":"inherit"}">${rc.od}</b><span>Overdue</span></div></div>
+ ${rc.td+rc.od?`<button class="btn sm" data-tab="overview" style="justify-self:start">Revise on Today</button>`:""}</div>
+ <div class="panel"><div class="row"><h3>Mock scores</h3><span class="small muted">${mocks.length?"last "+mocks.length:""}</span></div>
+ ${mocks.length?`<div class="mk">${mocks.map(j=>{const p=Math.max(0,Math.min(100,+j.score*100/ +j.total));return `<div title="${esc(j.mockName||"Mock")} · ${fmtDate(j.date)}"><span class="col"><i style="height:${Math.max(4,p).toFixed(0)}%;background:${p>=60?"var(--ok)":p>=40?"var(--warn)":"var(--bad)"}"></i></span><span>${Math.round(p)}%</span></div>`;}).join("")}</div><div class="small muted">Last: ${esc(mocks[mocks.length-1].score)} / ${esc(mocks[mocks.length-1].total)} on ${fmtDate(mocks[mocks.length-1].date)}</div>`
+  :`<div class="small muted">No mocks logged yet. Log one with type Mock to see your trend.</div>`}</div>`;
+ focusTick();}
 
 /* ---------------- EVENTS ---------------- */
 document.addEventListener("click",ev=>{
  const b=ev.target.closest("button");if(!b)return;
  if(b.dataset.tab)showTab(b.dataset.tab);
+ else if(b.dataset.ql)qlOpen();
+ else if(b.dataset.sg)sgOpen();
+ else if(b.dataset.sgdone){const [m,k]=b.dataset.sgdone.split("|");if(MODS[m]&&MODS[m].ids[+k]){setTopic(m,MODS[m].ids[+k],2);snack("Done: "+MODS[m].t[+k]);}}
+ else if(b.dataset.rd){rdSel=b.dataset.rd;renderJournal();}
+ else if(b.dataset.rw){rw=Math.max(0,rw+(+b.dataset.rw));rdSel=null;renderJournal();}
+ else if(b.dataset.rdex){rdEx=b.dataset.rdex;renderReady();}
+ else if(b.dataset.exmv){const [id,d]=b.dataset.exmv.split("|");moveExam(id,+d);}
+ else if(b.dataset.exoff)togglePause(b.dataset.exoff);
+ else if(b.dataset.exreset)setPlan({exo:[],exoff:[]});
+ else if(b.dataset.focus){const a=b.dataset.focus,f=focusStart();try{if(a==="start")localStorage.setItem(FKEY,String(Date.now()));else localStorage.removeItem(FKEY);}catch(e){}renderInsights();
+  if(a==="stop"&&f)qlOpen({h:Math.min(18,Math.max(0.5,Math.round((Date.now()-f)/1800000)/2))});}
  else if(b.dataset.go)showTab(b.dataset.go);
  else if(b.dataset.exam){curExam=b.dataset.exam;showTab("syllabus");}
  else if(b.dataset.logtoday){const d=DAYPLAN[planIdx()],jm=document.getElementById("jModule"),jt=document.getElementById("jTopics");
@@ -1577,7 +1916,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 function openDlg(d){d._ret=document.activeElement;document.body.appendChild(d);const f=d.querySelector("button,[href],input,label.btn");if(f){if(!f.hasAttribute("tabindex")&&f.tagName==="LABEL")f.tabIndex=0;f.focus();}}
 function closeDlg(d){d.remove();if(d._ret&&d._ret.isConnected)d._ret.focus();}
 // Arrow / Home / End move between tabs, as on any tab bar.
-document.querySelector("nav.tabs").addEventListener("keydown",e=>{const B=[...document.querySelectorAll("nav.tabs button")];const i=B.indexOf(document.activeElement);if(i<0)return;
+document.querySelector("nav.tabs").addEventListener("keydown",e=>{const B=[...document.querySelectorAll("nav.tabs [role=tab]")];const i=B.indexOf(document.activeElement);if(i<0)return;
  const j={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:B.length-1}[e.key];if(j===undefined)return;e.preventDefault();const b=B[(j+B.length)%B.length];showTab(b.dataset.tab);b.focus();});
 // Send ticks waiting in the 0.7s batch now, so closing the app right after a tap doesn't lose it.
 function flushProgress(){if(mode!=="db")return;for(const k in ptimers){clearTimeout(ptimers[k]);db.doc("progress/"+k).set({s:{...(state.progress[k]||{})},d:{...(state.dates[k]||{})},r:{...(state.revs[k]||{})}}).catch(err);delete ptimers[k];}}
@@ -1592,7 +1931,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
 (()=>{let t="";try{t=localStorage.getItem(THKEY)||"";}catch(e){}if(t==="dark"||t==="light")setTheme(t);else document.getElementById("themeBtn").textContent=matchMedia("(prefers-color-scheme: dark)").matches?"☀":"☾";})();
 renderVer();
 setTimeout(loadBank,1500);
-const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more"].includes(h))showTab(h);
+const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more","ready","expref","insights"].includes(h))showTab(h);
 renderAll();
 /* ---------------- STORAGE: Firebase sync (own account) or this device ---------------- */
 const m=document.getElementById("mode"),authBtn=document.getElementById("authBtn");
