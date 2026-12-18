@@ -15,6 +15,8 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  const b=await chromium.launch();const ctx=await b.newContext();const p=await ctx.newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));const dialogs=[];p.on('dialog',d=>{dialogs.push(d.message());d.accept();});
  await p.route(/gstatic|googleapis/,r=>r.abort());
+ // small fixed question bank so the PYQ tab can be tested whatever pyq.js holds
+ await p.route(/pyq\.js/,r=>r.fulfill({contentType:'text/javascript',body:'window.PYQ_DATA={v:1,q:['+[['t1','sscje',2024,'sm',0,0],['t2','sscje',2023,'sm',1,2],['t3','rrbje',2024,'bm',0,1]].map(([id,ex,y,m,k,a])=>JSON.stringify({id,ex,y,sh:'S1',m,k,q:'Question '+id,o:['a','b','c','d'],a,s:'',key:'solved'})).join(',')+']};'}));
  await p.goto(url);await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));
  // every tab renders
  for(const t of ['overview','guide','syllabus','common','journal','exams','more']){await go(p,t);ok(await p.isVisible('#v-'+t),'tab '+t+' shows');}
@@ -63,6 +65,21 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'stats');ok((await p.$$('#stbody .hm i')).length===84&&(await p.textContent('#stbody')).includes('Strength'),'stats: 12-week heatmap + subject table');
  await p.click('#themeBtn');const th1=await p.evaluate(()=>document.documentElement.dataset.theme);await p.click('#themeBtn');const th2=await p.evaluate(()=>document.documentElement.dataset.theme);
  ok(th1&&th2&&th1!==th2&&(await p.evaluate(()=>localStorage.getItem('ej-theme')))===th2,'theme button toggles and remembers');
+ // PYQ bank: practice records attempts, filters, save, timed test, log prefill, bad attempt data cleaned
+ await p.click('#t-bank');await p.waitForSelector('[data-qa]');ok((await p.textContent('#bkbody')).includes('3 Qs'),'bank loads questions');
+ await p.click('[data-qa="t1|1"]');ok(await p.evaluate(()=>state.pq.a.t1.r===0&&state.pq.a.t1.n===1),'wrong answer recorded');
+ ok(!!(await p.$('.qo.right'))&&!!(await p.$('.qo.wrong'))&&(await p.textContent('.qsol')).includes('Answer: A'),'answer and key shown after a pick');
+ await p.click('[data-qa="t1|0"]').catch(()=>{});ok(await p.evaluate(()=>state.pq.a.t1.n===1),'second tap on a revealed question not counted');
+ await p.click('[data-bkst=wrong]');ok((await p.textContent('#bkbody')).includes('1 question match'),'Got wrong filter');await p.click('[data-bkst=all]');
+ await p.selectOption('#bkEx','rrbje');ok((await p.textContent('#bkbody')).includes('1 question match'),'exam filter');await p.selectOption('#bkEx','');
+ await p.click('[data-qbm]');ok(await p.evaluate(()=>state.pq.bm.length===1),'question saved');
+ await p.click('[data-bkmode=test]');await p.click('[data-bktest="3"]');ok(await p.evaluate(()=>bk.test&&bk.test.qs.length===3),'timed test starts with 3 questions');
+ await p.click('[data-tqa="t2|2"]');await p.click('[data-tqa="t3|0"]');await p.click('[data-bksubmit]');
+ ok(await p.evaluate(()=>bk.test.done.c===1&&bk.test.done.a===2&&state.pq.a.t2.r===1&&state.pq.a.t3.r===0),'test scored, answered questions recorded');
+ await p.click('[data-bklog]');ok((await p.inputValue('#jType'))==='PYQ'&&(await p.inputValue('#jScore'))==='1'&&(await p.inputValue('#jTotal'))==='2'&&await p.isVisible('#jScore'),'Log this test fills the log form');
+ ok(await p.evaluate(()=>JSON.parse(localStorage.getItem(LKEY)).pq.a.t2.n===1),'bank attempts saved on device');
+ ok(await p.evaluate(()=>{const c=cleanPq({a:{ok1:{r:1,n:2,w:9,d:'x'},'bad id!':{n:1},z:{n:0}},bm:['ok1','ok1','../x',3]});return Object.keys(c.a).join()==='ok1'&&c.a.ok1.w===2&&c.a.ok1.d===''&&c.bm.join()==='ok1';}),'bad bank data cleaned');
+ await go(p,'overview');ok((await p.textContent('#stats')).includes('PYQ accuracy'),'bank feeds dashboard');
  // exam dates: bad year refused
  await go(p,'exams');await p.evaluate(()=>{const set=v=>{const el=document.getElementById('d-sscje');el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};set('2026-11-02');set('0201-11-02');});
  ok(dialogs.some(d=>/date doesn't look right/.test(d))&&(await p.inputValue('#d-sscje'))==='2026-11-02','bad exam date refused');
@@ -200,7 +217,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-usedef=mpesb]');ok(await p.evaluate(()=>state.exams.mpesb.date===EXBY.mpesb.def.date)&&(await p.inputValue('#d-mpesb'))===await p.evaluate(()=>EXBY.mpesb.def.date),'Use latest copies the new exam date');
  await p.setViewportSize({width:390,height:844});await go(p,'syllabus');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'phone: syllabus fits');await p.setViewportSize({width:1280,height:720});
  // 2026-12-15.25 redesign: four tabs, Today, More, Log today, exam picker
- ok((await p.$$eval('[role=tab]',t=>t.map(x=>x.id).join()))==='t-overview,t-syllabus,t-journal,t-more','four tabs: Today, Subjects, Log, More');
+ ok((await p.$$eval('[role=tab]',t=>t.map(x=>x.id).join()))==='t-overview,t-syllabus,t-bank,t-journal,t-more','five tabs: Today, Subjects, PYQ, Log, More');
  await go(p,'overview');ok(!(await p.$('#excards'))&&!(await p.$('#recent'))&&(await p.$$eval('#stats > .panel',s=>s.length))===2&&!!(await p.$('#stats .ring'))&&!!(await p.$('#stats .wk')),'Today: progress ring + streak cards, no exam cards or recent list');
  await go(p,'guide');ok((await p.getAttribute('#t-more','aria-selected'))==='true','Study plan keeps More highlighted');await p.click('#v-guide .back');ok(await p.isVisible('#v-more'),'back goes to More');
  await go(p,'more');await p.click('#mi-ver');ok(!!(await p.$('.dlg')),'More: What\'s new opens');await p.keyboard.press('Escape');
