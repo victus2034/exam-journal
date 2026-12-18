@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-18.29">
+<meta name="app-version" content="2026-12-18.30">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -522,6 +522,7 @@ table.sts td .lnk{text-align:left;padding:0}
  <!-- PYQ BANK: past SSC JE / RRB JE civil questions, practice + timed test -->
  <section id="v-bank" role="tabpanel" aria-labelledby="t-bank" class="view" hidden style="display:grid;gap:14px">
   <div id="bkbody" style="display:grid;gap:14px"></div>
+  <input type="file" id="pkFile" accept=".json,application/json" hidden>
  </section>
 
  <!-- STATS (from More) -->
@@ -793,11 +794,13 @@ function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.q
 // Questions live in pyq.js (window.PYQ_DATA = {q:[{id,ex,y,sh,m,k,q,o:[4],a,s,key}]}), loaded on first use.
 // key "official" = SSC/RRB final answer key; "solved" = worked out by hand, not checked against an official key.
 let bankLoad=null;
-const bankQ=()=>window.PYQ_DATA&&Array.isArray(window.PYQ_DATA.q)?window.PYQ_DATA.q:null;
+// bankQ = pyq.js questions + your own private question packs (see QUESTION PACKS below).
+let allQ=null;
+const bankQ=()=>{const b=window.PYQ_DATA&&Array.isArray(window.PYQ_DATA.q)?window.PYQ_DATA.q:null;if(!b)return null;if(!allQ)allQ=b.concat(...Object.values(packs).map(p=>p.q));return allQ;};
 function loadBank(){if(bankQ())return Promise.resolve();if(bankLoad)return bankLoad;
  bankLoad=new Promise(res=>{const sc=document.createElement("script");sc.src="pyq.js?v="+encodeURIComponent(appVer());sc.onload=()=>res();sc.onerror=()=>{bankLoad=null;res();};document.head.appendChild(sc);}).then(()=>{bankIdx();renderAll();});return bankLoad;}
 let bankBy={};function bankIdx(){bankBy={};(bankQ()||[]).forEach(q=>{const t=bankBy[q.m]||(bankBy[q.m]={n:0,k:{}});t.n++;if(q.k!=null)t.k[q.k]=(t.k[q.k]||0)+1;});}
-const EXQ={sscje:"SSC JE",rrbje:"RRB JE"};
+const EXQ={sscje:"SSC JE",rrbje:"RRB JE",dpp:"Your packs"};
 const bk={ex:"",y:"",m:"",k:null,st:"all",i:0,shown:{},mode:"prac",test:null};
 function bankList(){const Q=bankQ()||[],A=state.pq.a,B=state.pq.bm;
  return Q.filter(q=>(!bk.ex||q.ex===bk.ex)&&(!bk.y||String(q.y)===bk.y)&&(!bk.m||q.m===bk.m)&&(bk.k==null||q.k===bk.k)&&
@@ -807,10 +810,10 @@ function savePq(){if(mode==="db"){clearTimeout(pqT);pqT=setTimeout(()=>{pqT=null
 function recordAns(q,ch){const ok=ch===q.a?1:0,o=state.pq.a[q.id]||{n:0,w:0};state.pq.a[q.id]={r:ok,n:o.n+1,w:(o.w||0)+(ok?0:1),d:iso(today())};savePq();return ok;}
 function toggleQbm(id){const B=state.pq.bm;state.pq.bm=B.includes(id)?B.filter(x=>x!==id):[...B,id];savePq();}
 const qTxt=t=>esc(t);
-function qMeta(q){return `<div class="qmeta"><span class="gc">${esc(EXQ[q.ex]||q.ex)} ${esc(q.y)}</span>${q.sh?`<span>${esc(q.sh)}</span>`:""}<span>· ${esc(MODS[q.m]?MODS[q.m].n:q.m)}${MODS[q.m]&&q.k!=null&&MODS[q.m].t[q.k]?" · "+esc(MODS[q.m].t[q.k]):""}</span></div>`;}
+function qMeta(q){return `<div class="qmeta"><span class="gc">${esc(EXQ[q.ex]||q.ex)}${q.y?" "+esc(q.y):""}</span>${q.sh?`<span>${esc(q.sh)}</span>`:""}<span>· ${esc(MODS[q.m]?MODS[q.m].n:q.m)}${MODS[q.m]&&q.k!=null&&MODS[q.m].t[q.k]?" · "+esc(MODS[q.m].t[q.k]):""}</span></div>`;}
 function optsHtml(q,pick,reveal,attr){return `<div class="qopts">${q.o.map((o,i)=>{const c=reveal?(i===q.a?" right":i===pick?" wrong":""):(i===pick?" pick":"");return `<button class="qo${c}" ${attr}="${esc(q.id)}|${i}" ${reveal?"disabled":""}><b>${"ABCD"[i]}</b><span>${qTxt(o)}</span></button>`;}).join("")}</div>`;}
-const solHtml=q=>`<div class="qsol"><b>Answer: ${"ABCD"[q.a]}</b> <span class="small muted">· ${q.key==="official"?"official answer key":"worked out, not an official key"}</span>${q.s?"\n"+qTxt(q.s):""}</div>`;
-function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.ex||q.ex===bk.ex).map(q=>q.y))].sort((a,b)=>b-a);const ms=CIVIL.filter(m=>bankBy[m]);
+const solHtml=q=>`<div class="qsol"><b>Answer: ${"ABCD"[q.a]}</b> <span class="small muted">· ${q.key==="official"?"official answer key":q.key==="pack"?"answer key from your pack":"worked out, not an official key"}</span>${q.s?"\n"+qTxt(q.s):""}</div>`;
+function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.ex||q.ex===bk.ex).map(q=>q.y))].filter(Boolean).sort((a,b)=>b-a);const ms=CIVIL.filter(m=>bankBy[m]);
  return `<div class="bkf"><select id="bkEx" aria-label="Exam"><option value="">All exams</option>${Object.entries(EXQ).map(([k,v])=>`<option value="${k}" ${bk.ex===k?"selected":""}>${v}</option>`).join("")}</select>
  <select id="bkY" aria-label="Year"><option value="">All years</option>${ys.map(y=>`<option ${String(y)===bk.y?"selected":""}>${y}</option>`).join("")}</select>
  <select id="bkM" aria-label="Subject"><option value="">All subjects</option>${ms.map(m=>`<option value="${m}" ${bk.m===m?"selected":""}>${esc(MODS[m].n)} (${bankBy[m].n})</option>`).join("")}</select>
@@ -822,7 +825,8 @@ function renderBank(){const el=document.getElementById("bkbody");const Q=bankQ()
  const A=state.pq.a,tried=Q.filter(q=>A[q.id]),right=tried.filter(q=>A[q.id].r).length,L=bankList();
  const head=`<div class="panel" style="gap:10px"><div class="row"><h2>PYQ bank</h2><span class="small muted num">${Q.length} Qs · ${tried.length} tried${tried.length?" · "+Math.round(right*100/tried.length)+"% right":""}</span></div>${bankFilters()}
  <div class="bkf"><button class="chip" data-bkmode="prac" aria-pressed="${bk.mode==="prac"}">Practice</button><button class="chip" data-bkmode="test" aria-pressed="${bk.mode==="test"}">Timed test</button><span class="small muted">${L.length} question${L.length===1?"":"s"} match</span></div></div>`;
- if(!Q.length){el.innerHTML=head+`<div class="panel"><div class="empty">The question bank is empty for now. Past SSC JE and RRB JE civil papers are being added.</div></div>`;return;}
+ const pk=packsHtml();
+ if(!Q.length){el.innerHTML=head+`<div class="panel"><div class="empty">The question bank is empty for now. Past SSC JE and RRB JE civil papers are being added.</div></div>`+pk;return;}
  let body="";
  if(bk.mode==="test"){body=`<div class="panel" style="gap:10px"><h3>Timed test</h3><div class="small muted">Random questions from the ${L.length} that match the filters above. Answers show after you submit.</div><div class="bkf">${[10,25,50,100].filter((n,i)=>i===0||n<=L.length).map(n=>`<button class="btn ${n===25?"":"ghost"} sm" data-bktest="${Math.min(n,L.length)}" ${L.length?"":"disabled"}>${Math.min(n,L.length)} questions · ${Math.min(n,L.length)} min</button>`).join("")}</div></div>`;}
  else if(!L.length){body=`<div class="panel"><div class="empty">No question matches these filters.</div></div>`;}
@@ -832,7 +836,7 @@ function renderBank(){const el=document.getElementById("bkbody");const Q=bankQ()
   <div class="qnav"><button class="btn ghost sm" data-bknav="-1" ${bk.i?"":"disabled"}>‹ Prev</button><button class="btn ghost sm" data-bknew="1">Next not tried</button><button class="btn sm" data-bknav="1" ${bk.i<L.length-1?"":"disabled"}>Next ›</button></div></div>`;}
  const rows=CIVIL.filter(m=>bankBy[m]).map(m=>{const qs=Q.filter(q=>q.m===m),t=qs.filter(q=>A[q.id]),c=t.filter(q=>A[q.id].r).length;return {m,n:qs.length,t:t.length,c};}).sort((a,b)=>b.n-a.n);
  const tbl=rows.length?`<div class="panel"><h3>By subject</h3><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Subject</th><th style="text-align:right">Qs</th><th style="text-align:right">Tried</th><th style="text-align:right">Right</th></tr></thead><tbody>${rows.map(r=>`<tr><td><button class="lnk" data-bkm="${r.m}">${esc(MODS[r.m].n)}</button></td><td class="n">${r.n}</td><td class="n">${r.t}</td><td class="n">${r.t?Math.round(r.c*100/r.t)+"%":"—"}</td></tr>`).join("")}</tbody></table></div></div>`:"";
- el.innerHTML=head+body+tbl;}
+ el.innerHTML=head+body+tbl+pk;}
 let testTick=null;
 function startTest(n){const L=bankList().slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]];}
  bk.test={qs:L.slice(0,n).map(q=>q.id),pick:{},t0:Date.now(),lim:n*60000,done:null};clearInterval(testTick);testTick=setInterval(tickTest,1000);renderBank();window.scrollTo(0,0);}
@@ -845,6 +849,40 @@ function testHtml(){const t=bk.test,by=Object.fromEntries(bankQ().map(q=>[q.id,q
   :`<div class="tbar"><span class="num"><b id="tclock">${mmss(t.lim-(Date.now()-t.t0))}</b> left · ${Object.keys(t.pick).length}/${qs.length} answered</span><span class="bkf"><button class="btn ghost sm" data-bkquit="1">Quit</button><button class="btn sm" data-bksubmit="1">Submit</button></span></div>`;
  return top+`<div class="panel" style="gap:14px">${qs.map((q,i)=>`<div class="qcard ${i?"tq":""}"><span class="small muted num">Q ${i+1}</span>${qMeta(q)}<div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,t.pick[q.id],!!d,"data-tqa")}${d?solHtml(q):""}</div>`).join("")}</div>`;}
 const pyqCount=(m,k)=>bankBy[m]&&bankBy[m].k[k]||0;
+/* ---------------- QUESTION PACKS: your own questions (e.g. coaching DPPs), private to you ---------------- */
+// A pack file is JSON {pack:"exam-journal-qpack",v:1,id,name,q:[{id,m,k,q,o:[4],a,s,src}]}. Packs are never part of the public site or pyq.js:
+// signed in they live in your account (users/<uid>/qpacks/<id>__<n>, PACK_CHUNK questions a doc, under Firestore's 1 MB doc limit), else on this device.
+const PKEY="ej-qpacks",PACK_CHUNK=200,PID=/^[a-z0-9][a-z0-9-]{0,19}$/;
+let packs={},packDocs={};
+function cleanPackQ(x,pid){x=obj(x);const id=String(x.id==null?"":x.id).toLowerCase(),m=String(x.m||"");if(!/^[a-z0-9._-]{1,30}$/.test(id)||!MODS[m])return null;
+ const o=Array.isArray(x.o)?x.o.slice(0,4).map(t=>String(t==null?"":t).slice(0,1000)):[];if(o.length!==4||o.some(t=>!t.trim()))return null;
+ const a=Number(x.a),q=String(x.q==null?"":x.q).slice(0,4000);if(!Number.isInteger(a)||a<0||a>3||!q.trim())return null;
+ const k=x.k==null||x.k===""?null:Number(x.k);
+ return {id:"p-"+pid+"-"+id,ex:"dpp",y:null,sh:String(x.src==null?"":x.src).slice(0,80),m,k:Number.isInteger(k)&&k>=0&&k<MODS[m].t.length?k:null,q,o,a,s:String(x.s==null?"":x.s).slice(0,4000),key:"pack"};}
+function cleanPack(x,idHint){x=obj(x);const id=String(x.id||idHint||"").toLowerCase();if(!PID.test(id))return null;const seen=new Set(),q=[];
+ (Array.isArray(x.q)?x.q:[]).slice(0,5000).forEach(r=>{const c=cleanPackQ(r,id);if(c&&!seen.has(c.id)){seen.add(c.id);q.push(c);}});
+ return q.length?{id,name:String(x.name||id).slice(0,80),q}:null;}
+// stored form: questions without the derived fields
+const packOut=p=>({pack:"exam-journal-qpack",v:1,id:p.id,name:p.name,q:p.q.map(r=>({id:r.id.slice(p.id.length+3),m:r.m,k:r.k,q:r.q,o:r.o,a:r.a,s:r.s,src:r.sh}))});
+function packsChanged(){allQ=null;bankIdx();renderAll();}
+function loadPacksLocal(){packs={};try{const o=JSON.parse(localStorage.getItem(PKEY)||"{}");Object.keys(obj(o)).forEach(k=>{const p=cleanPack(o[k],k);if(p)packs[p.id]=p;});}catch(e){}packsChanged();}
+function savePacksLocal(){try{localStorage.setItem(PKEY,JSON.stringify(Object.fromEntries(Object.values(packs).map(p=>[p.id,packOut(p)]))));return true;}catch(e){alert("This device has no room left to keep the pack. Sign in to keep it in your account instead.");return false;}}
+function packToCloud(p){const o=packOut(p),n=Math.ceil(o.q.length/PACK_CHUNK),old=packDocs[p.id]||[],ids=[];
+ const jobs=[];for(let i=0;i<n;i++){const d=p.id+"__"+i;ids.push(d);jobs.push(db.doc("qpacks/"+d).set({name:o.name,i,n,q:o.q.slice(i*PACK_CHUNK,(i+1)*PACK_CHUNK)}));}
+ old.filter(d=>!ids.includes(d)).forEach(d=>jobs.push(db.doc("qpacks/"+d).delete()));return Promise.all(jobs);}
+function addPack(p){if(packs[p.id]&&!confirm("Replace your pack \""+packs[p.id].name+"\" ("+packs[p.id].q.length+" questions) with this file ("+p.q.length+" questions)? Your answers to questions that are in both are kept."))return;
+ if(mode==="db"){packs[p.id]=p;packsChanged();packToCloud(p).catch(err);}else{const prev=packs[p.id];packs[p.id]=p;if(!savePacksLocal()){if(prev)packs[p.id]=prev;else delete packs[p.id];}packsChanged();}}
+function removePack(id){const p=packs[id];if(!p||!confirm("Remove the pack \""+p.name+"\" ("+p.q.length+" questions) from "+(mode==="db"?"your account":"this device")+"? You can import the file again later."))return;
+ delete packs[id];if(mode==="db"){Promise.all((packDocs[id]||[]).map(d=>db.doc("qpacks/"+d).delete())).catch(err);}else savePacksLocal();if(bk.ex==="dpp"&&!Object.keys(packs).length)bk.ex="";packsChanged();}
+function importPackFile(f){if(!f)return;if(f.size>8e6){alert("That file is too big for a question pack.");return;}const r=new FileReader();
+ r.onload=()=>{let x;try{x=JSON.parse(r.result);}catch(e){alert("That file isn't a question pack (it isn't valid JSON).");return;}
+  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}addPack(p);};r.readAsText(f);}
+// cloud: chunk docs grouped back into packs
+function packsFromDocs(docs){const by={};packDocs={};docs.forEach(d=>{const m=/^([a-z0-9][a-z0-9-]{0,19})__(\d+)$/.exec(d.id);if(!m)return;(packDocs[m[1]]=packDocs[m[1]]||[]).push(d.id);const x=obj(d.data()),o=by[m[1]]||(by[m[1]]={id:m[1],name:"",parts:[]});o.name=o.name||x.name;o.parts[+m[2]]=Array.isArray(x.q)?x.q:[];});
+ packs={};Object.values(by).forEach(o=>{const p=cleanPack({id:o.id,name:o.name,q:[].concat(...o.parts.filter(Boolean))});if(p)packs[p.id]=p;});packsChanged();}
+function packsHtml(){const P=Object.values(packs);return `<div class="panel" style="gap:8px"><div class="row"><h3>Your question packs</h3><button class="btn ghost sm" data-pkimp="1">＋ Import pack</button></div>
+ <div class="small muted">Your own questions (like coaching DPPs), kept ${mode==="db"?"in your account":"on this device"} only. They are not on the public site.</div>
+ ${P.length?P.map(p=>`<div class="row"><span>${esc(p.name)} <span class="small muted num">· ${p.q.length} Qs</span></span><button class="lnk" data-pkdel="${esc(p.id)}">Remove</button></div>`).join(""):`<div class="empty">No packs yet.</div>`}</div>`;}
 /* ---------------- DASHBOARD: progress ring, streak, weightage, red alert, bookmarks, stats ---------------- */
 const isPyqAcc=j=>j.type==="PYQ"&&+j.total>0&&j.score!==""&&j.score!=null&&isFinite(+j.score);
 function pyqStats(){const by={};let c=0,a=0;const add=(m,x,t)=>{c+=x;a+=t;if(m){const o=by[m]||(by[m]={c:0,a:0,n:0});o.c+=x;o.a+=t;o.n++;}};
@@ -1123,7 +1161,8 @@ const UPDATES=[
  {v:"2026-12-16.26",n:"Phone fix",i:["Subjects on a phone: the exam picker no longer pushes the page wider than the screen (it could be dragged sideways)"]},
  {v:"2026-12-16.27",n:"Audit fixes 7",i:["Log today's study fills today's subject even if an older one is still picked","Today: exam days and revision days name the day once","Exam dates: a passed date with no new one announced gets a Clear old date button"]},
  {v:"2026-12-17.28",n:"Dashboard",i:["Today: progress ring, daily streak with a Mon–Sun strip and daily goal, pick up where you left off, red alert and SSC JE subject weightage bars","PYQ practice logs correct / questions tried, giving accuracy per subject; ☆ bookmarks on any topic","More › Stats (12-week heatmap, hours and PYQ accuracy by subject) and More › Bookmarks; ☾/☀ dark mode button"]},
- {v:"2026-12-18.29",n:"PYQ bank",i:["New PYQ tab: past SSC JE and RRB JE civil questions, filter by exam, year, subject, not tried / got wrong / saved","Practice one by one with answer and working, or take a timed test (1 min a question) and log it","Topics show how many PYQs they have; bank answers count in PYQ accuracy and red alert"]}
+ {v:"2026-12-18.29",n:"PYQ bank",i:["New PYQ tab: past SSC JE and RRB JE civil questions, filter by exam, year, subject, not tried / got wrong / saved","Practice one by one with answer and working, or take a timed test (1 min a question) and log it","Topics show how many PYQs they have; bank answers count in PYQ accuracy and red alert"]},
+ {v:"2026-12-18.30",n:"Question packs",i:["PYQ bank: 1041 questions (SSC JE 2023, 2024, 2026 with official key, RRB JE 2026)","Import your own question packs (like DPPs) from a file: kept privately in your account or on this device, never on the public site","Pack questions show under \"Your packs\" with their own answer key, and count in practice, tests and accuracy"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1344,6 +1383,8 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.qbm){toggleQbm(b.dataset.qbm);renderBank();}
  else if(b.dataset.bknav){bk.i+=+b.dataset.bknav;renderBank();}
  else if(b.dataset.bknew){const L=bankList();let j=L.findIndex((q,i)=>i>bk.i&&!state.pq.a[q.id]);if(j<0)j=L.findIndex(q=>!state.pq.a[q.id]);if(j>=0)bk.i=j;renderBank();}
+ else if(b.dataset.pkimp){document.getElementById("pkFile").click();}
+ else if(b.dataset.pkdel){removePack(b.dataset.pkdel);}
  else if(b.dataset.bkst){bk.st=b.dataset.bkst;bk.i=0;renderBank();}
  else if(b.dataset.bkmode){bk.mode=b.dataset.bkmode;renderBank();}
  else if(b.dataset.bkm){bk.m=b.dataset.bkm;bk.k=null;bk.i=0;renderBank();window.scrollTo(0,0);}
@@ -1379,7 +1420,7 @@ document.getElementById("extable").addEventListener("change",ev=>{const el=ev.ta
 document.getElementById("v-guide").addEventListener("change",ev=>{const el=ev.target;
  if(el.id==="gStart"){el.blur();if(el.value&&!validDate(el.value)){alert("That start date doesn't look right. Pick a real date between 2000 and 2100.");renderGuide();return;}setPlan({[curTrack==="tech"?"dayStart":curTrack+"Start"]:el.value});}
  else if(el.dataset.pyq){const pq={...state.plan.pyq,[el.dataset.pyq]:Math.min(100000,Math.max(0,Math.round(+el.value||0)))};el.blur();setPlan({pyq:pq});}});
-document.getElementById("v-bank").addEventListener("change",ev=>{const id=ev.target.id,v=ev.target.value;if(id==="bkEx"){bk.ex=v;bk.y="";}else if(id==="bkY")bk.y=v;else if(id==="bkM"){bk.m=v;bk.k=null;}else return;bk.i=0;renderBank();});
+document.getElementById("v-bank").addEventListener("change",ev=>{const id=ev.target.id,v=ev.target.value;if(id==="pkFile"){importPackFile(ev.target.files[0]);ev.target.value="";return;}if(id==="bkEx"){bk.ex=v;bk.y="";}else if(id==="bkY")bk.y=v;else if(id==="bkM"){bk.m=v;bk.k=null;}else return;bk.i=0;renderBank();});
 document.getElementById("v-overview").addEventListener("change",ev=>{if(ev.target.id==="goalSel")setPlan({goal:+ev.target.value});});
 document.getElementById("exsel").addEventListener("change",ev=>{curExam=ev.target.value;renderSyllabus();});
 document.getElementById("jExam").addEventListener("change",fillModules);
@@ -1481,13 +1522,17 @@ function listen(){
  unsubs.push(db.collection("progress").onSnapshot(s=>{const P={},D={},R={};for(const k in ptimers){P[k]=state.progress[k]||{};D[k]=state.dates[k]||{};R[k]=state.revs[k]||{};}
   s.docs.forEach(d=>{if(!ptimers[d.id]&&MODS[d.id]){const x=d.data()||{};P[d.id]=cleanMap(x.s,0,3);D[d.id]=cleanDates(x.d);R[d.id]=cleanMap(x.r,0,3);}});state.progress=P;state.dates=D;state.revs=R;renderAll();},err));
  unsubs.push(db.collection("settings").onSnapshot(s=>{s.docs.forEach(d=>{if(d.id==="plan"){state.plan=cleanPlan(d.data());}else if(d.id==="pyq"&&!pqT){state.pq=cleanPq(d.data());}});renderAll();},err));
+ let pkFirst=true;
+ unsubs.push(db.collection("qpacks").onSnapshot(s=>{packsFromDocs(s.docs);
+  // first sync after sign-in: packs imported on this device while signed out move into the account
+  if(pkFirst){pkFirst=false;let lp={};try{lp=obj(JSON.parse(localStorage.getItem(PKEY)||"{}"));}catch(e){}Object.keys(lp).forEach(k=>{const p=cleanPack(lp[k],k);if(p&&!packs[p.id]){packs[p.id]=p;packToCloud(p).catch(err);}});packsChanged();}},err));
  unsubs.push(db.collection("journal").onSnapshot(s=>{state.journal=s.docs.map(d=>({...cleanEntry(d.data()||{}),id:d.id}));renderAll();},err));
 }
 // Signed in but offline: say so, instead of "Synced", until the connection is back.
 let syncLabel="";function netBadge(){if(mode!=="db")return;if(navigator.onLine){m.textContent=syncLabel;m.className="mode ok";}else{m.textContent="Offline · saved here, syncs when back online";m.className="mode warn";}}
 window.addEventListener("online",netBadge);window.addEventListener("offline",netBadge);
 // Signed out: show this device's own data (the account's data used to stay on screen, and edits to it were lost at the next sign-in).
-function goLocal(msg){db=null;mode="local";resetState();loadLocal();m.textContent=msg;m.className="mode warn";localBadge();renderAll();}
+function goLocal(msg){db=null;mode="local";resetState();loadLocal();loadPacksLocal();m.textContent=msg;m.className="mode warn";localBadge();renderAll();}
 let fbDb=null,fbUser=null;
 (async()=>{
  const cfg=window.FIREBASE_CONFIG;

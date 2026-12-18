@@ -79,6 +79,26 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-bklog]');ok((await p.inputValue('#jType'))==='PYQ'&&(await p.inputValue('#jScore'))==='1'&&(await p.inputValue('#jTotal'))==='2'&&await p.isVisible('#jScore'),'Log this test fills the log form');
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem(LKEY)).pq.a.t2.n===1),'bank attempts saved on device');
  ok(await p.evaluate(()=>{const c=cleanPq({a:{ok1:{r:1,n:2,w:9,d:'x'},'bad id!':{n:1},z:{n:0}},bm:['ok1','ok1','../x',3]});return Object.keys(c.a).join()==='ok1'&&c.a.ok1.w===2&&c.a.ok1.d===''&&c.bm.join()==='ok1';}),'bad bank data cleaned');
+ // question packs: import from a file, private, bad rows dropped, answered, replace keeps answers, remove
+ {const pf=path.join(os.tmpdir(),'ej-pack.json');fs.writeFileSync(pf,JSON.stringify({pack:'exam-journal-qpack',v:1,id:'som-dpp',name:'SOM DPPs',q:[{id:'d1-1',m:'sm',k:0,q:'Pack Q one',o:['w','x','y','z'],a:2,s:'because',src:'DPP 01'},{id:'d1-2',m:'sm',k:99,q:'Pack Q two',o:['w','x','y','z'],a:0},{id:'bad',m:'nope',q:'x',o:['a','b','c','d'],a:0},{id:'bad2',m:'sm',q:'x',o:['a','b'],a:0},{id:'bad3',m:'sm',q:'<img src=x onerror=alert(1)>',o:['a','b','c','d'],a:7}]}));
+ await p.click('#t-bank');await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);
+ ok(await p.evaluate(()=>packs['som-dpp']&&packs['som-dpp'].q.length===2&&bankQ().length===5&&packs['som-dpp'].q[1].k===null),'pack imported, bad rows dropped, bad topic cleared');
+ ok(await p.evaluate(()=>!!JSON.parse(localStorage.getItem('ej-qpacks'))['som-dpp']&&!JSON.stringify(JSON.parse(localStorage.getItem(LKEY))).includes('Pack Q one')),'pack kept on device, outside the journal data');
+ ok((await p.textContent('#bkbody')).includes('SOM DPPs')&&(await p.textContent('#bkbody')).includes('5 Qs'),'pack listed and counted');
+ await p.evaluate(()=>{bk.test=null;bk.mode='prac';renderBank();});await p.selectOption('#bkEx','dpp');ok((await p.textContent('#bkbody')).includes('2 questions match'),'Your packs filter');
+ await p.click('[data-qa="p-som-dpp-d1-1|2"]');ok(await p.evaluate(()=>state.pq.a['p-som-dpp-d1-1'].r===1)&&(await p.textContent('.qsol')).includes('answer key from your pack'),'pack question answered with pack key');
+ dialogs.length=0;await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);ok(dialogs.some(d=>/Replace your pack/.test(d))&&await p.evaluate(()=>state.pq.a['p-som-dpp-d1-1'].n===1),'re-import asks to replace and keeps answers');
+ fs.writeFileSync(pf,'{"nope":1}');dialogs.length=0;await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);ok(dialogs.some(d=>/isn't a question pack/.test(d)),'wrong file refused');
+ await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-pkdel]');ok(await p.evaluate(()=>bankQ().length===5),'pack survives reload');
+ await p.click('[data-pkdel="som-dpp"]');ok(await p.evaluate(()=>!packs['som-dpp']&&bankQ().length===3&&!JSON.parse(localStorage.getItem('ej-qpacks'))['som-dpp']),'pack removed');}
+ // packs in the account: split into docs under the 1 MB limit, rebuilt from docs, stale docs and removal deleted (fake Firestore)
+ ok(await p.evaluate(async()=>{const st={},del=[];const sm=mode,sd=db;mode='db';db={doc:path=>({set:d=>{st[path]=JSON.parse(JSON.stringify(d));return Promise.resolve();},delete:()=>{del.push(path);delete st[path];return Promise.resolve();}})};
+  const mk=n=>({pack:'exam-journal-qpack',id:'big',name:'Big',q:Array.from({length:n},(_,i)=>({id:'q'+i,m:'rcc',k:1,q:'Q'+i,o:['a','b','c','d'],a:i%4}))});
+  try{addPack(cleanPack(mk(450)));await new Promise(r=>setTimeout(r,0));const n1=Object.keys(st).length,big=Math.max(...Object.values(st).map(d=>JSON.stringify(d).length));
+   packsFromDocs(Object.entries(st).map(([k,v])=>({id:k.split('/')[1],data:()=>v})));const back=packs.big&&packs.big.q.length===450&&packs.big.q[449].a===1;
+   const ok1=n1===3&&big<1e6&&back;addPack(cleanPack(mk(150)));await new Promise(r=>setTimeout(r,0));const ok2=Object.keys(st).length===1&&del.length===2;
+   packsFromDocs(Object.entries(st).map(([k,v])=>({id:k.split('/')[1],data:()=>v})));removePack('big');await new Promise(r=>setTimeout(r,0));
+   return ok1&&ok2&&Object.keys(st).length===0&&!packs.big;}finally{mode=sm;db=sd;loadPacksLocal();}}),'packs saved to account in parts, rebuilt, shrunk and removed');
  await go(p,'overview');ok((await p.textContent('#stats')).includes('PYQ accuracy'),'bank feeds dashboard');
  // exam dates: bad year refused
  await go(p,'exams');await p.evaluate(()=>{const set=v=>{const el=document.getElementById('d-sscje');el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));};set('2026-11-02');set('0201-11-02');});
