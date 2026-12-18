@@ -79,6 +79,38 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-bklog]');ok((await p.inputValue('#jType'))==='PYQ'&&(await p.inputValue('#jScore'))==='1'&&(await p.inputValue('#jTotal'))==='2'&&await p.isVisible('#jScore'),'Log this test fills the log form');
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem(LKEY)).pq.a.t2.n===1),'bank attempts saved on device');
  ok(await p.evaluate(()=>{const c=cleanPq({a:{ok1:{r:1,n:2,w:9,d:'x'},'bad id!':{n:1},z:{n:0}},bm:['ok1','ok1','../x',3]});return Object.keys(c.a).join()==='ok1'&&c.a.ok1.w===2&&c.a.ok1.d===''&&c.bm.join()==='ok1';}),'bad bank data cleaned');
+ // topic filter, numerical vs theory, exam paper (random, palette, mark for review, negative marking, survives reload, time up)
+ await p.click('#t-bank');await p.waitForSelector('#bkM');ok(!(await p.$('#bkK')),'no topic picker until a subject is picked');
+ await p.selectOption('#bkM','sm');ok((await p.$$eval('#bkK option',o=>o.length))===3,'topic picker lists the subject topics that have questions');
+ await p.selectOption('#bkK','1');ok((await p.textContent('#bkbody')).includes('1 question match')&&await p.evaluate(()=>bk.k===1),'topic filter');
+ await p.selectOption('#bkK','');await p.selectOption('#bkM','');ok(await p.evaluate(()=>bk.k===null&&bk.m===''),'topic filter cleared');
+ ok(await p.evaluate(()=>{const N=(q,o)=>nuCalc({q,o});return N('A 2 m long cantilever carries a point load of 10 kN at its free end. Find the maximum bending moment.',['10 kN-m','20 kN-m','5 kN-m','40 kN-m'])
+  &&N('A soil has a liquid limit of 62% and a plastic limit of 25%. Its USCS group symbol is:',['ML','CL','MH','CH'])
+  &&!N('As per IS 456:2000, the minimum grade of concrete for RCC is:',['M15','M20','M25','M30'])
+  &&!N('Which test is used to find the initial setting time of cement?',['Vicat test','Slump test','Soundness test','Fineness test'])
+  &&!N('The dynamic gauge used for cant on broad gauge (IRS 2024) is:',['1750 mm','1850 mm','1950 mm','2050 mm']);}),'numerical vs theory rule');
+ await p.evaluate(()=>{window.PYQ_DATA.q[1].nu=1;nuMemo=new Map();renderBank();});ok((await p.textContent('[data-bknu=num]')).includes('1'),'Numerical chip counts');
+ await p.click('[data-bknu=num]');ok((await p.textContent('#bkbody')).includes('1 question match')&&(await p.textContent('#bkbody')).includes('Numerical'),'numerical filter and tag');
+ await p.click('[data-bknu=thy]');ok((await p.textContent('#bkbody')).includes('2 questions match'),'theory filter');
+ await p.click('[data-bknu=""]');await p.evaluate(()=>{delete window.PYQ_DATA.q[1].nu;nuMemo=new Map();renderBank();});
+ ok(await p.evaluate(()=>{const L=[];for(let i=0;i<20;i++)L.push({id:'b'+i,m:'bm'},{id:'s'+i,m:'sa'});const P=pickPaper(L,19);return P.length===19&&new Set(P.map(q=>q.id)).size===19&&P.filter(q=>q.m==='bm').length===16;}),'paper mixes subjects by SSC JE weight (16 BMC : 3 TOS)');
+ await p.click('[data-bkmode=paper]');ok((await p.$$eval('[data-ppstart]',b=>b.map(x=>x.dataset.ppstart).join()))==='3|4','paper size fits a small bank');
+ await p.click('[data-ppneg="0.25"]');await p.click('[data-ppstart="3|4"]');
+ ok(await p.evaluate(()=>bk.paper&&bk.paper.qs.length===3&&new Set(bk.paper.qs).size===3&&bk.paper.neg===0.25),'paper starts with 3 different questions');
+ ok((await p.$$eval('.ppal .pp',x=>x.length))===3&&(await p.textContent('#bkbody')).includes('Question 1 of 3'),'one question at a time with a palette');
+ {const ids=await p.evaluate(()=>bk.paper.qs),key={t1:0,t2:2,t3:1};
+ await p.click(`[data-ppa="${ids[0]}|${key[ids[0]]}"]`);await p.click('[data-ppnav="1"]');await p.click(`[data-ppa="${ids[1]}|${(key[ids[1]]+1)%4}"]`);await p.click('[data-ppmark]');
+ ok(await p.evaluate(()=>bk.paper.cur===2&&bk.paper.mark[bk.paper.qs[1]]===1)&&!!(await p.$('.ppal .pp.am'))&&!!(await p.$('.ppal .pp.an')),'mark for review moves on and shows in the palette');
+ await p.click('[data-ppgo="0"]');await p.click('[data-ppclr]');ok(await p.evaluate(()=>bk.paper.pick[bk.paper.qs[0]]==null),'Clear removes an answer');await p.click(`[data-ppa="${ids[0]}|${key[ids[0]]}"]`);}
+ await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-ppsubmit]');ok(await p.evaluate(()=>Object.keys(bk.paper.pick).length===2&&bk.paper.mark[bk.paper.qs[1]]===1),'paper in progress survives a reload');
+ {const n0=await p.evaluate(()=>bk.paper.qs.reduce((a,id)=>a+(state.pq.a[id]?state.pq.a[id].n:0),0));
+ dialogs.length=0;await p.click('[data-ppsubmit]');ok(dialogs.some(d=>/1 question not answered/.test(d)),'submit warns about an unanswered question');
+ ok(await p.evaluate(n0=>{const r=paperScore(bk.paper,bankById());return r.c===1&&r.w===1&&r.s===1&&r.marks===0.75&&bk.paper.qs.reduce((a,id)=>a+(state.pq.a[id]?state.pq.a[id].n:0),0)===n0+2;},n0)&&(await p.textContent('#bkbody')).includes('0.75'),'paper scored with −¼, answered questions recorded');}
+ await p.click('[data-pprv=wrong]');ok((await p.$$eval('#bkbody .qcard',x=>x.length))===1,'review shows only the wrong answer');
+ await p.click('[data-pplog]');ok((await p.inputValue('#jScore'))==='1'&&(await p.inputValue('#jTotal'))==='2'&&/exam paper/.test(await p.inputValue('#jTopics'))&&!(await p.evaluate(()=>localStorage.getItem('ej-paper'))),'Log this paper fills the form and clears the paper');
+ await p.evaluate(()=>localStorage.setItem('ej-paper',JSON.stringify({qs:['t1','t2'],pick:{t1:0,t2:'x'},t0:Date.now()-120000,lim:60000,neg:5,cur:9})));
+ await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-pplog]');ok(await p.evaluate(()=>bk.paper.done&&bk.paper.neg===0&&bk.paper.done.ms===60000&&paperScore(bk.paper,bankById()).c===1),'paper whose time ran out is submitted on open, bad saved data cleaned');
+ await p.click('[data-ppexit]');await p.click('[data-bkmode=prac]');
  // question packs: import from a file, private, bad rows dropped, answered, replace keeps answers, remove
  {const pf=path.join(os.tmpdir(),'ej-pack.json');fs.writeFileSync(pf,JSON.stringify({pack:'exam-journal-qpack',v:1,id:'som-dpp',name:'SOM DPPs',q:[{id:'d1-1',m:'sm',k:0,q:'Pack Q one',o:['w','x','y','z'],a:2,s:'because',src:'DPP 01'},{id:'d1-2',m:'sm',k:99,q:'Pack Q two',o:['w','x','y','z'],a:0},{id:'bad',m:'nope',q:'x',o:['a','b','c','d'],a:0},{id:'bad2',m:'sm',q:'x',o:['a','b'],a:0},{id:'bad3',m:'sm',q:'<img src=x onerror=alert(1)>',o:['a','b','c','d'],a:7}]}));
  await p.click('#t-bank');await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);
