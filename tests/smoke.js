@@ -7,7 +7,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d);});});
 // Study plan, Exam dates and Subjects across exams live under More; Backup too.
 const SUB=['guide','common','exams','stats','bookmarks','ready','expref','insights'];
-async function go(q,t){if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(`[data-tab=${t}]`);}
+async function go(q,t){if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(SUB.includes(t)?`#v-more [data-tab=${t}]`:`[data-tab=${t}]`);}
 async function backup(q){await go(q,'more');await q.click('#bkBtn');}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 (async()=>{
