@@ -31,5 +31,9 @@ for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a
   if(!['sscje','rrbje'].includes(q.ex))e.push('exam');if(!(q.y>=2015&&q.y<=2030))e.push('year');if(!M)e.push('subject');else if(q.k!=null&&!(q.k>=0&&q.k<M.t.length))e.push('topic');
   if(!q.q||q.q.length<8)e.push('question');if(!Array.isArray(q.o)||q.o.length!==4||q.o.some(o=>!o||/Q\.\d+ Ans/.test(o))||new Set(q.o).size!==4)e.push('options');
   if(!(Number.isInteger(q.a)&&q.a>=0&&q.a<=3))e.push('answer');if(!['official','solved'].includes(q.key))e.push('key');if(e.length)bad.push(q.id+':'+e.join('/'));});
- ok(!bad.length,'PYQ bank: '+(Q||[]).length+' questions well formed'+(bad.length?' — bad: '+bad.slice(0,8).join(', '):''));}
+ ok(!bad.length,'PYQ bank: '+(Q||[]).length+' questions well formed'+(bad.length?' — bad: '+bad.slice(0,8).join(', '):''));
+ // answer keys fixed after the Dec 2026 full check (were wrong)
+ {const fixed={'sscje23-1010s1-98':'Heating','sscje23-1010s3-29':'Wedging','sscje24-0606s1-84':'Continue to move towards your left','sscje23-1010s3-69':'both the deflection angle and the radius of curvature are small'};
+  const off=Object.keys(fixed).filter(id=>{const q=(Q||[]).find(x=>x.id===id);return !q||q.o[q.a]!==fixed[id];});
+  ok(!off.length,'PYQ bank: corrected answer keys stay correct'+(off.length?' — off: '+off.join(', '):''));}}
 console.log(fails?fails+' FAILED':'ALL DATA CHECKS PASSED');process.exit(fails?1:0);
