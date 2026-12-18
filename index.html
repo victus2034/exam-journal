@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-18.30">
+<meta name="app-version" content="2026-12-18.31">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -410,6 +410,7 @@ details.panel>summary{margin:0}
 table.sts{width:100%;border-collapse:collapse;font-size:.86rem}
 table.sts th{text-align:left;font-weight:600;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:4px 6px}
 table.sts td{padding:6px;border-top:1px solid var(--line)}
+table.sts tr.on td{background:var(--accent-soft)}
 table.sts td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
 table.sts td .lnk{text-align:left;padding:0}
 @media (max-width:520px){table.sts .sx{display:none}}
@@ -435,6 +436,30 @@ table.sts td .lnk{text-align:left;padding:0}
 .tbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tq{border-top:1px solid var(--line);padding-top:12px}
 .pyqn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit;font-size:.72rem}
+.bkf .sep{width:1px;height:20px;background:var(--line)}
+.chip[aria-pressed="true"] .muted{color:inherit;opacity:.75}
+.ckl{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.ckl input{width:auto;margin:0}
+/* exam paper */
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;align-items:start}
+@media (max-width:820px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.ppal{display:grid;gap:8px;position:sticky;top:56px}
+@media (max-width:820px){.ppal{position:static}}
+.ppal .pgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:5px}
+.pq{height:32px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font-family:var(--mono);font-size:.76rem;cursor:pointer;padding:0}
+.pq.seen{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.pq.ans{background:var(--ok);border-color:var(--ok);color:var(--on-accent)}
+.pq.mark{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.pq.ans.mark{background:var(--ok);color:var(--on-accent);box-shadow:inset 0 0 0 3px var(--accent)}
+.pq.cur{outline:2px solid var(--fg);outline-offset:1px}
+.plg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted)}
+.plg span{display:inline-flex;align-items:center;gap:4px}.plg i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:var(--surface)}
+.plg i.seen{border-color:var(--bad);background:var(--bad-soft)}.plg i.ans{background:var(--ok);border-color:var(--ok)}.plg i.mark{background:var(--accent-soft);border-color:var(--accent)}
+.psec{font-size:.7rem;color:var(--muted);margin-top:2px}
+#pclock.low{color:var(--bad)}
+.pst{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.pst>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:2px}
+.pst b{font-family:var(--mono);font-size:1.25rem}
+.pst .ok b{color:var(--ok)}.pst .bad b{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -706,7 +731,7 @@ const examMods=e=>[...new Set(e.stages.flatMap(s=>s.m))];
 const modStages=(e,m)=>e.stages.filter(s=>s.m.includes(m)).map(s=>s.n);
 
 /* ---------------- STATE + STORE ---------------- */
-const state={exams:{},progress:{},journal:[],dates:{},revs:{},plan:{techStart:"",nonStart:"",pyq:{},cur:{}},pq:{a:{},bm:[]}};
+const state={exams:{},progress:{},journal:[],dates:{},revs:{},plan:{techStart:"",nonStart:"",pyq:{},cur:{}},pq:{a:{},bm:[],pp:[]}};
 let db=null, mode="loading";
 const LKEY="shiva-exam-journal-v1";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -730,10 +755,16 @@ const cleanPlan=pl=>{pl=obj(pl);const cur=Object.fromEntries(Object.entries(obj(
 function normalize(s){s=obj(s);const per=(o,f)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>MODS[k]&&obj(v)===v).map(([k,v])=>[k,f(v)]));const seen=new Set();
  const journal=(Array.isArray(s.journal)?s.journal:[]).filter(j=>obj(j)===j).map(j=>{let id=typeof j.id==="string"&&j.id?j.id:"";if(!id||seen.has(id))id=newId();seen.add(id);return{...cleanEntry(j),id};});
  return{exams:Object.fromEntries(Object.entries(obj(s.exams)).filter(([k])=>EXBY[k]).map(([k,v])=>[k,cleanExam(v)])),progress:per(s.progress,v=>cleanMap(v,0,3)),dates:per(s.dates,cleanDates),revs:per(s.revs,v=>cleanMap(v,0,3)),journal,plan:cleanPlan(s.plan),pq:cleanPq(s.pq)};}
-// PYQ bank attempts: a[qid]={r: last answer right 1/0, n: tries, w: times wrong, d: last date}; bm = saved question ids.
+// Exam paper patterns (civil technical part only). min = minutes for q questions; pos/neg = marks per right / wrong answer.
+// SSC JE 2026: Paper 2 = 100 Qs, 300 marks, 2 h, −1 per wrong; Paper 1 = 200 Qs (100 civil), 2 h, −0.25. RRB JE CBT 2 = 150 Qs in 120 min (100 technical), −1/3.
+const PAPERS={ssc2:{n:"SSC JE Paper 2",q:100,min:120,pos:3,neg:1},ssc1:{n:"SSC JE Paper 1 · civil part",q:100,min:60,pos:1,neg:0.25},rrb2:{n:"RRB JE CBT 2 · technical part",q:100,min:80,pos:1,neg:1/3},half:{n:"Half paper",q:50,min:60,pos:3,neg:1},mini:{n:"Mini paper",q:25,min:30,pos:3,neg:1}};
+// PYQ bank attempts: a[qid]={r: last answer right 1/0, n: tries, w: times wrong, d: last date}; bm = saved question ids;
+// pp = finished exam papers, newest first: {d date, p pattern, n Qs, c right, w wrong, sc marks, mx max marks, ms time used}.
 const QID=/^[a-z0-9][a-z0-9._-]{0,60}$/;
 function cleanPq(x){x=obj(x);const a={};Object.entries(obj(x.a)).forEach(([k,v])=>{v=obj(v);if(!QID.test(k))return;const n=Math.round(num(v.n,0,1e5));if(!n)return;a[k]={r:v.r?1:0,n,w:Math.min(n,Math.round(num(v.w,0,1e5))),d:validDate(v.d)?v.d:""};});
- return{a,bm:[...new Set((Array.isArray(x.bm)?x.bm:[]).filter(k=>typeof k==="string"&&QID.test(k)))].slice(0,3000)};}
+ const pp=(Array.isArray(x.pp)?x.pp:[]).map(obj).filter(r=>validDate(r.d)&&PAPERS[r.p]).slice(0,100).map(r=>{const n=Math.round(num(r.n,1,500)),c=Math.round(num(r.c,0,n)),w=Math.round(num(r.w,0,n-c)),mx=num(r.mx,0,1500);
+  return {d:r.d,p:r.p,n,c,w,sc:Math.round(num(r.sc,-mx,mx)*100)/100,mx,ms:Math.round(num(r.ms,0,864e5))};});
+ return{a,bm:[...new Set((Array.isArray(x.bm)?x.bm:[]).filter(k=>typeof k==="string"&&QID.test(k)))].slice(0,3000),pp};}
 function useData(s){Object.assign(state,normalize(s));}
 function resetState(){Object.assign(state,normalize({}));}
 function validDate(v){if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const y=+v.slice(0,4),d=parse(v);return y>=2000&&y<=2100&&iso(d)===v;}
@@ -801,9 +832,15 @@ function loadBank(){if(bankQ())return Promise.resolve();if(bankLoad)return bankL
  bankLoad=new Promise(res=>{const sc=document.createElement("script");sc.src="pyq.js?v="+encodeURIComponent(appVer());sc.onload=()=>res();sc.onerror=()=>{bankLoad=null;res();};document.head.appendChild(sc);}).then(()=>{bankIdx();renderAll();});return bankLoad;}
 let bankBy={};function bankIdx(){bankBy={};(bankQ()||[]).forEach(q=>{const t=bankBy[q.m]||(bankBy[q.m]={n:0,k:{}});t.n++;if(q.k!=null)t.k[q.k]=(t.k[q.k]||0)+1;});}
 const EXQ={sscje:"SSC JE",rrbje:"RRB JE",dpp:"Your packs"};
-const bk={ex:"",y:"",m:"",k:null,st:"all",i:0,shown:{},mode:"prac",test:null};
-function bankList(){const Q=bankQ()||[],A=state.pq.a,B=state.pq.bm;
- return Q.filter(q=>(!bk.ex||q.ex===bk.ex)&&(!bk.y||String(q.y)===bk.y)&&(!bk.m||q.m===bk.m)&&(bk.k==null||q.k===bk.k)&&
+const bk={ex:"",y:"",m:"",k:null,st:"all",ty:"",i:0,shown:{},mode:"prac",test:null,paper:null};
+// Numerical vs theory: numerical when 3+ options are numbers (or ₹ amounts) AND the question itself gives numbers.
+// IS code numbers, years, part numbers and grade names (M20, Fe415) don't count as given data. "1 and 2" / "A-1" style options aren't numbers.
+const NUMO=/^\s*[-−+±~≈]?\s*(?:rs\.?|₹|\$)?\s*\(?[0-9.]/i,NOTNUMO=/^\s*[0-9]+\s*(?:,|and|&)\s*[0-9]+\s*(?:only|,|and|$)|^\s*[0-9]\s*[-–]\s*[a-z]|^\s*[0-9](?:\s+[0-9]){2,}\s*$/i;
+function numQ(q){if(q._nm==null){const t=String(q.q).replace(/\bIS\s*:?\s*[0-9]+(?:\s*\(\s*part[^)]*\))?(?:\s*[:–-]\s*[0-9]{4})?|\bpart\s*[0-9]+/gi,"").replace(/\b(?:19|20)[0-9]{2}\b|\b(?:M|Fe)[0-9]+\b/g,"");
+ q._nm=q.o.filter(o=>NUMO.test(o)&&!NOTNUMO.test(o)).length>=3&&/[0-9]/.test(t)?1:0;}return q._nm;}
+const tyOk=(q,ty)=>!ty||(ty==="num")===!!numQ(q);
+function bankList(noTy){const Q=bankQ()||[],A=state.pq.a,B=state.pq.bm;
+ return Q.filter(q=>(!bk.ex||q.ex===bk.ex)&&(!bk.y||String(q.y)===bk.y)&&(!bk.m||q.m===bk.m)&&(bk.k==null||q.k===bk.k)&&(noTy||tyOk(q,bk.ty))&&
   (bk.st==="all"||(bk.st==="new"&&!A[q.id])||(bk.st==="wrong"&&A[q.id]&&!A[q.id].r)||(bk.st==="saved"&&B.includes(q.id))));}
 let pqT=null;
 function savePq(){if(mode==="db"){clearTimeout(pqT);pqT=setTimeout(()=>{pqT=null;db.doc("settings/pyq").set(JSON.parse(JSON.stringify(state.pq))).catch(err);},800);}else saveLocal();}
@@ -817,25 +854,32 @@ function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.
  return `<div class="bkf"><select id="bkEx" aria-label="Exam"><option value="">All exams</option>${Object.entries(EXQ).map(([k,v])=>`<option value="${k}" ${bk.ex===k?"selected":""}>${v}</option>`).join("")}</select>
  <select id="bkY" aria-label="Year"><option value="">All years</option>${ys.map(y=>`<option ${String(y)===bk.y?"selected":""}>${y}</option>`).join("")}</select>
  <select id="bkM" aria-label="Subject"><option value="">All subjects</option>${ms.map(m=>`<option value="${m}" ${bk.m===m?"selected":""}>${esc(MODS[m].n)} (${bankBy[m].n})</option>`).join("")}</select>
- ${bk.k!=null&&MODS[bk.m]?`<button class="chip" data-bkk="" aria-pressed="true">${esc(MODS[bk.m].t[bk.k])} ✕</button>`:""}</div>
- <div class="bkf">${[["all","All"],["new","Not tried"],["wrong","Got wrong"],["saved","★ Saved"]].map(([k,l])=>`<button class="chip" data-bkst="${k}" aria-pressed="${bk.st===k}">${l}</button>`).join("")}</div>`;}
+ ${bk.m&&MODS[bk.m]&&bankBy[bk.m]?`<select id="bkK" aria-label="Topic"><option value="">All topics</option>${MODS[bk.m].t.map((t,i)=>bankBy[bk.m].k[i]?`<option value="${i}" ${bk.k===i?"selected":""}>${esc(t)} (${bankBy[bk.m].k[i]})</option>`:"").join("")}</select>`:""}</div>
+ <div class="bkf">${[["all","All"],["new","Not tried"],["wrong","Got wrong"],["saved","★ Saved"]].map(([k,l])=>`<button class="chip" data-bkst="${k}" aria-pressed="${bk.st===k}">${l}</button>`).join("")}<span class="sep"></span>${(()=>{const L=bankList(true),nn=L.filter(q=>numQ(q)).length;return [["","Any type",L.length],["num","Numerical",nn],["th","Theory",L.length-nn]].map(([k,l,n])=>`<button class="chip" data-bkty="${k}" aria-pressed="${bk.ty===k}">${l} <span class="num muted">${n}</span></button>`).join("");})()}</div>`;}
 function renderBank(){const el=document.getElementById("bkbody");const Q=bankQ();
  if(!Q){el.innerHTML=`<div class="panel"><div class="empty">Loading questions…</div></div>`;loadBank();return;}
+ resumePaper();if(bk.paper){el.innerHTML=paperHtml();return;}
  if(bk.test){el.innerHTML=testHtml();return;}
  const A=state.pq.a,tried=Q.filter(q=>A[q.id]),right=tried.filter(q=>A[q.id].r).length,L=bankList();
  const head=`<div class="panel" style="gap:10px"><div class="row"><h2>PYQ bank</h2><span class="small muted num">${Q.length} Qs · ${tried.length} tried${tried.length?" · "+Math.round(right*100/tried.length)+"% right":""}</span></div>${bankFilters()}
- <div class="bkf"><button class="chip" data-bkmode="prac" aria-pressed="${bk.mode==="prac"}">Practice</button><button class="chip" data-bkmode="test" aria-pressed="${bk.mode==="test"}">Timed test</button><span class="small muted">${L.length} question${L.length===1?"":"s"} match</span></div></div>`;
+ <div class="bkf"><button class="chip" data-bkmode="prac" aria-pressed="${bk.mode==="prac"}">Practice</button><button class="chip" data-bkmode="test" aria-pressed="${bk.mode==="test"}">Timed test</button><button class="chip" data-bkmode="paper" aria-pressed="${bk.mode==="paper"}">Exam paper</button>${bk.mode==="paper"?"":`<span class="small muted">${L.length} question${L.length===1?"":"s"} match</span>`}</div></div>`;
  const pk=packsHtml();
  if(!Q.length){el.innerHTML=head+`<div class="panel"><div class="empty">The question bank is empty for now. Past SSC JE and RRB JE civil papers are being added.</div></div>`+pk;return;}
  let body="";
- if(bk.mode==="test"){body=`<div class="panel" style="gap:10px"><h3>Timed test</h3><div class="small muted">Random questions from the ${L.length} that match the filters above. Answers show after you submit.</div><div class="bkf">${[10,25,50,100].filter((n,i)=>i===0||n<=L.length).map(n=>`<button class="btn ${n===25?"":"ghost"} sm" data-bktest="${Math.min(n,L.length)}" ${L.length?"":"disabled"}>${Math.min(n,L.length)} questions · ${Math.min(n,L.length)} min</button>`).join("")}</div></div>`;}
+ if(bk.mode==="paper"){body=paperSetupHtml();}
+ else if(bk.mode==="test"){body=`<div class="panel" style="gap:10px"><h3>Timed test</h3><div class="small muted">Random questions from the ${L.length} that match the filters above. Answers show after you submit.</div><div class="bkf">${[10,25,50,100].filter((n,i)=>i===0||n<=L.length).map(n=>`<button class="btn ${n===25?"":"ghost"} sm" data-bktest="${Math.min(n,L.length)}" ${L.length?"":"disabled"}>${Math.min(n,L.length)} questions · ${Math.min(n,L.length)} min</button>`).join("")}</div></div>`;}
  else if(!L.length){body=`<div class="panel"><div class="empty">No question matches these filters.</div></div>`;}
  else{bk.i=Math.max(0,Math.min(bk.i,L.length-1));const q=L[bk.i],pick=bk.shown[q.id],rev=pick!=null,sv=state.pq.bm.includes(q.id),r=A[q.id];
   body=`<div class="panel qcard"><div class="row"><span class="small muted num">Q ${bk.i+1} / ${L.length}${r?` · tried ${r.n}× · last ${r.r?"right":"wrong"}`:""}</span><button class="star${sv?" on":""}" data-qbm="${esc(q.id)}" aria-pressed="${sv}" aria-label="${sv?"Remove from saved":"Save question"}">${sv?"★":"☆"}</button></div>
   ${qMeta(q)}<div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,pick,rev,"data-qa")}${rev?solHtml(q):""}
   <div class="qnav"><button class="btn ghost sm" data-bknav="-1" ${bk.i?"":"disabled"}>‹ Prev</button><button class="btn ghost sm" data-bknew="1">Next not tried</button><button class="btn sm" data-bknav="1" ${bk.i<L.length-1?"":"disabled"}>Next ›</button></div></div>`;}
- const rows=CIVIL.filter(m=>bankBy[m]).map(m=>{const qs=Q.filter(q=>q.m===m),t=qs.filter(q=>A[q.id]),c=t.filter(q=>A[q.id].r).length;return {m,n:qs.length,t:t.length,c};}).sort((a,b)=>b.n-a.n);
- const tbl=rows.length?`<div class="panel"><h3>By subject</h3><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Subject</th><th style="text-align:right">Qs</th><th style="text-align:right">Tried</th><th style="text-align:right">Right</th></tr></thead><tbody>${rows.map(r=>`<tr><td><button class="lnk" data-bkm="${r.m}">${esc(MODS[r.m].n)}</button></td><td class="n">${r.n}</td><td class="n">${r.t}</td><td class="n">${r.t?Math.round(r.c*100/r.t)+"%":"—"}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+ const stat=qs=>{const t=qs.filter(q=>A[q.id]);return {n:qs.length,nu:qs.filter(q=>numQ(q)).length,t:t.length,c:t.filter(q=>A[q.id].r).length};};
+ const th=`<th style="text-align:right">Qs</th><th style="text-align:right">Numerical</th><th style="text-align:right">Tried</th><th style="text-align:right">Right</th>`,td=r=>`<td class="n">${r.n}</td><td class="n">${r.nu}</td><td class="n">${r.t}</td><td class="n">${r.t?Math.round(r.c*100/r.t)+"%":"—"}</td>`;
+ let tbl="";
+ if(bk.m&&MODS[bk.m]&&bankBy[bk.m]){const qs=Q.filter(q=>q.m===bk.m),rows=MODS[bk.m].t.map((t,k)=>({k,t,...stat(qs.filter(q=>q.k===k))})).filter(r=>r.n),nt=qs.filter(q=>q.k==null);
+  tbl=`<div class="panel"><div class="row"><h3>${esc(MODS[bk.m].n)} · by topic</h3><button class="lnk" data-bkm="">All subjects</button></div><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Topic</th>${th}</tr></thead><tbody>${rows.map(r=>`<tr${bk.k===r.k?' class="on"':""}><td><button class="lnk" data-bktk="${r.k}">${esc(r.t)}</button></td>${td(r)}</tr>`).join("")}${nt.length?`<tr><td class="muted">No topic set</td>${td(stat(nt))}</tr>`:""}</tbody></table></div></div>`;}
+ else{const rows=CIVIL.filter(m=>bankBy[m]).map(m=>({m,...stat(Q.filter(q=>q.m===m))})).sort((a,b)=>b.n-a.n);
+  tbl=rows.length?`<div class="panel"><h3>By subject</h3><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Subject</th>${th}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="lnk" data-bkm="${r.m}">${esc(MODS[r.m].n)}</button></td>${td(r)}</tr>`).join("")}</tbody></table></div></div>`:"";}
  el.innerHTML=head+body+tbl+pk;}
 let testTick=null;
 function startTest(n){const L=bankList().slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]];}
@@ -849,6 +893,76 @@ function testHtml(){const t=bk.test,by=Object.fromEntries(bankQ().map(q=>[q.id,q
   :`<div class="tbar"><span class="num"><b id="tclock">${mmss(t.lim-(Date.now()-t.t0))}</b> left · ${Object.keys(t.pick).length}/${qs.length} answered</span><span class="bkf"><button class="btn ghost sm" data-bkquit="1">Quit</button><button class="btn sm" data-bksubmit="1">Submit</button></span></div>`;
  return top+`<div class="panel" style="gap:14px">${qs.map((q,i)=>`<div class="qcard ${i?"tq":""}"><span class="small muted num">Q ${i+1}</span>${qMeta(q)}<div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,t.pick[q.id],!!d,"data-tqa")}${d?solHtml(q):""}</div>`).join("")}</div>`;}
 const pyqCount=(m,k)=>bankBy[m]&&bankBy[m].k[k]||0;
+/* ---------------- EXAM PAPER: random paper mixed by SSC JE Paper 2 weightage, exam timer, palette, negative marking ---------------- */
+const pp={pt:"ssc2",src:"",ty:"",fresh:true},PPKEY="ej-paper",PSRC={"":"All questions",pyq:"Past papers only",sscje:"SSC JE papers",rrbje:"RRB JE papers",dpp:"Your packs"};
+let paperTick=null;
+const r2=x=>Math.round(x*100)/100;
+const qById=()=>Object.fromEntries((bankQ()||[]).map(q=>[q.id,q]));
+const paperPool=()=>(bankQ()||[]).filter(q=>(!pp.src||(pp.src==="pyq"?q.ex!=="dpp":q.ex===pp.src))&&tyOk(q,pp.ty));
+// share N questions out by weight, never more than a subject has; what a full subject can't take goes round again to the rest
+function allocQs(N,W,cap){const c={};W.forEach(([m])=>c[m]=0);let left=N;
+ for(let g=0;left>0&&g<60;g++){const act=W.filter(([m])=>c[m]<cap[m]);if(!act.length)break;const tw=act.reduce((a,[,w])=>a+w,0);
+  const sh=act.map(([m,w])=>{const x=left*w/tw;return {m,f:Math.floor(x),r:x-Math.floor(x)};});let used=0;
+  sh.forEach(x=>{const k=Math.min(x.f,cap[x.m]-c[x.m]);c[x.m]+=k;used+=k;});let rem=left-used;
+  sh.sort((a,b)=>b.r-a.r);for(const x of sh){if(rem<=0)break;if(x.r>0&&c[x.m]<cap[x.m]){c[x.m]++;rem--;}}left=rem;}
+ return c;}
+function planPaper(){const P=PAPERS[pp.pt],by={};paperPool().forEach(q=>(by[q.m]=by[q.m]||[]).push(q));
+ let W=CIVIL.filter(m=>by[m]&&GUIDE[m]&&GUIDE[m].wt>0).map(m=>[m,GUIDE[m].wt]);if(!W.length)W=CIVIL.filter(m=>by[m]).map(m=>[m,1]);
+ const cap=Object.fromEntries(W.map(([m])=>[m,by[m].length])),avail=W.reduce((a,[m])=>a+cap[m],0),N=Math.min(P.q,avail);
+ return {P,by,W,N,cnt:allocQs(N,W,cap),min:Math.max(1,Math.round(P.min*N/P.q))};}
+function shuffle(L){for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]];}return L;}
+function startPaper(){const pl=planPaper();if(!pl.N)return;const A=state.pq.a,qs=[];
+ pl.W.forEach(([m])=>{let L=shuffle(pl.by[m].slice());if(pp.fresh)L=L.filter(q=>!A[q.id]).concat(L.filter(q=>A[q.id]));qs.push(...shuffle(L.slice(0,pl.cnt[m])).map(q=>q.id));});
+ bk.paper={pt:pp.pt,pos:pl.P.pos,neg:pl.P.neg,qs,pick:{},mark:{},seen:{},cur:0,t0:Date.now(),lim:pl.min*60000,done:null};
+ savePaper();clearInterval(paperTick);paperTick=setInterval(tickPaper,1000);renderBank();window.scrollTo(0,0);}
+// a paper in progress is kept on this device, so a reload or closed tab doesn't lose it (the clock keeps running)
+function savePaper(){const t=bk.paper;try{if(t&&!t.done)localStorage.setItem(PPKEY,JSON.stringify(t));else localStorage.removeItem(PPKEY);}catch(e){}}
+function resumePaper(){if(bk.paper)return;let x=null;try{x=JSON.parse(localStorage.getItem(PPKEY)||"null");}catch(e){}x=obj(x);
+ const qs=(Array.isArray(x.qs)?x.qs:[]).filter(id=>typeof id==="string"&&QID.test(id)).slice(0,500);
+ if(!qs.length||!PAPERS[x.pt]||!(+x.t0>0)||!(+x.lim>0)){try{localStorage.removeItem(PPKEY);}catch(e){}return;}
+ const pick={},flag=o=>Object.fromEntries(Object.keys(obj(o)).filter(id=>qs.includes(id)).map(id=>[id,1]));Object.entries(obj(x.pick)).forEach(([id,v])=>{if(qs.includes(id)&&Number.isInteger(v)&&v>=0&&v<4)pick[id]=v;});
+ bk.paper={pt:x.pt,pos:PAPERS[x.pt].pos,neg:PAPERS[x.pt].neg,qs,pick,mark:flag(x.mark),seen:flag(x.seen),cur:Math.max(0,Math.min(qs.length-1,Math.round(+x.cur||0))),t0:+x.t0,lim:Math.min(+x.lim,6*3600000),done:null};bk.mode="paper";
+ if(Date.now()-bk.paper.t0>=bk.paper.lim){submitPaper(true);return;}clearInterval(paperTick);paperTick=setInterval(tickPaper,1000);}
+function tickPaper(){const t=bk.paper;if(!t||t.done){clearInterval(paperTick);return;}const left=t.lim-(Date.now()-t.t0),el=document.getElementById("pclock");
+ if(el){el.textContent=mmss(left);el.classList.toggle("low",left<300000);}if(left<=0)submitPaper(true);}
+function submitPaper(auto){const t=bk.paper;if(!t||t.done)return;clearInterval(paperTick);const by=qById();let c=0,w=0,u=0;const sub={};
+ t.qs.forEach(id=>{const q=by[id];if(!q)return;const s=sub[q.m]||(sub[q.m]={n:0,c:0,w:0});s.n++;const p=t.pick[id];if(p==null){u++;return;}if(recordAns(q,p)){c++;s.c++;}else{w++;s.w++;}});
+ const n=c+w+u;t.done={c,w,u,n,sub,sc:r2(c*t.pos-w*t.neg),mx:r2(n*t.pos),ms:Math.min(t.lim,Date.now()-t.t0),auto:!!auto};t.rv="all";
+ if(n){state.pq.pp=[{d:iso(today()),p:t.pt,n,c,w,sc:t.done.sc,mx:t.done.mx,ms:t.done.ms},...(state.pq.pp||[])].slice(0,100);savePq();}
+ savePaper();renderBank();window.scrollTo(0,0);}
+function paperSetupHtml(){const pl=planPaper(),H=state.pq.pp||[],pool=paperPool().length;
+ return `<div class="panel" style="gap:10px"><h3>Exam paper</h3><div class="small muted">A new random paper every time, mixed across subjects by SSC JE Paper 2 weightage. One question at a time with a question palette, mark for review, a running clock and negative marking. Answers and solutions show after you submit.</div>
+ <div class="bkf"><select id="ppPt" aria-label="Paper pattern">${Object.entries(PAPERS).map(([k,P])=>`<option value="${k}" ${pp.pt===k?"selected":""}>${esc(P.n)} · ${P.q} Qs · ${P.min} min · +${r2(P.pos)}/−${r2(P.neg)}</option>`).join("")}</select>
+ <select id="ppSrc" aria-label="Questions from">${Object.entries(PSRC).map(([k,v])=>`<option value="${k}" ${pp.src===k?"selected":""}>${v}</option>`).join("")}</select>
+ <select id="ppTy" aria-label="Question type">${[["","Numerical + theory"],["num","Numerical only"],["th","Theory only"]].map(([k,v])=>`<option value="${k}" ${pp.ty===k?"selected":""}>${v}</option>`).join("")}</select>
+ <label class="small ckl"><input type="checkbox" id="ppFresh" ${pp.fresh?"checked":""}> Questions I haven't tried first</label></div>
+ <div class="small muted num">${pool} questions to pick from${pl.N?` → this paper: ${pl.N} Qs · ${pl.min} min · ${pl.W.filter(([m])=>pl.cnt[m]).map(([m])=>esc(MODS[m].n.replace(/ \(.*\)$/,""))+" "+pl.cnt[m]).join(", ")}`:""}</div>
+ <div><button class="btn" data-ppstart="1" ${pl.N?"":"disabled"}>Start paper</button></div></div>
+ ${H.length?`<div class="panel"><h3>Your papers</h3><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Date</th><th>Paper</th><th style="text-align:right">Score</th><th style="text-align:right">Right / wrong / skipped</th><th style="text-align:right">Time</th></tr></thead><tbody>${H.slice(0,15).map(r=>`<tr><td class="num">${esc(r.d)}</td><td>${esc(PAPERS[r.p].n)} · ${r.n} Qs</td><td class="n">${r.sc} / ${r.mx}</td><td class="n">${r.c} / ${r.w} / ${r.n-r.c-r.w}</td><td class="n">${mmss(r.ms)}</td></tr>`).join("")}</tbody></table></div></div>`:""}`;}
+function paperHtml(){const t=bk.paper;if(t.done)return paperResultHtml();const by=qById(),L=t.qs.length;t.cur=Math.max(0,Math.min(t.cur,L-1));
+ const id=t.qs[t.cur],q=by[id];if(q&&!t.seen[id]){t.seen[id]=1;savePaper();}const left=t.lim-(Date.now()-t.t0),na=Object.keys(t.pick).length;
+ const bar=`<div class="tbar"><span class="num"><b id="pclock" class="${left<300000?"low":""}">${mmss(left)}</b> left · ${na}/${L} answered</span><span class="bkf"><button class="btn ghost sm" data-ppquit="1">Quit</button><button class="btn sm" data-ppsubmit="1">Submit paper</button></span></div>`;
+ const card=q?`<div class="panel qcard"><div class="row"><span class="small muted num">Q ${t.cur+1} of ${L} · ${esc(MODS[q.m].n)}</span><span class="small muted num">+${r2(t.pos)} / −${r2(t.neg)}</span></div><div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,t.pick[id],false,"data-ppa")}
+  <div class="qnav"><button class="btn ghost sm" data-ppnav="-1" ${t.cur?"":"disabled"}>‹ Prev</button><button class="btn ghost sm" data-ppclr="1" ${t.pick[id]==null?"disabled":""}>Clear</button><button class="btn ghost sm" data-ppmark="1">${t.mark[id]?"Unmark":"Mark for review"} & next</button><button class="btn sm" data-ppnav="1">${t.cur<L-1?"Save & next ›":"Save"}</button></div></div>`
+  :`<div class="panel"><div class="empty">This question isn't loaded yet. Your packs may still be loading.</div><div class="qnav"><button class="btn ghost sm" data-ppnav="-1" ${t.cur?"":"disabled"}>‹ Prev</button><button class="btn sm" data-ppnav="1">Next ›</button></div></div>`;
+ const grp=[];t.qs.forEach((qid,i)=>{const m=(by[qid]||{}).m||"",g=grp[grp.length-1];if(g&&g.m===m)g.i.push(i);else grp.push({m,i:[i]});});
+ const cls=qid=>[t.pick[qid]!=null?"ans":t.seen[qid]?"seen":"",t.mark[qid]?"mark":""].filter(Boolean).join(" ");
+ const pal=`<div class="panel ppal"><h3>Question palette</h3><div class="plg"><span><i></i>Not visited</span><span><i class="seen"></i>Not answered</span><span><i class="ans"></i>Answered</span><span><i class="mark"></i>Marked</span></div>
+  ${grp.map(g=>`<div class="psec">${esc(MODS[g.m]?MODS[g.m].n:"")}</div><div class="pgr">${g.i.map(i=>`<button class="pq ${cls(t.qs[i])}${i===t.cur?" cur":""}" data-ppgo="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join("")}</div>`).join("")}</div>`;
+ return bar+`<div class="pgrid">${card}${pal}</div>`;}
+function paperResultHtml(){const t=bk.paper,d=t.done,by=qById(),P=PAPERS[t.pt];
+ const rows=CIVIL.filter(m=>d.sub[m]).map(m=>{const s=d.sub[m];return {m,...s,u:s.n-s.c-s.w,mk:r2(s.c*t.pos-s.w*t.neg)};});
+ const weak=rows.filter(r=>r.c+r.w>=2&&r.c/(r.c+r.w)<0.5).map(r=>esc(MODS[r.m].n));
+ const top=`<div class="panel" style="gap:10px"><div class="row"><h2>Paper result</h2><button class="lnk" data-ppexit="1">Close</button></div>
+  <div class="small muted">${esc(P.n)} · ${d.n} questions${d.auto?" · time ran out, so it was submitted automatically":""}</div>
+  <div class="pst"><div><span class="small muted">Score</span><b>${d.sc} / ${d.mx}</b></div><div class="ok"><span class="small muted">Right</span><b>${d.c}</b></div><div class="bad"><span class="small muted">Wrong (−${r2(d.w*t.neg)})</span><b>${d.w}</b></div><div><span class="small muted">Skipped</span><b>${d.u}</b></div><div><span class="small muted">Accuracy</span><b>${d.c+d.w?Math.round(d.c*100/(d.c+d.w)):0}%</b></div><div><span class="small muted">Time used</span><b>${mmss(d.ms)}</b></div></div>
+  ${weak.length?`<div class="small"><b>Work on:</b> ${weak.join(", ")} (under 50% right)</div>`:""}
+  <div class="bkf"><button class="btn sm" data-pplog="1">Log this paper</button><button class="btn ghost sm" data-ppnew="1">New paper</button><button class="btn ghost sm" data-ppexit="1">Back to bank</button></div></div>
+  <div class="panel"><h3>By subject</h3><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Subject</th><th style="text-align:right">Qs</th><th style="text-align:right">Right</th><th style="text-align:right">Wrong</th><th style="text-align:right">Skipped</th><th style="text-align:right">Marks</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(MODS[r.m].n)}</td><td class="n">${r.n}</td><td class="n">${r.c}</td><td class="n">${r.w}</td><td class="n">${r.u}</td><td class="n">${r.mk}</td></tr>`).join("")}</tbody></table></div></div>`;
+ const rv=t.rv||"all",keep=id=>rv==="all"||(rv==="wrong"&&t.pick[id]!=null&&by[id]&&t.pick[id]!==by[id].a)||(rv==="skip"&&t.pick[id]==null)||(rv==="mark"&&t.mark[id]);
+ const list=t.qs.map((id,i)=>[id,i]).filter(([id])=>by[id]&&keep(id));
+ return top+`<div class="panel" style="gap:14px"><div class="bkf"><b>Review</b>${[["all","All"],["wrong","Wrong"],["skip","Skipped"],["mark","Marked"]].map(([k,l])=>`<button class="chip" data-pprv="${k}" aria-pressed="${rv===k}">${l}</button>`).join("")}</div>
+  ${list.length?list.map(([id,i],j)=>{const q=by[id];return `<div class="qcard ${j?"tq":""}"><span class="small muted num">Q ${i+1}${t.pick[id]==null?" · skipped":t.pick[id]===q.a?" · right":" · wrong"}${t.mark[id]?" · marked":""}</span>${qMeta(q)}<div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,t.pick[id],true,"data-x")}${solHtml(q)}</div>`;}).join(""):`<div class="empty">Nothing here.</div>`}</div>`;}
 /* ---------------- QUESTION PACKS: your own questions (e.g. coaching DPPs), private to you ---------------- */
 // A pack file is JSON {pack:"exam-journal-qpack",v:1,id,name,q:[{id,m,k,q,o:[4],a,s,src}]}. Packs are never part of the public site or pyq.js:
 // signed in they live in your account (users/<uid>/qpacks/<id>__<n>, PACK_CHUNK questions a doc, under Firestore's 1 MB doc limit), else on this device.
@@ -1162,7 +1276,8 @@ const UPDATES=[
  {v:"2026-12-16.27",n:"Audit fixes 7",i:["Log today's study fills today's subject even if an older one is still picked","Today: exam days and revision days name the day once","Exam dates: a passed date with no new one announced gets a Clear old date button"]},
  {v:"2026-12-17.28",n:"Dashboard",i:["Today: progress ring, daily streak with a Mon–Sun strip and daily goal, pick up where you left off, red alert and SSC JE subject weightage bars","PYQ practice logs correct / questions tried, giving accuracy per subject; ☆ bookmarks on any topic","More › Stats (12-week heatmap, hours and PYQ accuracy by subject) and More › Bookmarks; ☾/☀ dark mode button"]},
  {v:"2026-12-18.29",n:"PYQ bank",i:["New PYQ tab: past SSC JE and RRB JE civil questions, filter by exam, year, subject, not tried / got wrong / saved","Practice one by one with answer and working, or take a timed test (1 min a question) and log it","Topics show how many PYQs they have; bank answers count in PYQ accuracy and red alert"]},
- {v:"2026-12-18.30",n:"Question packs",i:["PYQ bank: 1041 questions (SSC JE 2023, 2024, 2026 with official key, RRB JE 2026)","Import your own question packs (like DPPs) from a file: kept privately in your account or on this device, never on the public site","Pack questions show under \"Your packs\" with their own answer key, and count in practice, tests and accuracy"]}
+ {v:"2026-12-18.30",n:"Question packs",i:["PYQ bank: 1041 questions (SSC JE 2023, 2024, 2026 with official key, RRB JE 2026)","Import your own question packs (like DPPs) from a file: kept privately in your account or on this device, never on the public site","Pack questions show under \"Your packs\" with their own answer key, and count in practice, tests and accuracy"]},
+ {v:"2026-12-18.31",n:"Exam paper + topic filters",i:["PYQ: pick a topic once a subject is chosen, and see a by-topic table","Filter numerical or theory questions (counts shown)","Exam paper: a random paper mixed by SSC JE weightage, with a running clock, question palette, mark for review and negative marking","Paper result with score, subject-wise marks and a review of wrong and skipped answers; past papers are listed"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1381,13 +1496,30 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.qa){const [id,i]=b.dataset.qa.split("|");const q=bankQ().find(x=>x.id===id);if(q&&bk.shown[id]==null){bk.shown[id]=+i;recordAns(q,+i);renderBank();}}
  else if(b.dataset.tqa){const [id,i]=b.dataset.tqa.split("|");if(bk.test&&!bk.test.done){bk.test.pick[id]=+i;const y=window.scrollY;renderBank();window.scrollTo(0,y);}}
  else if(b.dataset.qbm){toggleQbm(b.dataset.qbm);renderBank();}
+ else if(b.dataset.bkty!==undefined){bk.ty=b.dataset.bkty;bk.i=0;renderBank();}
+ else if(b.dataset.bktk!==undefined){bk.k=+b.dataset.bktk;bk.i=0;renderBank();window.scrollTo(0,0);}
+ else if(b.dataset.ppstart){startPaper();}
+ else if(b.dataset.ppa){const [id,i]=b.dataset.ppa.split("|"),t=bk.paper;if(t&&!t.done){t.pick[id]=+i;savePaper();const y=window.scrollY;renderBank();window.scrollTo(0,y);}}
+ else if(b.dataset.ppclr){const t=bk.paper;if(t&&!t.done){delete t.pick[t.qs[t.cur]];savePaper();renderBank();}}
+ else if(b.dataset.ppmark){const t=bk.paper;if(t&&!t.done){const id=t.qs[t.cur];if(t.mark[id])delete t.mark[id];else t.mark[id]=1;if(t.cur<t.qs.length-1)t.cur++;savePaper();renderBank();}}
+ else if(b.dataset.ppnav){const t=bk.paper;if(t&&!t.done){t.cur=Math.max(0,Math.min(t.qs.length-1,t.cur+ +b.dataset.ppnav));savePaper();renderBank();}}
+ else if(b.dataset.ppgo){const t=bk.paper;if(t&&!t.done){t.cur=+b.dataset.ppgo;savePaper();renderBank();}}
+ else if(b.dataset.ppsubmit){const t=bk.paper,n=t.qs.length-Object.keys(t.pick).length,mk=Object.keys(t.mark).length;if(confirm((n?n+" question"+(n>1?"s":"")+" not answered"+(mk?", "+mk+" marked for review":"")+". ":"")+"Submit the paper?"))submitPaper(false);}
+ else if(b.dataset.ppquit){if(confirm("Quit this paper? Nothing is saved.")){clearInterval(paperTick);bk.paper=null;savePaper();renderBank();}}
+ else if(b.dataset.pprv){if(bk.paper)bk.paper.rv=b.dataset.pprv;renderBank();}
+ else if(b.dataset.ppexit){bk.paper=null;bk.mode="paper";renderBank();window.scrollTo(0,0);}
+ else if(b.dataset.ppnew){bk.paper=null;bk.mode="paper";startPaper();}
+ else if(b.dataset.pplog){const t=bk.paper,d=t.done,P=PAPERS[t.pt],jt=document.getElementById("jType");jt.value="Mock";syncMock();document.getElementById("jDate").value=iso(today());
+  const je=document.getElementById("jExam"),ex=t.pt.startsWith("rrb")?"rrbje":"sscje";if([...je.options].some(o=>o.value===ex)){je.value=ex;fillModules();}
+  document.getElementById("jScore").value=d.sc;document.getElementById("jTotal").value=d.mx;document.getElementById("jMockName").value="PYQ bank paper · "+P.n+" ("+d.n+" Qs)";
+  document.getElementById("jHours").value=Math.max(0.25,Math.round(d.ms/900000)/4);document.getElementById("jTopics").value="Exam paper: "+d.c+" right, "+d.w+" wrong, "+d.u+" skipped";bk.paper=null;showTab("journal");}
  else if(b.dataset.bknav){bk.i+=+b.dataset.bknav;renderBank();}
  else if(b.dataset.bknew){const L=bankList();let j=L.findIndex((q,i)=>i>bk.i&&!state.pq.a[q.id]);if(j<0)j=L.findIndex(q=>!state.pq.a[q.id]);if(j>=0)bk.i=j;renderBank();}
  else if(b.dataset.pkimp){document.getElementById("pkFile").click();}
  else if(b.dataset.pkdel){removePack(b.dataset.pkdel);}
  else if(b.dataset.bkst){bk.st=b.dataset.bkst;bk.i=0;renderBank();}
  else if(b.dataset.bkmode){bk.mode=b.dataset.bkmode;renderBank();}
- else if(b.dataset.bkm){bk.m=b.dataset.bkm;bk.k=null;bk.i=0;renderBank();window.scrollTo(0,0);}
+ else if(b.dataset.bkm!==undefined&&b.closest("#v-bank")){bk.m=b.dataset.bkm;bk.k=null;bk.i=0;renderBank();window.scrollTo(0,0);}
  else if(b.dataset.bkk!==undefined){bk.k=null;bk.i=0;renderBank();}
  else if(b.dataset.pyqt){const [m,k]=b.dataset.pyqt.split("|");Object.assign(bk,{ex:"",y:"",m,k:+k,st:"all",i:0,mode:"prac"});showTab("bank");}
  else if(b.dataset.bktest){startTest(+b.dataset.bktest);}
@@ -1420,7 +1552,8 @@ document.getElementById("extable").addEventListener("change",ev=>{const el=ev.ta
 document.getElementById("v-guide").addEventListener("change",ev=>{const el=ev.target;
  if(el.id==="gStart"){el.blur();if(el.value&&!validDate(el.value)){alert("That start date doesn't look right. Pick a real date between 2000 and 2100.");renderGuide();return;}setPlan({[curTrack==="tech"?"dayStart":curTrack+"Start"]:el.value});}
  else if(el.dataset.pyq){const pq={...state.plan.pyq,[el.dataset.pyq]:Math.min(100000,Math.max(0,Math.round(+el.value||0)))};el.blur();setPlan({pyq:pq});}});
-document.getElementById("v-bank").addEventListener("change",ev=>{const id=ev.target.id,v=ev.target.value;if(id==="pkFile"){importPackFile(ev.target.files[0]);ev.target.value="";return;}if(id==="bkEx"){bk.ex=v;bk.y="";}else if(id==="bkY")bk.y=v;else if(id==="bkM"){bk.m=v;bk.k=null;}else return;bk.i=0;renderBank();});
+document.getElementById("v-bank").addEventListener("change",ev=>{const id=ev.target.id,v=ev.target.value;if(id==="pkFile"){importPackFile(ev.target.files[0]);ev.target.value="";return;}if(id==="ppPt"||id==="ppSrc"||id==="ppTy"||id==="ppFresh"){if(id==="ppPt"&&PAPERS[v])pp.pt=v;else if(id==="ppSrc"&&v in PSRC)pp.src=v;else if(id==="ppTy")pp.ty=v==="num"||v==="th"?v:"";else if(id==="ppFresh")pp.fresh=ev.target.checked;renderBank();return;}
+ if(id==="bkEx"){bk.ex=v;bk.y="";}else if(id==="bkY")bk.y=v;else if(id==="bkM"){bk.m=v;bk.k=null;}else if(id==="bkK"){bk.k=v===""?null:+v;}else return;bk.i=0;renderBank();});
 document.getElementById("v-overview").addEventListener("change",ev=>{if(ev.target.id==="goalSel")setPlan({goal:+ev.target.value});});
 document.getElementById("exsel").addEventListener("change",ev=>{curExam=ev.target.value;renderSyllabus();});
 document.getElementById("jExam").addEventListener("change",fillModules);

@@ -16,7 +16,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  const errs=[];p.on('pageerror',e=>errs.push(e.message));const dialogs=[];p.on('dialog',d=>{dialogs.push(d.message());d.accept();});
  await p.route(/gstatic|googleapis/,r=>r.abort());
  // small fixed question bank so the PYQ tab can be tested whatever pyq.js holds
- await p.route(/pyq\.js/,r=>r.fulfill({contentType:'text/javascript',body:'window.PYQ_DATA={v:1,q:['+[['t1','sscje',2024,'sm',0,0],['t2','sscje',2023,'sm',1,2],['t3','rrbje',2024,'bm',0,1]].map(([id,ex,y,m,k,a])=>JSON.stringify({id,ex,y,sh:'S1',m,k,q:'Question '+id,o:['a','b','c','d'],a,s:'',key:'solved'})).join(',')+']};'}));
+ await p.route(/pyq\.js/,r=>r.fulfill({contentType:'text/javascript',body:'window.PYQ_DATA={v:1,q:['+[['t1','sscje',2024,'sm',0,0],['t2','sscje',2023,'sm',1,2],['t3','rrbje',2024,'bm',0,1,'A 2 m long bar carries 10 kN. The force is',['5 kN','10 kN','15 kN','20 kN']]].map(([id,ex,y,m,k,a,q,o])=>JSON.stringify({id,ex,y,sh:'S1',m,k,q:q||'Question '+id,o:o||['a','b','c','d'],a,s:'',key:'solved'})).join(',')+']};'}));
  await p.goto(url);await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));
  // every tab renders
  for(const t of ['overview','guide','syllabus','common','journal','exams','more']){await go(p,t);ok(await p.isVisible('#v-'+t),'tab '+t+' shows');}
@@ -79,6 +79,39 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-bklog]');ok((await p.inputValue('#jType'))==='PYQ'&&(await p.inputValue('#jScore'))==='1'&&(await p.inputValue('#jTotal'))==='2'&&await p.isVisible('#jScore'),'Log this test fills the log form');
  ok(await p.evaluate(()=>JSON.parse(localStorage.getItem(LKEY)).pq.a.t2.n===1),'bank attempts saved on device');
  ok(await p.evaluate(()=>{const c=cleanPq({a:{ok1:{r:1,n:2,w:9,d:'x'},'bad id!':{n:1},z:{n:0}},bm:['ok1','ok1','../x',3]});return Object.keys(c.a).join()==='ok1'&&c.a.ok1.w===2&&c.a.ok1.d===''&&c.bm.join()==='ok1';}),'bad bank data cleaned');
+ // PYQ: numerical / theory filter, topic filter + by-topic table
+ await p.click('#t-bank');await p.waitForSelector('[data-bkty]');
+ ok(await p.evaluate(()=>numQ(bankQ().find(q=>q.id==='t3'))===1&&numQ(bankQ().find(q=>q.id==='t1'))===0),'numerical question detected, word question not');
+ ok(await p.evaluate(()=>numQ({q:'As per IS 456: 2000, the minimum grade for RCC is',o:['M20','M25','M30','M15']})===0&&numQ({q:'Which are correct? 1. x 2. y 3. z',o:['1 and 2','2 and 3 only','1, 2 and 3','1 only']})===0
+  &&numQ({q:'As per IS 3370 (Part 2), the permissible stress in HYSD bars is',o:['115 N/mm²','130 N/mm²','125 N/mm²','140 N/mm²']})===0&&numQ({q:'A 4 m beam carries 20 kN at mid-span. The moment is',o:['20 kN·m','40 kN·m','10 kN·m','₹80']})===1),'IS codes, grades and statement codes are not numerical; given data is');
+ await p.click('[data-bkty=num]');ok((await p.textContent('#bkbody')).includes('1 question match')&&(await p.textContent('[data-bkty=num]')).includes('1'),'Numerical filter');
+ await p.click('[data-bkty=th]');ok((await p.textContent('#bkbody')).includes('2 questions match'),'Theory filter');await p.click('[data-bkty=""]');
+ await p.selectOption('#bkM','sm');ok((await p.$$eval('#bkK option',o=>o.length))===3&&(await p.textContent('#bkbody')).includes('by topic'),'topic list and by-topic table for the subject');
+ await p.selectOption('#bkK','1');ok((await p.textContent('#bkbody')).includes('1 question match')&&await p.evaluate(()=>bk.k===1),'topic filter');
+ await p.click('[data-bktk="0"]');ok(await p.evaluate(()=>bk.k===0),'topic row picks the topic');
+ await p.click('button[data-bkm=""]');ok(await p.evaluate(()=>bk.m===''&&bk.k===null)&&(await p.textContent('#bkbody')).includes('By subject'),'back to all subjects');
+ // Exam paper: weighted random paper, palette, mark for review, resume after reload, negative marking, result, log, history
+ ok(await p.evaluate(()=>{const c=allocQs(10,[['a',5],['b',3],['c',2]],{a:100,b:100,c:1});const W=CIVIL.filter(m=>GUIDE[m].wt>0).map(m=>[m,GUIDE[m].wt]);const d=allocQs(100,W,Object.fromEntries(W.map(([m])=>[m,999])));
+  return c.a+c.b+c.c===10&&c.c===1&&c.a>c.b&&Object.values(d).reduce((x,y)=>x+y,0)===100&&d.bm===16&&d.soil===10&&!('const' in d);}),'paper share follows weightage, capped subjects pass the rest on');
+ await p.click('[data-bkmode=paper]');await p.selectOption('#ppPt','mini');ok((await p.textContent('#bkbody')).includes('this paper: 3 Qs · 4 min'),'paper plan shows size and time (scaled to the questions available)');
+ await p.click('[data-ppstart]');ok(await p.evaluate(()=>bk.paper&&bk.paper.qs.length===3&&bk.paper.lim===240000&&bk.paper.pos===3&&bk.paper.neg===1)&&(await p.$$('.pq')).length===3,'paper starts with palette');
+ ok(await p.evaluate(()=>{const o=CIVIL.indexOf.bind(CIVIL),m=bk.paper.qs.map(id=>bankQ().find(q=>q.id===id).m);return m.every((x,i)=>!i||o(m[i-1])<=o(x));}),'paper grouped by subject');
+ {const ids=await p.evaluate(()=>bk.paper.qs);const ans=await p.evaluate(()=>Object.fromEntries(bankQ().map(q=>[q.id,q.a])));
+ await p.click(`[data-ppa="${ids[0]}|${ans[ids[0]]}"]`);ok((await p.getAttribute('[data-ppgo="0"]','class')).includes('ans'),'answered question green in palette');
+ await p.click('[data-ppmark]');ok(await p.evaluate(()=>bk.paper.cur===1&&bk.paper.mark[bk.paper.qs[0]]===1),'mark for review moves on');
+ await p.click(`[data-ppa="${ids[1]}|${(ans[ids[1]]+1)%4}"]`);await p.click('[data-ppclr]');ok(await p.evaluate(()=>bk.paper.pick[bk.paper.qs[1]]==null),'clear response');
+ await p.click(`[data-ppa="${ids[1]}|${(ans[ids[1]]+1)%4}"]`);await p.click('[data-ppnav="1"]');ok((await p.getAttribute('[data-ppgo="1"]','class')).includes('ans')&&await p.evaluate(()=>bk.paper.cur===2),'save & next');
+ await p.reload();await p.click('#t-bank');await p.waitForSelector('#pclock');ok(await p.evaluate(()=>bk.paper&&bk.paper.cur===2&&Object.keys(bk.paper.pick).length===2&&bk.paper.mark[bk.paper.qs[0]]===1),'paper survives a reload');
+ dialogs.length=0;await p.click('[data-ppsubmit]');ok(dialogs.some(d=>/1 question not answered/.test(d)),'submit warns about unanswered');
+ ok(await p.evaluate(()=>{const d=bk.paper.done;return d.c===1&&d.w===1&&d.u===1&&d.sc===2&&d.mx===9&&state.pq.pp.length===1&&state.pq.pp[0].sc===2&&!localStorage.getItem('ej-paper');}),'paper scored with negative marking and saved to history');
+ ok((await p.textContent('#bkbody')).includes('Paper result')&&(await p.textContent('#bkbody')).includes('2 / 9'),'result shows the score');
+ await p.click('[data-pprv=skip]');ok((await p.$$('#bkbody .qsol')).length===1,'review skipped only');await p.click('[data-pprv=wrong]');ok((await p.$$('#bkbody .qsol')).length===1,'review wrong only');
+ await p.click('[data-pplog]');ok((await p.inputValue('#jType'))==='Mock'&&(await p.inputValue('#jScore'))==='2'&&(await p.inputValue('#jTotal'))==='9'&&(await p.inputValue('#jMockName')).includes('Mini paper'),'Log this paper fills a Mock entry');
+ await p.click('#t-bank');ok((await p.textContent('#bkbody')).includes('Your papers'),'past papers listed');
+ await p.evaluate(()=>{localStorage.setItem('ej-paper',JSON.stringify({pt:'mini',qs:['t1','t2','bad id!'],pick:{t1:0,t2:9},mark:{},seen:{},cur:0,t0:Date.now()-3600000,lim:60000}));});
+ await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-ppexit]');ok(await p.evaluate(()=>bk.paper.done.auto&&bk.paper.qs.length===2&&bk.paper.done.c===1&&bk.paper.done.u===1&&state.pq.pp.length===2),'paper whose time ran out while away is submitted, bad saved data cleaned');
+ await p.click('[data-ppexit]');ok(await p.evaluate(()=>!bk.paper&&bk.mode==='paper'),'close result');}await p.evaluate(()=>{bk.mode='prac';renderBank();});
+ ok(await p.evaluate(()=>{const c=cleanPq({a:{},bm:[],pp:[{d:'2026-12-18',p:'ssc2',n:5,c:9,w:9,sc:999,mx:15,ms:-4},{d:'x',p:'ssc2',n:1},{d:'2026-12-18',p:'zzz',n:1}]});const r=c.pp[0];return c.pp.length===1&&r.c===5&&r.w===0&&r.sc===15&&r.ms===0;}),'bad paper history cleaned');
  // question packs: import from a file, private, bad rows dropped, answered, replace keeps answers, remove
  {const pf=path.join(os.tmpdir(),'ej-pack.json');fs.writeFileSync(pf,JSON.stringify({pack:'exam-journal-qpack',v:1,id:'som-dpp',name:'SOM DPPs',q:[{id:'d1-1',m:'sm',k:0,q:'Pack Q one',o:['w','x','y','z'],a:2,s:'because',src:'DPP 01'},{id:'d1-2',m:'sm',k:99,q:'Pack Q two',o:['w','x','y','z'],a:0},{id:'bad',m:'nope',q:'x',o:['a','b','c','d'],a:0},{id:'bad2',m:'sm',q:'x',o:['a','b'],a:0},{id:'bad3',m:'sm',q:'<img src=x onerror=alert(1)>',o:['a','b','c','d'],a:7}]}));
  await p.click('#t-bank');await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);
