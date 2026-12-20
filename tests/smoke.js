@@ -71,6 +71,10 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(!!(await p.$('.qo.right'))&&!!(await p.$('.qo.wrong'))&&(await p.textContent('.qsol')).includes('Answer: A'),'answer and key shown after a pick');
  await p.click('[data-qa="t1|0"]').catch(()=>{});ok(await p.evaluate(()=>state.pq.a.t1.n===1),'second tap on a revealed question not counted');
  await p.click('[data-bkst=wrong]');ok((await p.textContent('#bkbody')).includes('1 question match'),'Got wrong filter');await p.click('[data-bkst=all]');
+ {const az=a=>a.length>1&&a.every((x,i)=>!i||a[i-1].localeCompare(x,'en',{sensitivity:'base'})<=0);
+ const opts=(await p.$$eval('#bkM option',o=>o.slice(1).map(x=>x.textContent.replace(/ \(\d+\)$/,''))));ok(az(opts)&&opts[0]==='Building Materials','PYQ subject filter is A–Z');
+ const tbl=await p.$$eval('#bkbody [data-bkm]',b=>b.map(x=>x.textContent));ok(az(tbl)&&tbl.join()===opts.join(),'By subject table is A–Z (not by question count)');
+ ok(await p.evaluate(()=>{const keep=bankBy;bankBy=Object.fromEntries(CIVIL.map(m=>[m,{n:1,k:{}}]));const L=bankMods().map(modName);bankBy=keep;return L.length===CIVIL.length&&L.every((x,i)=>!i||L[i-1].localeCompare(x,'en',{sensitivity:'base'})<=0);}),'all 16 civil subjects sort A–Z');}
  await p.selectOption('#bkEx','rrbje');ok((await p.textContent('#bkbody')).includes('1 question match'),'exam filter');await p.selectOption('#bkEx','');
  await p.click('[data-qbm]');ok(await p.evaluate(()=>state.pq.bm.length===1),'question saved');
  await p.click('[data-bkmode=test]');await p.click('[data-bktest="3"]');ok(await p.evaluate(()=>bk.test&&bk.test.qs.length===3),'timed test starts with 3 questions');
