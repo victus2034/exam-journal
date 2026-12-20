@@ -75,6 +75,23 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  const opts=(await p.$$eval('#bkM option',o=>o.slice(1).map(x=>x.textContent.replace(/ \(\d+\)$/,''))));ok(az(opts)&&opts[0]==='Building Materials','PYQ subject filter is A–Z');
  const tbl=await p.$$eval('#bkbody [data-bkm]',b=>b.map(x=>x.textContent));ok(az(tbl)&&tbl.join()===opts.join(),'By subject table is A–Z (not by question count)');
  ok(await p.evaluate(()=>{const keep=bankBy;bankBy=Object.fromEntries(CIVIL.map(m=>[m,{n:1,k:{}}]));const L=bankMods().map(modName);bankBy=keep;return L.length===CIVIL.length&&L.every((x,i)=>!i||L[i-1].localeCompare(x,'en',{sensitivity:'base'})<=0);}),'all 16 civil subjects sort A–Z');}
+ // PYQ area filter: chips with counts, narrows subjects, works for timed test and exam paper
+ {const body=()=>p.textContent('#bkbody');
+ ok((await p.textContent('[data-bkar=str]')).includes('Structural 2')&&(await p.textContent('[data-bkar=bmc]')).includes('Building & construction 1')&&!(await p.$('[data-bkar=wat]'))&&(await p.textContent('[data-bkar=""]')).includes('All areas 3'),'PYQ area chips show only areas with questions, with counts');
+ await p.click('[data-bkar=str]');ok((await body()).includes('2 questions match')&&(await p.$$eval('#bkM option',o=>o.slice(1).map(x=>x.value).join()))==='sm'&&(await p.$$eval('#bkbody [data-bkm]',b=>b.map(x=>x.dataset.bkm).join()))==='sm','Structural: only its questions, subjects and table rows');
+ await p.selectOption('#bkM','sm');await p.click('[data-bkar=bmc]');ok(await p.evaluate(()=>bk.ar==='bmc'&&bk.m===''&&bk.k===null)&&(await body()).includes('1 question match'),'switching area clears a subject from another area');
+ ok((await p.textContent('[data-bkar=str]')).includes('Structural 2'),'area counts ignore the picked subject');
+ await p.click('[data-bkmode=test]');ok((await body()).includes('Timed test · Building & construction'),'timed test names the area');
+ await p.click('[data-bkar=str]');await p.click('[data-bkmode=paper]');ok((await body()).includes('Exam paper · Structural'),'exam paper names the area');
+ await p.click('[data-ppstart="2|3"]');ok(await p.evaluate(()=>bk.paper&&bk.paper.ar==='str'&&bk.paper.qs.length===2&&bk.paper.qs.every(id=>PYQ_DATA.q.find(q=>q.id===id).m==='sm'))&&(await body()).includes('Question 1 of 2 · Structural'),'area paper: only that area, area shown while solving');
+ await p.click('[data-ppsubmit]');ok((await body()).includes('Paper result · Structural'),'area paper result names the area');
+ await p.click('[data-pplog]');ok((await p.inputValue('#jTopics')).includes('Structural')||(await p.evaluate(()=>document.getElementById('jNotes')&&document.getElementById('jNotes').value.includes('Structural'))),'logged area paper mentions the area');
+ await p.click('#t-bank');await p.waitForSelector('[data-bkar]');
+ await p.evaluate(()=>{localStorage.setItem('ej-paper',JSON.stringify({qs:['t1'],ar:'zz',pick:{},t0:Date.now(),lim:60000,neg:0,cur:0}));bk.paper=null;loadPaper();});ok(await p.evaluate(()=>bk.paper&&bk.paper.ar===''),'saved paper with a bad area is cleaned');
+ await p.evaluate(()=>{bk.paper=null;savePaper();bk.mode='prac';renderBank();});
+ await p.click('[data-bkm=sm]');ok(await p.evaluate(()=>bk.ar==='str'&&bk.m==='sm'),'subject link keeps a matching area');
+ await p.evaluate(()=>{bk.ar='bmc';renderBank();});await p.evaluate(()=>{const b=document.createElement('button');b.dataset.bkm='sm';document.getElementById('bkbody').appendChild(b);b.click();});ok(await p.evaluate(()=>bk.ar===''&&bk.m==='sm'),'subject from another area clears the area');
+ await p.selectOption('#bkM','');await p.click('[data-bkar=""]');ok((await body()).includes('3 questions match'),'All areas back to every question');}
  await p.selectOption('#bkEx','rrbje');ok((await p.textContent('#bkbody')).includes('1 question match'),'exam filter');await p.selectOption('#bkEx','');
  await p.click('[data-qbm]');ok(await p.evaluate(()=>state.pq.bm.length===1),'question saved');
  await p.click('[data-bkmode=test]');await p.click('[data-bktest="3"]');ok(await p.evaluate(()=>bk.test&&bk.test.qs.length===3),'timed test starts with 3 questions');
@@ -302,6 +319,17 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'overview');await p.click('[data-logtoday]');
  ok(await p.isVisible('#v-journal')&&(await p.inputValue('#jTopics')).startsWith('Simple stress')&&(await p.inputValue('#jModule'))==='sm'&&(await p.evaluate(()=>document.activeElement.id))==='jHours','Log today fills today\'s subject and topics');
  await go(p,'syllabus');await p.selectOption('#exsel','mppscae');ok(await p.evaluate(()=>curExam==='mppscae')&&!(await p.evaluate(()=>document.getElementById('exdet').open)),'exam picker switches exam; details folded');await p.selectOption('#exsel','sscje');
+ // Subjects tab area filter
+ {const mods=()=>p.$$eval('#mods .modhead',b=>b.map(x=>x.dataset.mod));
+ ok((await p.$$eval('[data-area]',b=>b.map(x=>x.dataset.area).join()))===',bmc,env,geo,str,srv,trn,wat,gen','Subjects: area chips (All, 7 civil areas A–Z, Non-technical)');
+ ok(await p.$eval('#srcf [role=group][aria-label=Area]',e=>{const c=getComputedStyle(e);return c.display==='flex'&&c.borderLeftStyle==='none'&&c.backgroundColor==='rgba(0, 0, 0, 0)';}),'area row is a plain chip row (no alert styling)');
+ await p.click('[data-area=str]');ok((await mods()).sort().join()==='rcc,sa,sm,steel'&&(await p.getAttribute('[data-area=str]','aria-pressed'))==='true','Structural shows SOM, TOS, RCC, Steel');
+ await p.click('[data-area=wat]');ok((await mods()).sort().join()==='fm,hm,hyd,irr,ocf','Water resources shows FM, OCF, HM, Hydrology, Irrigation');
+ await p.click('[data-area=gen]');ok((await mods()).length>0&&(await mods()).every(m=>!['sm','soil','fm','bm','trans','env','surv'].includes(m)),'Non-technical shows only non-civil subjects');
+ await p.click('[data-dem=H]');ok((await mods()).every(m=>!['sm','soil'].includes(m)),'area works with the demand filter');await p.click('[data-dem=""]');
+ await p.click('[data-area=""]');ok((await mods()).length===(await p.evaluate(()=>examMods(EXBY.sscje).length)),'All areas shows every subject');
+ await p.click('[data-area=geo]');const nt=await p.evaluate(()=>EXAMS.find(e=>!examMods(e).some(m=>CIVIL.includes(m))).id);await p.selectOption('#exsel',nt);ok(!(await p.$('[data-area]'))&&await p.evaluate(()=>curArea==='')&&(await mods()).length>0,'non-tech exam: no area row, area cleared');
+ await p.selectOption('#exsel','sscje');ok((await p.getAttribute('[data-area=""]','aria-pressed'))==='true','back on SSC JE: All areas');}
  // 2026-12-16.27 audit fixes 7
  await go(p,'journal');await p.fill('#jTopics','');await p.selectOption('#jModule','bm');await go(p,'overview');await p.click('[data-logtoday]');
  ok((await p.inputValue('#jModule'))==='sm'&&(await p.inputValue('#jTopics')).startsWith('Simple stress'),'Log today replaces a subject left from an earlier log');
