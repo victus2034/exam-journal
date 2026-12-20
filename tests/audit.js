@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw new Error('audit: cannot find '+a);return html.slice(i,j);};
-const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,examMods,topicExams})';
+const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,AREAS,examMods,topicExams})';
 const D=vm.runInNewContext(code,{});
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
 const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+'T00:00:00'))&&new Date(v+'T00:00:00').toISOString().slice(0,10)===v;
@@ -24,6 +24,10 @@ for(const m in D.MODS){const M=D.MODS[m];
  for(const k in (D.TNT[m]||{}))ok(+k<M.t.length,m+' note '+k+': points at a real topic');
  if(D.DRV[m])ok(D.DRV[m].ch.length<=M.t.length,m+': Drive chapter links fit the topic list');}
 for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a Guide weight');
+{const all=D.AREAS.flatMap(a=>a[2]),nm=D.AREAS.map(a=>a[1]);
+ ok(D.CIVIL.every(m=>all.filter(x=>x===m).length===1)&&all.length===D.CIVIL.length,'areas: every civil subject is in exactly one area');
+ ok(all.every(m=>D.MODS[m]&&D.MODS[m].g==='civil'),'areas: only civil subjects');
+ ok(new Set(D.AREAS.map(a=>a[0])).size===D.AREAS.length&&!D.AREAS.some(a=>a[0]==='gen')&&nm.every((x,i)=>!i||nm[i-1].localeCompare(x)<0),'areas: unique ids, names A–Z');}
 // PYQ bank (pyq.js): every question well formed and tagged to a real subject/topic
 {const w={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','pyq.js'),'utf8'),{window:w});const Q=(w.PYQ_DATA||{}).q;
  ok(Array.isArray(Q),'pyq.js defines PYQ_DATA.q');const ids=new Set();let bad=[];
