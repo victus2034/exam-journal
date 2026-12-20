@@ -5,6 +5,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw new Error('audit: cannot find '+a);return html.slice(i,j);};
 const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,AREAS,examMods,topicExams})';
 const D=vm.runInNewContext(code,{});
+D.EXQ=vm.runInNewContext('('+cut('const EXQ=',';\n').slice(10)+')',{});
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
 const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v+'T00:00:00'))&&new Date(v+'T00:00:00').toISOString().slice(0,10)===v;
 const today=new Date().toISOString().slice(0,10);
@@ -32,10 +33,12 @@ for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a
 {const w={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','pyq.js'),'utf8'),{window:w});const Q=(w.PYQ_DATA||{}).q;
  ok(Array.isArray(Q),'pyq.js defines PYQ_DATA.q');const ids=new Set();let bad=[];
  (Q||[]).forEach(q=>{const M=D.MODS[q.m];const e=[];if(!/^[a-z0-9][a-z0-9._-]{0,60}$/.test(q.id)||ids.has(q.id))e.push('id');ids.add(q.id);
-  if(!['sscje','rrbje'].includes(q.ex))e.push('exam');if(!(q.y>=2015&&q.y<=2030))e.push('year');if(!M)e.push('subject');else if(q.k!=null&&!(q.k>=0&&q.k<M.t.length))e.push('topic');
+  if(!D.EXQ[q.ex]||q.ex==='dpp')e.push('exam');if(!(q.y>=2015&&q.y<=2030))e.push('year');if(!M)e.push('subject');else if(q.k!=null&&!(q.k>=0&&q.k<M.t.length))e.push('topic');
   if(!q.q||q.q.length<8)e.push('question');if(!Array.isArray(q.o)||q.o.length!==4||q.o.some(o=>!o||/Q\.\d+ Ans/.test(o))||new Set(q.o).size!==4)e.push('options');
   if(!(Number.isInteger(q.a)&&q.a>=0&&q.a<=3))e.push('answer');if(!['official','solved'].includes(q.key))e.push('key');if(e.length)bad.push(q.id+':'+e.join('/'));});
  ok(!bad.length,'PYQ bank: '+(Q||[]).length+' questions well formed'+(bad.length?' — bad: '+bad.slice(0,8).join(', '):''));
+ {const empty=Object.keys(D.EXQ).filter(k=>k!=='dpp'&&!(Q||[]).some(q=>q.ex===k));ok(!empty.length,'PYQ bank: every exam in the filter has questions'+(empty.length?' — empty: '+empty.join(', '):''));}
+ {const untagged=(Q||[]).filter(q=>/^(rrbje19|nhpcje|csphclje|dsssbae)/.test(q.id)&&q.k==null).length;ok(!untagged,'PYQ bank: Dec 2026 papers are all topic-tagged'+(untagged?' — '+untagged+' untagged':''));}
  // answer keys fixed after the Dec 2026 full check (were wrong)
  {const fixed={'sscje23-1010s1-98':'Heating','sscje23-1010s3-29':'Wedging','sscje24-0606s1-84':'Continue to move towards your left','sscje23-1010s3-69':'both the deflection angle and the radius of curvature are small'};
   const off=Object.keys(fixed).filter(id=>{const q=(Q||[]).find(x=>x.id===id);return !q||q.o[q.a]!==fixed[id];});
