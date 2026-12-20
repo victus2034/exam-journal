@@ -47,6 +47,7 @@ for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a
  {const G=(Q||[]).filter(q=>q.ex==='gate'),by={};G.forEach(q=>{(by[q.sh]=by[q.sh]||[]).push(q);});
   const dup=Object.entries(by).filter(([,L])=>new Set(L.map(q=>q.n)).size!==L.length).map(([s])=>s);
   ok(!dup.length,'PYQ bank: GATE question numbers unique per paper'+(dup.length?' — '+dup.join(', '):''));
+  {const ys=[...new Set(G.map(q=>q.y))].sort().join(' ');ok(G.length>=400&&ys==='2022 2023 2024 2025 2026'&&G.some(q=>q.t==='msq')&&G.some(q=>q.t==='nat'),'PYQ bank: GATE CE 2022–2026 in the bank ('+G.length+' Qs, '+ys+')');}
   ok(G.every(q=>q.m==='ga'?q.n<=10:q.n>10),'PYQ bank: GATE Q1-10 are General Aptitude, the rest are not');
   ok(G.every(q=>q.n<=5||(q.n>10&&q.n<=35)?q.mk===1:q.mk===2),'PYQ bank: GATE marks follow the paper (Q1-5 and Q11-35 one mark, the rest two)');}
  {const untagged=(Q||[]).filter(q=>/^(rrbje19|nhpcje|csphclje|dsssbae)/.test(q.id)&&q.k==null).length;ok(!untagged,'PYQ bank: Dec 2026 papers are all topic-tagged'+(untagged?' — '+untagged+' untagged':''));}

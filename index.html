@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-20.40">
+<meta name="app-version" content="2026-12-20.41">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -962,7 +962,7 @@ const bankQ=()=>{const b=window.PYQ_DATA&&Array.isArray(window.PYQ_DATA.q)?windo
 function loadBank(){if(bankQ())return Promise.resolve();if(bankLoad)return bankLoad;
  bankLoad=new Promise(res=>{const sc=document.createElement("script");sc.src="pyq.js?v="+encodeURIComponent(appVer());sc.onload=()=>res();sc.onerror=()=>{bankLoad=null;res();};document.head.appendChild(sc);}).then(()=>{bankIdx();renderAll();});return bankLoad;}
 let bankBy={};function bankIdx(){bankBy={};(bankQ()||[]).forEach(q=>{const t=bankBy[q.m]||(bankBy[q.m]={n:0,k:{}});t.n++;if(q.k!=null)t.k[q.k]=(t.k[q.k]||0)+1;});}
-const EXQ={sscje:"SSC JE",rrbje:"RRB JE",csphclje:"CSPHCL JE",dsssbae:"DSSSB AE",nhpcje:"NHPC JE",dpp:"Your packs"};
+const EXQ={sscje:"SSC JE",rrbje:"RRB JE",gate:"GATE CE",csphclje:"CSPHCL JE",dsssbae:"DSSSB AE",nhpcje:"NHPC JE",dpp:"Your packs"};
 // nu: ""|"num"|"thy" type filter; paper: exam paper in progress or done (see EXAM PAPER); pneg: negative marking picked for the next paper; prv: review filter on the result
 const bk={ex:"",y:"",ar:"",m:"",k:null,nu:"",st:"all",i:0,rnd:false,ro:null,kp:null,shown:{},sel:{},mode:"prac",test:null,paper:null,pneg:0.25,prv:"all"};
 // Numerical vs theory. Numerical = you work the answer out from values given in the question; theory = facts, definitions and recalled standard values.
@@ -1462,7 +1462,8 @@ const UPDATES=[
  {v:"2026-12-20.37",n:"PYQ subjects A–Z",i:["PYQ subjects are in A–Z order: the subject filter, the By subject table and the paper result table"]},
  {v:"2026-12-20.38",n:"Subjects by area",i:["Subjects tab: Area filter (Structural, Geotechnical, Water resources, Transportation, Environmental, Surveying, Building & construction, Non-technical)","PYQ: Area filter that works for Practice, Timed test and Exam paper, so you can give a paper on just one area","A paper or test on one area shows the area name in its result and in the log"]},
  {v:"2026-12-20.39",n:"More PYQs",i:["PYQ bank grows from 1041 to 1433 civil questions, each tagged to a subject and topic","New papers: RRB JE CBT 2 2019 (28 Aug S2, 19 Sep S1, official keys), NHPC JE 2025, CSPHCL JE 2022, DSSSB AE 2024 (answers worked out)","Exam filter now lists NHPC JE, CSPHCL JE and DSSSB AE","New topics: Building construction, Formwork & shoring, Building drawing & CAD (Building Materials) and Engineering economy (CPM). Every civil PYQ now has a topic except one mechanics question"]},
- {v:"2026-12-20.40",n:"GATE CE and answer fixes",i:["Subjects: GATE CE (Civil) added with the revised GATE 2027 syllabus, General Aptitude and Engineering Maths, GATE marks by section and JE-only topics marked","PYQ: practice and papers now handle MSQ (one or more right) and NAT (type a number) questions, 1- and 2-mark questions, and GATE marking","All 2,227 PYQs rechecked: 3 wrong answers fixed in the bank (welding defect, sleeper, shoring) plus a few typos; your PW pack fix comes as a new pack file"]}
+ {v:"2026-12-20.40",n:"GATE CE and answer fixes",i:["Subjects: GATE CE (Civil) added with the revised GATE 2027 syllabus, General Aptitude and Engineering Maths, GATE marks by section and JE-only topics marked","PYQ: practice and papers now handle MSQ (one or more right) and NAT (type a number) questions, 1- and 2-mark questions, and GATE marking","All 2,227 PYQs rechecked: 3 wrong answers fixed in the bank (welding defect, sleeper, shoring) plus a few typos; your PW pack fix comes as a new pack file"]},
+ {v:"2026-12-20.41",n:"GATE PYQs",i:["PYQ bank: 452 GATE CE questions from 2022–2026 (2022 set 1, both sets from 2023) with the official IIT keys, tagged by subject and topic","GATE CE now shows in the exam filter, with a full paper per session","Figure-based questions and questions with disputed keys left out"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
