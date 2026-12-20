@@ -24,6 +24,8 @@ for(const m in D.MODS){const M=D.MODS[m];
  for(const k in (D.TEX[m]||{}))ok(+k<M.t.length&&D.topicExams(m,+k).length>0,m+' topic '+k+': exam filter points at a real topic and leaves an exam');
  for(const k in (D.TNT[m]||{}))ok(+k<M.t.length,m+' note '+k+': points at a real topic');
  if(D.DRV[m])ok(D.DRV[m].ch.length<=M.t.length,m+': Drive chapter links fit the topic list');}
+{const g=D.EXAMS.find(e=>e.id==='gatece');ok(!!g&&['ga','emath'].every(m=>D.examMods(g).includes(m))&&!D.examMods(g).includes('hm'),'GATE CE exam lists GA and maths, not Hydraulic Machines');
+ ok(['ga','emath'].every(m=>D.GUIDE[m]),'GATE-only subjects have a Guide entry');}
 for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a Guide weight');
 {const all=D.AREAS.flatMap(a=>a[2]),nm=D.AREAS.map(a=>a[1]);
  ok(D.CIVIL.every(m=>all.filter(x=>x===m).length===1)&&all.length===D.CIVIL.length,'areas: every civil subject is in exactly one area');
@@ -34,13 +36,22 @@ for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a
  ok(Array.isArray(Q),'pyq.js defines PYQ_DATA.q');const ids=new Set();let bad=[];
  (Q||[]).forEach(q=>{const M=D.MODS[q.m];const e=[];if(!/^[a-z0-9][a-z0-9._-]{0,60}$/.test(q.id)||ids.has(q.id))e.push('id');ids.add(q.id);
   if(!D.EXQ[q.ex]||q.ex==='dpp')e.push('exam');if(!(q.y>=2015&&q.y<=2030))e.push('year');if(!M)e.push('subject');else if(q.k!=null&&!(q.k>=0&&q.k<M.t.length))e.push('topic');
-  if(!q.q||q.q.length<8)e.push('question');if(!Array.isArray(q.o)||q.o.length!==4||q.o.some(o=>!o||/Q\.\d+ Ans/.test(o))||new Set(q.o).size!==4)e.push('options');
-  if(!(Number.isInteger(q.a)&&q.a>=0&&q.a<=3))e.push('answer');if(!['official','solved'].includes(q.key))e.push('key');if(e.length)bad.push(q.id+':'+e.join('/'));});
+  if(!q.q||q.q.length<8)e.push('question');const T=q.t||'mcq',idx=v=>Number.isInteger(v)&&v>=0&&v<=3,okA=a=>T==='nat'?Array.isArray(a)&&a.length===2&&a.every(Number.isFinite):T==='msq'?Array.isArray(a)&&a.length>=1&&a.length<=4&&a.every(idx)&&new Set(a).size===a.length:idx(a);
+  if(!['mcq','msq','nat'].includes(T))e.push('type');
+  if(T==='nat'?!Array.isArray(q.o)||q.o.length:!Array.isArray(q.o)||q.o.length!==4||q.o.some(o=>!o||/Q\.\d+ Ans/.test(o))||new Set(q.o).size!==4)e.push('options');
+  if(!okA(q.a)||(q.alt!=null&&!(Array.isArray(q.alt)&&q.alt.every(okA))))e.push('answer');
+  if(q.ex==='gate'&&(!(Number.isInteger(q.n)&&q.n>=1&&q.n<=65)||![1,2].includes(q.mk)||q.key!=='official'||!/^GATE 20\d\d · CE[12]$/.test(q.sh||'')))e.push('gate');
+  if(q.ex!=='gate'&&(T!=='mcq'||q.mk!=null))e.push('gate-only fields');if(!['official','solved'].includes(q.key))e.push('key');if(e.length)bad.push(q.id+':'+e.join('/'));});
  ok(!bad.length,'PYQ bank: '+(Q||[]).length+' questions well formed'+(bad.length?' — bad: '+bad.slice(0,8).join(', '):''));
  {const empty=Object.keys(D.EXQ).filter(k=>k!=='dpp'&&!(Q||[]).some(q=>q.ex===k));ok(!empty.length,'PYQ bank: every exam in the filter has questions'+(empty.length?' — empty: '+empty.join(', '):''));}
+ {const G=(Q||[]).filter(q=>q.ex==='gate'),by={};G.forEach(q=>{(by[q.sh]=by[q.sh]||[]).push(q);});
+  const dup=Object.entries(by).filter(([,L])=>new Set(L.map(q=>q.n)).size!==L.length).map(([s])=>s);
+  ok(!dup.length,'PYQ bank: GATE question numbers unique per paper'+(dup.length?' — '+dup.join(', '):''));
+  ok(G.every(q=>q.m==='ga'?q.n<=10:q.n>10),'PYQ bank: GATE Q1-10 are General Aptitude, the rest are not');
+  ok(G.every(q=>q.n<=5||(q.n>10&&q.n<=35)?q.mk===1:q.mk===2),'PYQ bank: GATE marks follow the paper (Q1-5 and Q11-35 one mark, the rest two)');}
  {const untagged=(Q||[]).filter(q=>/^(rrbje19|nhpcje|csphclje|dsssbae)/.test(q.id)&&q.k==null).length;ok(!untagged,'PYQ bank: Dec 2026 papers are all topic-tagged'+(untagged?' — '+untagged+' untagged':''));}
- // answer keys fixed after the Dec 2026 full check (were wrong)
- {const fixed={'sscje23-1010s1-98':'Heating','sscje23-1010s3-29':'Wedging','sscje24-0606s1-84':'Continue to move towards your left','sscje23-1010s3-69':'both the deflection angle and the radius of curvature are small'};
+ // answer keys fixed after the Dec 2026 full checks (18 and 20 Dec; were wrong)
+ {const fixed={'sscje23-1010s1-98':'Heating','sscje23-1010s3-29':'Wedging','sscje24-0606s1-84':'Continue to move towards your left','sscje23-1010s3-69':'both the deflection angle and the radius of curvature are small','sscje23-1010s1-43':'lack of fusion','rrbje19-1909s1-34':'Wooden sleeper','rrbje26-0207s1-62':'Raking shoring'};
   const off=Object.keys(fixed).filter(id=>{const q=(Q||[]).find(x=>x.id===id);return !q||q.o[q.a]!==fixed[id];});
   ok(!off.length,'PYQ bank: corrected answer keys stay correct'+(off.length?' — off: '+off.join(', '):''));}}
 console.log(fails?fails+' FAILED':'ALL DATA CHECKS PASSED');process.exit(fails?1:0);
