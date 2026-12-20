@@ -165,6 +165,25 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  fs.writeFileSync(pf,'{"nope":1}');dialogs.length=0;await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);ok(dialogs.some(d=>/isn't a question pack/.test(d)),'wrong file refused');
  await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-pkdel]');ok(await p.evaluate(()=>bankQ().length===5),'pack survives reload');
  await p.click('[data-pkdel="som-dpp"]');ok(await p.evaluate(()=>!packs['som-dpp']&&bankQ().length===3&&!JSON.parse(localStorage.getItem('ej-qpacks'))['som-dpp']),'pack removed');}
+ // GATE: MSQ (pick all right, then Check), NAT (type a number), marks 1/2 with −⅓ per mark on MCQs only, Subjects tab exam
+ {await p.evaluate(()=>{PYQ_DATA.q.push({id:'g1',ex:'gate',y:2025,sh:'CE1',m:'emath',k:0,q:'GATE MSQ one',t:'msq',o:['p','q','r','s'],a:[0,2],mk:1,s:'',key:'official'},
+   {id:'g2',ex:'gate',y:2025,sh:'CE1',m:'soil',k:1,q:'GATE NAT two',t:'nat',o:[],a:[3.1,3.2],mk:1,s:'',key:'official'},{id:'g3',ex:'gate',y:2024,sh:'CE2',m:'soil',k:1,q:'GATE MCQ three',o:['w','x','y','z'],a:1,mk:2,s:'',key:'official'});
+   allQ=null;bankIdx();bk.mode='prac';bk.rnd=false;bk.i=0;renderBank();});
+  await p.selectOption('#bkEx','gate');ok((await p.textContent('#bkbody')).includes('3 questions match')&&await p.evaluate(()=>[...document.querySelectorAll('#bkM option')].some(o=>o.value==='emath')),'GATE filter + Engineering Maths subject');
+  await p.click('[data-qa="g1|0"]');await p.click('[data-qa="g1|2"]');ok(await p.evaluate(()=>!state.pq.a.g1&&!document.querySelector('.qsol')),'MSQ: picking options does not answer yet');
+  await p.click('[data-msqok="g1"]');ok(await p.evaluate(()=>state.pq.a.g1.r===1)&&(await p.textContent('.qsol')).includes('Answer: A, C'),'MSQ: Check marks all-right picks right');
+  await p.click('[data-bknav="1"]');await p.fill('.natin','abc');await p.click('[data-natok="g2"]');ok(await p.evaluate(()=>!state.pq.a.g2),'NAT: text that is not a number refused');
+  await p.fill('.natin','3.15');await p.press('.natin','Enter');ok(await p.evaluate(()=>state.pq.a.g2.r===1)&&(await p.textContent('.qsol')).includes('3.1 to 3.2'),'NAT: number in the official range is right (Enter checks)');
+  await p.evaluate(()=>{bk.mode='paper';bk.pneg=1/3;renderBank();});ok((await p.$$eval('[data-ppstart]',b=>b.map(x=>x.dataset.ppstart).join()))==='3|4','GATE paper size fits');await p.click('[data-ppstart="3|4"]');
+  await p.evaluate(()=>{const t=bk.paper;t.cur=t.qs.indexOf('g2');renderBank();});await p.fill('.natin','9');
+  ok(await p.evaluate(()=>bk.paper.pick.g2===9&&JSON.parse(localStorage.getItem('ej-paper')).pick.g2===9),'paper: typed NAT answer saved');
+  await p.evaluate(()=>{const t=bk.paper;t.cur=t.qs.indexOf('g1');renderBank();});await p.click('[data-ppa="g1|0"]');await p.click('[data-ppa="g1|2"]');
+  await p.evaluate(()=>{const t=bk.paper;t.cur=t.qs.indexOf('g3');renderBank();});await p.click('[data-ppa="g3|0"]');
+  ok(await p.evaluate(()=>{bk.paper=null;loadPaper();return JSON.stringify(bk.paper.pick.g1)==='[0,2]'&&bk.paper.pick.g2===9&&bk.paper.pick.g3===0;}),'paper: MSQ and NAT picks survive reload');
+  await p.evaluate(()=>submitPaper());const rb=await p.textContent('#bkbody');
+  ok(rb.includes('0.33')&&rb.includes('/ 4 marks')&&rb.includes('Right 1 · Wrong 2'),'paper: GATE marks (+1 MSQ, 0 for wrong NAT, −⅔ for wrong 2-mark MCQ)');
+  await p.evaluate(()=>{bk.paper=null;savePaper();bk.mode='prac';PYQ_DATA.q.splice(-3,3);allQ=null;bankIdx();bk.ex='';renderBank();});
+  await go(p,'syllabus');await p.selectOption('#exsel','gate');ok((await p.textContent('#v-syllabus')).includes('Engineering Mathematics (GATE)'),'Subjects: GATE CE lists Engineering Mathematics');await p.click('#t-bank');}
  // packs in the account: split into docs under the 1 MB limit, rebuilt from docs, stale docs and removal deleted (fake Firestore)
  ok(await p.evaluate(async()=>{const st={},del=[];const sm=mode,sd=db;mode='db';db={doc:path=>({set:d=>{st[path]=JSON.parse(JSON.stringify(d));return Promise.resolve();},delete:()=>{del.push(path);delete st[path];return Promise.resolve();}})};
   const mk=n=>({pack:'exam-journal-qpack',id:'big',name:'Big',q:Array.from({length:n},(_,i)=>({id:'q'+i,m:'rcc',k:1,q:'Q'+i,o:['a','b','c','d'],a:i%4}))});
