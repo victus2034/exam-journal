@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-20.36">
+<meta name="app-version" content="2026-12-20.37">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -984,7 +984,9 @@ const qTxt=t=>esc(t);
 function qMeta(q){return `<div class="qmeta"><span class="gc">${esc(EXQ[q.ex]||q.ex)}${q.y?" "+esc(q.y):""}</span>${q.sh?`<span>${esc(q.sh)}</span>`:""}<span>· ${esc(MODS[q.m]?MODS[q.m].n:q.m)}${MODS[q.m]&&q.k!=null&&MODS[q.m].t[q.k]?" · "+esc(MODS[q.m].t[q.k]):""}</span>${isNumQ(q)?'<span class="gc">Numerical</span>':""}</div>`;}
 function optsHtml(q,pick,reveal,attr){return `<div class="qopts">${q.o.map((o,i)=>{const c=reveal?(i===q.a?" right":i===pick?" wrong":""):(i===pick?" pick":"");return `<button class="qo${c}" ${attr}="${esc(q.id)}|${i}" ${reveal?"disabled":""}><b>${"ABCD"[i]}</b><span>${qTxt(o)}</span></button>`;}).join("")}</div>`;}
 const solHtml=q=>`<div class="qsol"><b>Answer: ${"ABCD"[q.a]}</b> <span class="small muted">· ${q.key==="official"?"official answer key":q.key==="pack"?"answer key from your pack":"worked out, not an official key"}</span>${q.s?"\n"+qTxt(q.s):""}</div>`;
-function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.ex||q.ex===bk.ex).map(q=>q.y))].filter(Boolean).sort((a,b)=>b-a);const ms=CIVIL.filter(m=>bankBy[m]);
+// PYQ subject lists (filter, By subject, paper result) are A–Z by name
+const modName=m=>MODS[m]?MODS[m].n:m,byModName=(a,b)=>modName(a).localeCompare(modName(b),"en",{sensitivity:"base"}),bankMods=()=>CIVIL.filter(m=>bankBy[m]).sort(byModName);
+function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.ex||q.ex===bk.ex).map(q=>q.y))].filter(Boolean).sort((a,b)=>b-a);const ms=bankMods();
  // topic list for the picked subject, with how many questions each has under the other filters
  let tk="";if(bk.m&&MODS[bk.m]){const c={};bankList(["k"]).forEach(q=>{if(q.k!=null)c[q.k]=(c[q.k]||0)+1;});const ks=MODS[bk.m].t.map((t,k)=>k).filter(k=>c[k]||k===bk.k);
   tk=`<select id="bkK" aria-label="Topic"><option value="">All topics</option>${ks.map(k=>`<option value="${k}" ${bk.k===k?"selected":""}>${esc(MODS[bk.m].t[k])} (${c[k]||0})</option>`).join("")}</select>`;}
@@ -1015,7 +1017,7 @@ function renderBank(){const el=document.getElementById("bkbody");const Q=bankQ()
   body=`<div class="panel qcard"><div class="row"><span class="small muted num">Q ${i+1} / ${R.length}${bk.rnd?" · random order":""}${r?` · tried ${r.n}× · last ${r.r?"right":"wrong"}`:""}</span><span class="bkf"><button class="chip" data-bkrnd="1" aria-pressed="${bk.rnd}" title="${bk.rnd?"Switch off to go back to the order you were in":"Show these questions in a random order"}">🔀 Random</button><button class="star${sv?" on":""}" data-qbm="${esc(q.id)}" aria-pressed="${sv}" aria-label="${sv?"Remove from saved":"Save question"}">${sv?"★":"☆"}</button></span></div>
   ${qMeta(q)}<div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,pick,rev,"data-qa")}${rev?solHtml(q):""}
   <div class="qnav"><button class="btn ghost sm" data-bknav="-1" ${i?"":"disabled"}>‹ Prev</button><button class="btn ghost sm" data-bknew="1">Next not tried</button><button class="btn sm" data-bknav="1" ${i<R.length-1?"":"disabled"}>Next ›</button></div></div>`;}
- const rows=CIVIL.filter(m=>bankBy[m]).map(m=>{const qs=Q.filter(q=>q.m===m),t=qs.filter(q=>A[q.id]),c=t.filter(q=>A[q.id].r).length;return {m,n:qs.length,t:t.length,c};}).sort((a,b)=>b.n-a.n);
+ const rows=bankMods().map(m=>{const qs=Q.filter(q=>q.m===m),t=qs.filter(q=>A[q.id]),c=t.filter(q=>A[q.id].r).length;return {m,n:qs.length,t:t.length,c};});
  const tbl=rows.length?`<div class="panel"><h3>By subject</h3><div style="overflow-x:auto"><table class="sts"><thead><tr><th>Subject</th><th style="text-align:right">Qs</th><th style="text-align:right">Tried</th><th style="text-align:right">Right</th></tr></thead><tbody>${rows.map(r=>`<tr><td><button class="lnk" data-bkm="${r.m}">${esc(MODS[r.m].n)}</button></td><td class="n">${r.n}</td><td class="n">${r.t}</td><td class="n">${r.t?Math.round(r.c*100/r.t)+"%":"—"}</td></tr>`).join("")}</tbody></table></div></div>`:"";
  el.innerHTML=head+body+tbl+pk;}
 let testTick=null;
@@ -1068,7 +1070,7 @@ function paperHtml(){const t=bk.paper,by=bankById(),qs=t.qs.map(id=>by[id]).filt
  <div class="pleg small muted"><span><i class="pp an"></i>Answered ${cnt.an}</span><span><i class="pp na"></i>Not answered ${cnt.na}</span><span><i class="pp mk"></i>Marked ${cnt.mk}</span><span><i class="pp am"></i>Answered &amp; marked ${cnt.am}</span><span><i class="pp nv"></i>Not visited ${cnt.nv}</span></div></div>`;}
 function paperResult(t,by,qs){const r=paperScore(t,by),f=bk.prv;
  const list=qs.map((q,i)=>({q,i})).filter(({q})=>{const p=t.pick[q.id];return f==="wrong"?p!=null&&p!==q.a:f==="skip"?p==null:f==="mark"?!!t.mark[q.id]:true;});
- const rows=Object.entries(r.by).sort((a,b)=>b[1].n-a[1].n);
+ const rows=Object.entries(r.by).sort((a,b)=>byModName(a[0],b[0]));
  return `<div class="panel" style="gap:10px"><div class="row"><h2>Paper result</h2><button class="lnk" data-ppexit="1">Close</button></div>
  <div class="strk"><b>${fmtMk(r.marks)}</b><span>/ ${r.n} marks</span><span class="small muted">· ${negTxt(t.neg)} · ${mmss(t.done.ms)} used of ${mmss(t.lim)}</span></div>
  <div class="small muted">Right ${r.c} · Wrong ${r.w} · Skipped ${r.s} · Accuracy ${r.c+r.w?Math.round(r.c*100/(r.c+r.w)):0}% of answered${r.nu.num.n?` · Numerical ${r.nu.num.c}/${r.nu.num.n} right`:""}${r.nu.thy.n?` · Theory ${r.nu.thy.c}/${r.nu.thy.n} right`:""}</div>
@@ -1401,7 +1403,8 @@ const UPDATES=[
  {v:"2026-12-18.33",n:"New look and subject goals",i:["New look: main exam countdown, pastel cards, a floating bottom bar on phones with a + button to log a session in a few taps","Subject goal: pick up to 3 subjects and a recommended or custom finish date, with a daily target and ahead or behind","More > Readiness, Exam preference and Insights: weightage-wise completion, numerical and theory topics, exam order, focus timer, weak PYQ topics"]},
  {v:"2026-12-18.34",n:"What's new fixed",i:["The version pill and More › What's new open again (a typo in the update list stopped them)"]},
  {v:"2026-12-20.35",n:"Audit fixes 8",i:["Logging a timed test or paper with nothing answered now saves (it asked for correct and tried)","PYQ accuracy ignores broken entries (correct over tried, fractions) from old backups","Importing a question pack says how many questions were skipped and why"]},
- {v:"2026-12-20.36",n:"PYQ random order",i:["PYQ practice has a 🔀 Random button: questions come in a random order (topic-wise or a past paper, whatever the filters pick)","Switch Random off to carry on in order from where you were","With Not tried or Got wrong, the question you just answered stays on screen with its answer instead of jumping away"]}
+ {v:"2026-12-20.36",n:"PYQ random order",i:["PYQ practice has a 🔀 Random button: questions come in a random order (topic-wise or a past paper, whatever the filters pick)","Switch Random off to carry on in order from where you were","With Not tried or Got wrong, the question you just answered stays on screen with its answer instead of jumping away"]},
+ {v:"2026-12-20.37",n:"PYQ subjects A–Z",i:["PYQ subjects are in A–Z order: the subject filter, the By subject table and the paper result table"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
