@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-18.34">
+<meta name="app-version" content="2026-12-20.35">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -870,7 +870,7 @@ const cleanMap=(o,lo,hi)=>Object.fromEntries(Object.entries(obj(o)).map(([k,v])=
 const cleanDates=o=>Object.fromEntries(Object.entries(obj(o)).filter(([,v])=>validDate(v)));
 const cleanPlan=pl=>{pl=obj(pl);const cur=Object.fromEntries(Object.entries(obj(pl.cur)).filter(([k,v])=>TRACKS[k]&&(v===""||MODS[v])));
  return{...pl,techStart:validDate(pl.techStart)?pl.techStart:"",dayStart:validDate(pl.dayStart)?pl.dayStart:"",nonStart:validDate(pl.nonStart)?pl.nonStart:"",pyq:Object.fromEntries(Object.entries(obj(pl.pyq)).filter(([k])=>MODS[k]).map(([k,v])=>[k,Math.round(num(v,0,100000))])),cur,
- goal:pl.goal==null||pl.goal===""?0:Math.round(num(pl.goal,1,18)),bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500),
+ goal:pl.goal==null||pl.goal===""||!isFinite(+pl.goal)?0:Math.round(num(pl.goal,1,18)),bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500),
  sg:sgClean(pl.sg),exo:[...new Set((Array.isArray(pl.exo)?pl.exo:[]).filter(x=>typeof x==="string"&&EXBY[x]))],exoff:[...new Set((Array.isArray(pl.exoff)?pl.exoff:[]).filter(x=>typeof x==="string"&&EXBY[x]))]};};
 function normalize(s){s=obj(s);const per=(o,f)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>MODS[k]&&obj(v)===v).map(([k,v])=>[k,f(v)]));const seen=new Set();
  const journal=(Array.isArray(s.journal)?s.journal:[]).filter(j=>obj(j)===j).map(j=>{let id=typeof j.id==="string"&&j.id?j.id:"";if(!id||seen.has(id))id=newId();seen.add(id);return{...cleanEntry(j),id};});
@@ -1066,7 +1066,7 @@ function paperResult(t,by,qs){const r=paperScore(t,by),f=bk.prv;
  <div class="panel" style="gap:14px"><div class="row"><h3>Review</h3><span class="bkf">${[["all","All"],["wrong","Wrong"],["skip","Skipped"],["mark","Marked"]].map(([k,l])=>`<button class="chip" data-pprv="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</span></div>
  ${list.length?list.map(({q,i},j)=>`<div class="qcard ${j?"tq":""}"><span class="small muted num">Q ${i+1}${t.pick[q.id]==null?" · skipped":t.pick[q.id]===q.a?" · right":" · wrong"}${t.mark[q.id]?" · marked":""}</span>${qMeta(q)}<div class="qtext">${qTxt(q.q)}</div>${optsHtml(q,t.pick[q.id],true,"data-ppx")}${solHtml(q)}</div>`).join(""):`<div class="empty">No question here.</div>`}</div>`;}
 // fills the Log form from a test or paper
-function logRun(c,a,ms,ids,label){const jt=document.getElementById("jType");jt.value="PYQ";syncMock();document.getElementById("jDate").value=iso(today());document.getElementById("jScore").value=c;document.getElementById("jTotal").value=a||"";
+function logRun(c,a,ms,ids,label){const jt=document.getElementById("jType");jt.value="PYQ";syncMock();document.getElementById("jDate").value=iso(today());document.getElementById("jScore").value=a?c:"";document.getElementById("jTotal").value=a||"";
  document.getElementById("jHours").value=Math.max(0.25,Math.round(ms/900000)/4);const by=bankById(),ms2=[...new Set(ids.map(id=>(by[id]||{}).m))];const jm=document.getElementById("jModule");if(ms2.length===1&&[...jm.options].some(o=>o.value===ms2[0]))jm.value=ms2[0];
  document.getElementById("jTopics").value=label;showTab("journal");}
 loadPaper();
@@ -1083,7 +1083,7 @@ function cleanPackQ(x,pid){x=obj(x);const id=String(x.id==null?"":x.id).toLowerC
  return {id:"p-"+pid+"-"+id,ex:"dpp",y:null,sh:String(x.src==null?"":x.src).slice(0,80),m,k:Number.isInteger(k)&&k>=0&&k<MODS[m].t.length?k:null,q,o,a,s:String(x.s==null?"":x.s).slice(0,4000),key:"pack"};}
 function cleanPack(x,idHint){x=obj(x);const id=String(x.id||idHint||"").toLowerCase();if(!PID.test(id))return null;const seen=new Set(),q=[];
  (Array.isArray(x.q)?x.q:[]).slice(0,5000).forEach(r=>{const c=cleanPackQ(r,id);if(c&&!seen.has(c.id)){seen.add(c.id);q.push(c);}});
- return q.length?{id,name:String(x.name||id).slice(0,80),q}:null;}
+ const all=Array.isArray(x.q)?x.q.length:0;return q.length?{id,name:String(x.name||id).slice(0,80),q,skip:all-q.length}:null;}
 // stored form: questions without the derived fields
 const packOut=p=>({pack:"exam-journal-qpack",v:1,id:p.id,name:p.name,q:p.q.map(r=>({id:r.id.slice(p.id.length+3),m:r.m,k:r.k,q:r.q,o:r.o,a:r.a,s:r.s,src:r.sh}))});
 function packsChanged(){allQ=null;nuMemo=new Map();bankIdx();renderAll();}
@@ -1092,13 +1092,13 @@ function savePacksLocal(){try{localStorage.setItem(PKEY,JSON.stringify(Object.fr
 function packToCloud(p){const o=packOut(p),n=Math.ceil(o.q.length/PACK_CHUNK),old=packDocs[p.id]||[],ids=[];
  const jobs=[];for(let i=0;i<n;i++){const d=p.id+"__"+i;ids.push(d);jobs.push(db.doc("qpacks/"+d).set({name:o.name,i,n,q:o.q.slice(i*PACK_CHUNK,(i+1)*PACK_CHUNK)}));}
  old.filter(d=>!ids.includes(d)).forEach(d=>jobs.push(db.doc("qpacks/"+d).delete()));return Promise.all(jobs);}
-function addPack(p){if(packs[p.id]&&!confirm("Replace your pack \""+packs[p.id].name+"\" ("+packs[p.id].q.length+" questions) with this file ("+p.q.length+" questions)? Your answers to questions that are in both are kept."))return;
- if(mode==="db"){packs[p.id]=p;packsChanged();packToCloud(p).catch(err);}else{const prev=packs[p.id];packs[p.id]=p;if(!savePacksLocal()){if(prev)packs[p.id]=prev;else delete packs[p.id];}packsChanged();}}
+function addPack(p){if(packs[p.id]&&!confirm("Replace your pack \""+packs[p.id].name+"\" ("+packs[p.id].q.length+" questions) with this file ("+p.q.length+" questions)? Your answers to questions that are in both are kept."))return false;
+ if(mode==="db"){packs[p.id]=p;packsChanged();packToCloud(p).catch(err);return true;}const prev=packs[p.id];packs[p.id]=p;const ok=savePacksLocal();if(!ok){if(prev)packs[p.id]=prev;else delete packs[p.id];}packsChanged();return ok;}
 function removePack(id){const p=packs[id];if(!p||!confirm("Remove the pack \""+p.name+"\" ("+p.q.length+" questions) from "+(mode==="db"?"your account":"this device")+"? You can import the file again later."))return;
  delete packs[id];if(mode==="db"){Promise.all((packDocs[id]||[]).map(d=>db.doc("qpacks/"+d).delete())).catch(err);}else savePacksLocal();if(bk.ex==="dpp"&&!Object.keys(packs).length)bk.ex="";packsChanged();}
 function importPackFile(f){if(!f)return;if(f.size>8e6){alert("That file is too big for a question pack.");return;}const r=new FileReader();
  r.onload=()=>{let x;try{x=JSON.parse(r.result);}catch(e){alert("That file isn't a question pack (it isn't valid JSON).");return;}
-  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}addPack(p);};r.readAsText(f);}
+  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}const sk=p.skip;delete p.skip;if(addPack(p)&&sk)alert("Imported "+p.q.length+" questions. "+sk+" were skipped: a repeated id, an unknown subject, not exactly 4 options, an empty question or an answer that isn't 0-3.");};r.readAsText(f);}
 // cloud: chunk docs grouped back into packs
 function packsFromDocs(docs){const by={};packDocs={};docs.forEach(d=>{const m=/^([a-z0-9][a-z0-9-]{0,19})__(\d+)$/.exec(d.id);if(!m)return;(packDocs[m[1]]=packDocs[m[1]]||[]).push(d.id);const x=obj(d.data()),o=by[m[1]]||(by[m[1]]={id:m[1],name:"",parts:[]});o.name=o.name||x.name;o.parts[+m[2]]=Array.isArray(x.q)?x.q:[];});
  packs={};Object.values(by).forEach(o=>{const p=cleanPack({id:o.id,name:o.name,q:[].concat(...o.parts.filter(Boolean))});if(p)packs[p.id]=p;});packsChanged();}
@@ -1106,7 +1106,7 @@ function packsHtml(){const P=Object.values(packs);return `<div class="panel" sty
  <div class="small muted">Your own questions (like coaching DPPs), kept ${mode==="db"?"in your account":"on this device"} only. They are not on the public site.</div>
  ${P.length?P.map(p=>`<div class="row"><span>${esc(p.name)} <span class="small muted num">· ${p.q.length} Qs</span></span><button class="lnk" data-pkdel="${esc(p.id)}">Remove</button></div>`).join(""):`<div class="empty">No packs yet.</div>`}</div>`;}
 /* ---------------- DASHBOARD: progress ring, streak, weightage, red alert, bookmarks, stats ---------------- */
-const isPyqAcc=j=>j.type==="PYQ"&&+j.total>0&&j.score!==""&&j.score!=null&&isFinite(+j.score);
+const isPyqAcc=j=>j.type==="PYQ"&&j.score!==""&&j.score!=null&&Number.isInteger(+j.score)&&Number.isInteger(+j.total)&&+j.total>0&&+j.score>=0&&+j.score<=+j.total;
 function pyqStats(){const by={};let c=0,a=0;const add=(m,x,t)=>{c+=x;a+=t;if(m){const o=by[m]||(by[m]={c:0,a:0,n:0});o.c+=x;o.a+=t;o.n++;}};
  state.journal.forEach(j=>{if(!j.example&&isPyqAcc(j))add(j.module,Math.max(0,+j.score),+j.total);});
  // PYQ bank: each tried question counts once, by its last answer
@@ -1388,7 +1388,8 @@ const UPDATES=[
  {v:"2026-12-18.31",n:"PYQ: topics, numerical and exam paper",i:["PYQ bank: pick a topic inside a subject, and show only numerical or only theory questions (numerical questions carry a tag)","Exam paper: a random timed paper (25, 50 or 100 questions) mixed across subjects, one question at a time with a palette, mark for review and negative marking","The result shows marks, right, wrong and skipped, marks by subject, numerical vs theory, and a review of every answer; a paper in progress survives a reload"]},
  {v:"2026-12-18.32",n:"PYQ: 4 answer keys corrected",i:["Every PYQ answer was checked again; 4 wrong keys are fixed (two quarrying methods, a ranging signal and offsets from tangents), with new explanations"]},
  {v:"2026-12-18.33",n:"New look and subject goals",i:["New look: main exam countdown, pastel cards, a floating bottom bar on phones with a + button to log a session in a few taps","Subject goal: pick up to 3 subjects and a recommended or custom finish date, with a daily target and ahead or behind","More > Readiness, Exam preference and Insights: weightage-wise completion, numerical and theory topics, exam order, focus timer, weak PYQ topics"]},
- {v:"2026-12-18.34",n:"What's new fixed",i:["The version pill and More › What's new open again (a typo in the update list stopped them)"]}
+ {v:"2026-12-18.34",n:"What's new fixed",i:["The version pill and More › What's new open again (a typo in the update list stopped them)"]},
+ {v:"2026-12-20.35",n:"Audit fixes 8",i:["Logging a timed test or paper with nothing answered now saves (it asked for correct and tried)","PYQ accuracy ignores broken entries (correct over tried, fractions) from old backups","Importing a question pack says how many questions were skipped and why"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);

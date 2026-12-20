@@ -301,6 +301,19 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.setViewportSize({width:1280,height:720});
  await go(p,'expref');const sec=await p.evaluate(()=>exActive()[1]);await p.click(`[data-exmv="${sec}|-1"]`);ok(await p.evaluate(s=>mainExam()===s,sec),'exam preference: ▲ makes it the main exam');
  await p.click('[data-exreset]');await go(p,'insights');ok(/Revision schedule/.test(await p.textContent('#inbody')),'insights renders');
+ // week 8 (20 Dec): log a test with nothing answered, sane PYQ accuracy, pack import skips told, junk daily goal
+ await p.evaluate(()=>{bk.paper=null;savePaper();bk.test=null;Object.assign(bk,{ex:'',y:'',m:'',k:null,st:'all',nu:'',mode:'test'});});
+ await go(p,'bank');await p.click('[data-bktest]');await p.click('[data-bksubmit]');await p.click('[data-bklog]');
+ ok(await p.inputValue('#jScore')===''&&await p.inputValue('#jTotal')==='','log test with nothing answered leaves correct / tried empty');
+ {const n0=await p.evaluate(()=>state.journal.length);await p.fill('#jDate','2026-09-15');
+  await p.evaluate(()=>{const f=document.getElementById('jform');f.noValidate=true;f.requestSubmit();});await p.waitForTimeout(100);
+  ok(await p.evaluate(()=>state.journal.length)===n0+1,'log test with nothing answered saves ('+await p.textContent('#jtoast')+')');}
+ ok(await p.evaluate(()=>!isPyqAcc({type:'PYQ',score:'9',total:'4'})&&!isPyqAcc({type:'PYQ',score:'2.5',total:'4'})&&!isPyqAcc({type:'PYQ',score:'-1',total:'4'})&&isPyqAcc({type:'PYQ',score:'3',total:'20'})),'PYQ accuracy skips correct over tried, fractions and negatives');
+ {const d0=dialogs.length;await go(p,'bank');
+  await p.setInputFiles('#pkFile',{name:'dpp.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({pack:'exam-journal-qpack',v:1,id:'wk8',name:'Week 8',q:[{id:'a',m:'sm',q:'Good question',o:['1','2','3','4'],a:1},{id:'a',m:'sm',q:'Same id',o:['1','2','3','4'],a:0},{id:'b',m:'nope',q:'Bad subject',o:['1','2','3','4'],a:0},{id:'c',m:'sm',q:'Answer 4',o:['1','2','3','4'],a:4}]}))});
+  await p.waitForTimeout(300);ok(dialogs.slice(d0).some(m=>/Imported 1 questions\. 3 were skipped/.test(m)),'pack import says 3 of 4 skipped');
+  ok(await p.evaluate(()=>packs.wk8&&packs.wk8.q.length===1&&!('skip' in packs.wk8)),'pack saved with its 1 good question');}
+ ok(await p.evaluate(()=>normalize({plan:{goal:'abc'}}).plan.goal===0&&normalize({plan:{goal:'5'}}).plan.goal===5),'junk daily goal falls back to the default');
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
