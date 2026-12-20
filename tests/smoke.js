@@ -165,6 +165,17 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  fs.writeFileSync(pf,'{"nope":1}');dialogs.length=0;await p.setInputFiles('#pkFile',pf);await p.waitForTimeout(200);ok(dialogs.some(d=>/isn't a question pack/.test(d)),'wrong file refused');
  await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-pkdel]');ok(await p.evaluate(()=>bankQ().length===5),'pack survives reload');
  await p.click('[data-pkdel="som-dpp"]');ok(await p.evaluate(()=>!packs['som-dpp']&&bankQ().length===3&&!JSON.parse(localStorage.getItem('ej-qpacks'))['som-dpp']),'pack removed');}
+
+ // GATE question types: MSQ (exact set), NAT (range), OR keys, marks to all, GATE marking (wrong MCQ loses a third of its marks, nothing off MSQ/NAT)
+ ok(await p.evaluate(()=>{const m={id:'x',a:[0,2],t:'msq',o:[1,2,3,4]},n={id:'y',t:'nat',o:[],a:[2.5,2.7],alt:[[-2.7,-2.5]]},c={id:'z',a:1,alt:[2],o:[1,2,3,4]},z={id:'w',a:0,mta:1,o:[1,2,3,4]};
+  return isRight(m,[2,0])&&!isRight(m,[0])&&!isRight(m,[0,1,2])&&isRight(n,'2.6')&&isRight(n,-2.6)&&!isRight(n,2.71)&&!isRight(n,'')&&isRight(c,2)&&!isRight(c,0)&&isRight(z,3)&&!isRight(z,null);}),'GATE answer types: MSQ exact set, NAT range with alternatives, OR keys, marks to all');
+ ok(await p.evaluate(()=>{const by={a:{id:'a',m:'ga',a:0,o:[1,2,3,4],mk:2},b:{id:'b',m:'sm',t:'msq',a:[1],o:[1,2,3,4],mk:1},c:{id:'c',m:'soil',t:'nat',o:[],a:[1,1],mk:2}};const r=paperScore({qs:['a','b','c'],pick:{a:1,b:[2],c:1},neg:-1},by);return r.tot===5&&Math.abs(r.marks-(2-2/3))<1e-9&&r.c===1&&r.w===2;}),'GATE marking: 2-mark MCQ wrong loses 2/3, MSQ wrong 0, NAT right +2');
+ await p.evaluate(()=>{PYQ_DATA.q.push({id:'gm',ex:'gate',y:2025,sh:'GATE 2025 · CE1',n:1,m:'sm',k:4,t:'msq',q:'MSQ q',o:['w','x','y','z'],a:[0,2],s:'',key:'official',mk:2},{id:'gn',ex:'gate',y:2025,sh:'GATE 2025 · CE1',n:2,m:'soil',k:1,t:'nat',q:'NAT q',o:[],a:[2.5,2.7],s:'',key:'official',mk:2});allQ=null;bankIdx();Object.assign(bk,{ex:'gate',y:'',ar:'',m:'',k:null,nu:'',st:'all',mode:'prac',i:0,rnd:false,kp:null});renderBank();});
+ await p.click('[data-qa="gm|0"]');await p.click('[data-qa="gm|2"]');ok(!(await p.$('.qsol')),'MSQ: picks wait for Check answer');
+ await p.click('[data-qchk="gm"]');ok((await p.textContent('.qsol')).includes('Answer: A, C')&&await p.evaluate(()=>state.pq.a.gm.r===1),'MSQ: exact picks count as right');
+ await p.click('[data-bknav="1"]');await p.fill('[data-nat="data-qa|gn"]','2.65');await p.click('[data-qchk="gn"]');ok(await p.evaluate(()=>state.pq.a.gn.r===1)&&(await p.textContent('.qsol')).includes('2.5 to 2.7'),'NAT: a typed number in range is right');
+ await p.click('[data-bkmode=paper]');ok(await p.evaluate(()=>bk.pneg===-1)&&!!(await p.$('[data-ppfull]')),'GATE filter: GATE marking and full GATE paper button');
+ await p.evaluate(()=>{PYQ_DATA.q.splice(PYQ_DATA.q.findIndex(q=>q.id==='gm'),2);allQ=null;bankIdx();Object.assign(bk,{ex:'',mode:'prac',pneg:0.25,kp:null});delete state.pq.a.gm;delete state.pq.a.gn;savePq();renderBank();});
  // packs in the account: split into docs under the 1 MB limit, rebuilt from docs, stale docs and removal deleted (fake Firestore)
  ok(await p.evaluate(async()=>{const st={},del=[];const sm=mode,sd=db;mode='db';db={doc:path=>({set:d=>{st[path]=JSON.parse(JSON.stringify(d));return Promise.resolve();},delete:()=>{del.push(path);delete st[path];return Promise.resolve();}})};
   const mk=n=>({pack:'exam-journal-qpack',id:'big',name:'Big',q:Array.from({length:n},(_,i)=>({id:'q'+i,m:'rcc',k:1,q:'Q'+i,o:['a','b','c','d'],a:i%4}))});
