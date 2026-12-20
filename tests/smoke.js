@@ -93,6 +93,27 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-bknu=num]');ok((await p.textContent('#bkbody')).includes('1 question match')&&(await p.textContent('#bkbody')).includes('Numerical'),'numerical filter and tag');
  await p.click('[data-bknu=thy]');ok((await p.textContent('#bkbody')).includes('2 questions match'),'theory filter');
  await p.click('[data-bknu=""]');await p.evaluate(()=>{delete window.PYQ_DATA.q[1].nu;nuMemo=new Map();renderBank();});
+ // practice: Random order, In order carries on where it was, the question just answered stays on screen under Got wrong
+ {const qt=()=>p.textContent('.qcard .qtext'),body=()=>p.textContent('#bkbody');
+ await p.click('[data-bkmode=prac]');await p.evaluate(()=>{bk.i=0;bk.shown={};renderBank();});
+ ok((await p.getAttribute('[data-bkrnd]','aria-pressed'))==='false'&&(await qt())==='Question t1','practice starts in order');
+ await p.click('[data-bknav="1"]');ok((await qt())==='Question t2'&&!(await body()).includes('random order'),'In order: Next goes to Q 2');
+ await p.click('[data-bkrnd]');ok(await p.evaluate(()=>bk.rnd&&!!bk.ro&&bk.ro.ids.slice().sort().join()==='t1,t2,t3')&&(await body()).includes('Q 1 / 3 · random order')&&(await p.getAttribute('[data-bkrnd]','aria-pressed'))==='true','Random on: a shuffled order of the same questions');
+ const seen=[];for(let i=0;i<3;i++){seen.push(await qt());if(i<2)await p.click('[data-bknav="1"]');}
+ ok(new Set(seen).size===3&&seen.join()===(await p.evaluate(()=>bk.ro.ids.map(id=>'Question '+id).join())),'Random: Next walks every question once, in the shuffled order');
+ ok(await p.$eval('[data-bknav="1"]',b=>b.disabled)&&!(await p.$eval('[data-bknav="-1"]',b=>b.disabled)),'Random: Next stops at the last, Prev goes back');
+ await p.click('[data-bknav="-1"]');ok((await qt())===seen[1],'Random: Prev shows the one before');
+ await p.click('[data-bknew]');ok((await body()).includes('random order'),'Next not tried keeps Random on');
+ await p.selectOption('#bkEx','rrbje');ok((await body()).includes('Q 1 / 1 · random order'),'Random follows the filters');await p.selectOption('#bkEx','');
+ ok(await p.evaluate(()=>bk.ro.ids.length===3&&bk.ro.p===0),'changing filters makes a new random order');
+ await p.click('[data-bkrnd]');ok((await qt())==='Question t1'&&(await body()).includes('Q 1 / 3')&&(await p.getAttribute('[data-bkrnd]','aria-pressed'))==='false','Random off: back in order');
+ await p.click('[data-bknav="1"]');await p.click('[data-bkrnd]');await p.click('[data-bkrnd]');ok((await qt())==='Question t2'&&(await body()).includes('Q 2 / 3'),'Random off carries on from the in-order place');
+ ok(await p.evaluate(()=>{const s=new Set();for(let i=0;i<30;i++){bk.ro=null;bk.rnd=true;pracList();s.add(bk.ro.ids.join());}bk.rnd=false;bk.ro=null;return s.size>1;}),'each Random switch-on makes a fresh order');
+ await p.evaluate(()=>{bk.shown={};renderBank();});await p.click('[data-bkst=wrong]');ok((await body()).includes('2 questions match')&&(await qt())==='Question t1','Got wrong lists the 2 wrong ones');
+ await p.click('[data-qa="t1|0"]');ok(await p.evaluate(()=>state.pq.a.t1.r===1)&&(await qt())==='Question t1'&&!!(await p.$('.qsol'))&&(await body()).includes('Q 1 / 2')&&(await body()).includes('1 question match'),'Got wrong: question answered right stays on screen with its answer');
+ await p.click('[data-bknav="1"]');ok((await qt())==='Question t3','Got wrong: Next still goes on to the next');
+ await p.click('[data-bkst=all]');await p.click('[data-bkst=wrong]');ok((await body()).includes('Q 1 / 1')&&(await qt())==='Question t3','Got wrong: answered-right question drops out after the filter changes');
+ await p.click('[data-bkst=all]');}
  ok(await p.evaluate(()=>{const L=[];for(let i=0;i<20;i++)L.push({id:'b'+i,m:'bm'},{id:'s'+i,m:'sa'});const P=pickPaper(L,19);return P.length===19&&new Set(P.map(q=>q.id)).size===19&&P.filter(q=>q.m==='bm').length===16;}),'paper mixes subjects by SSC JE weight (16 BMC : 3 TOS)');
  await p.click('[data-bkmode=paper]');ok((await p.$$eval('[data-ppstart]',b=>b.map(x=>x.dataset.ppstart).join()))==='3|4','paper size fits a small bank');
  await p.click('[data-ppneg="0.25"]');await p.click('[data-ppstart="3|4"]');
