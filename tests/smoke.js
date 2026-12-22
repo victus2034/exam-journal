@@ -176,6 +176,19 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-bknav="1"]');await p.fill('[data-nat="data-qa|gn"]','2.65');await p.click('[data-qchk="gn"]');ok(await p.evaluate(()=>state.pq.a.gn.r===1)&&(await p.textContent('.qsol')).includes('2.5 to 2.7'),'NAT: a typed number in range is right');
  await p.click('[data-bkmode=paper]');ok(await p.evaluate(()=>bk.pneg===-1)&&!!(await p.$('[data-ppfull]')),'GATE filter: GATE marking and full GATE paper button');
  await p.evaluate(()=>{PYQ_DATA.q.splice(PYQ_DATA.q.findIndex(q=>q.id==='gm'),2);allQ=null;bankIdx();Object.assign(bk,{ex:'',mode:'prac',pneg:0.25,kp:null});delete state.pq.a.gm;delete state.pq.a.gn;savePq();renderBank();});
+ // Your packs source filter (DPP / class notes / mixed) and a file that joins an existing pack
+ {const send=o=>p.setInputFiles('#pkFile',{name:'p.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(o))}),Q=(id,src)=>({id,m:'sm',k:0,q:'Src '+id,o:['w','x','y','z'],a:0,src});
+  await p.evaluate(()=>{bk.test=null;bk.paper=null;Object.assign(bk,{ex:'',y:'',ar:'',m:'',k:null,st:'all',nu:'',sr:'',rnd:false,mode:'prac'});renderBank();});
+  ok(await p.locator('[data-bksr]').count()===0,'source filter hidden outside Your packs');
+  await send({pack:'exam-journal-qpack',v:1,id:'j-dpp',name:'J DPP',q:[Q('d1','Sheet DPP 01 · Q1'),Q('d2','Sheet DPP 01 · Q2')]});await p.waitForTimeout(200);
+  await p.selectOption('#bkEx','dpp');await p.click('[data-qa="p-j-dpp-d1|0"]');dialogs.length=0;
+  await send({pack:'exam-journal-qpack',v:1,id:'j-notes',add:'j-dpp',addName:'J all',name:'J notes',q:[Q('n1','Class 01 · notes p3'),Q('n2','Class 01 · notes Q2'),Q('n3','Class 02 · notes p9')]});await p.waitForTimeout(200);
+  ok(dialogs.some(d=>/Add 3 questions to your pack "J DPP"/.test(d))&&await p.evaluate(()=>!packs['j-notes']&&packs['j-dpp'].q.length===5&&packs['j-dpp'].name==='J all'&&state.pq.a['p-j-dpp-d1'].r===1),'file with add joins the pack and keeps answers');
+  const n=async v=>{await p.click(`[data-bksr="${v}"]`);return p.evaluate(()=>bankList().length);};
+  ok(await n('dpp')===2&&await n('notes')===3&&await n('')===5,'source filter: DPP, class notes, mixed');
+  await p.click('[aria-label="Question source"] [data-bkrnd]');ok(await p.evaluate(()=>bk.rnd),'random order switch by the source filter');
+  await n('notes');await p.selectOption('#bkEx','');ok(await p.evaluate(()=>bankList().length===bankQ().length),'source filter only counts inside Your packs');
+  await p.evaluate(()=>{Object.assign(bk,{sr:'',rnd:false,ro:null});});await p.click('[data-pkdel="j-dpp"]');}
  // packs in the account: split into docs under the 1 MB limit, rebuilt from docs, stale docs and removal deleted (fake Firestore)
  ok(await p.evaluate(async()=>{const st={},del=[];const sm=mode,sd=db;mode='db';db={doc:path=>({set:d=>{st[path]=JSON.parse(JSON.stringify(d));return Promise.resolve();},delete:()=>{del.push(path);delete st[path];return Promise.resolve();}})};
   const mk=n=>({pack:'exam-journal-qpack',id:'big',name:'Big',q:Array.from({length:n},(_,i)=>({id:'q'+i,m:'rcc',k:1,q:'Q'+i,o:['a','b','c','d'],a:i%4}))});
