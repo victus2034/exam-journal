@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-20.41">
+<meta name="app-version" content="2026-12-22.42">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -963,8 +963,8 @@ function loadBank(){if(bankQ())return Promise.resolve();if(bankLoad)return bankL
  bankLoad=new Promise(res=>{const sc=document.createElement("script");sc.src="pyq.js?v="+encodeURIComponent(appVer());sc.onload=()=>res();sc.onerror=()=>{bankLoad=null;res();};document.head.appendChild(sc);}).then(()=>{bankIdx();renderAll();});return bankLoad;}
 let bankBy={};function bankIdx(){bankBy={};(bankQ()||[]).forEach(q=>{const t=bankBy[q.m]||(bankBy[q.m]={n:0,k:{}});t.n++;if(q.k!=null)t.k[q.k]=(t.k[q.k]||0)+1;});}
 const EXQ={sscje:"SSC JE",rrbje:"RRB JE",gate:"GATE CE",csphclje:"CSPHCL JE",dsssbae:"DSSSB AE",nhpcje:"NHPC JE",dpp:"Your packs"};
-// nu: ""|"num"|"thy" type filter; paper: exam paper in progress or done (see EXAM PAPER); pneg: negative marking picked for the next paper; prv: review filter on the result
-const bk={ex:"",y:"",ar:"",m:"",k:null,nu:"",st:"all",i:0,rnd:false,ro:null,kp:null,shown:{},sel:{},mode:"prac",test:null,paper:null,pneg:0.25,prv:"all"};
+// nu: ""|"num"|"thy" type filter; sr: ""|"dpp"|"notes"|"other" where a pack question came from (only used with "Your packs"); paper: exam paper in progress or done (see EXAM PAPER); pneg: negative marking picked for the next paper; prv: review filter on the result
+const bk={ex:"",y:"",ar:"",m:"",k:null,nu:"",sr:"",st:"all",i:0,rnd:false,ro:null,kp:null,shown:{},sel:{},mode:"prac",test:null,paper:null,pneg:0.25,prv:"all"};
 // Numerical vs theory. Numerical = you work the answer out from values given in the question; theory = facts, definitions and recalled standard values.
 // Rule, checked by hand on 150 bank questions (about 96% right): code and grade names (IS 456, M20, Fe415, Class 1) and years don't count as values;
 // numerical when the question gives a value and 3+ options are numbers, or it gives 2+ values with units (or rupee amounts). A question can override with nu:1 or nu:0.
@@ -978,14 +978,16 @@ function nuCalc(q){const t=NU_STRIP(q.q),v=(t.match(NU_V)||[]).length,no=q.o.fil
  return (no>=3&&v>=1)||(v>=2&&no>=2&&NU_ASK.test(q.q))||(v>=3&&no>=3)||((t.match(NU_U)||[]).length+(String(q.q).match(/₹\s?[\d,]+/g)||[]).length)>=2;}
 let nuMemo=new Map();
 const isNumQ=q=>{if(q.t==="nat")return true;if(q.nu===0||q.nu===1)return !!q.nu;let v=nuMemo.get(q.id);if(v==null){v=nuCalc(q);nuMemo.set(q.id,v);}return v;};
+// Where a pack question came from, read from its source line: class notes ("… · notes p12"), a DPP sheet ("… DPP 01 · Q3"), or anything else.
+const packSrc=q=>/ · notes (p|Q)\d/.test(q.sh)?"notes":/\bDPPs?\b/i.test(q.sh)||/^p-[a-z0-9-]*dpp/.test(q.id)?"dpp":"other";
 // skip: filter names to leave out (used to count what each filter choice would give)
 function bankList(skip){const Q=bankQ()||[],A=state.pq.a,B=state.pq.bm,sk=f=>!!skip&&skip.includes(f);
- return Q.filter(q=>(!bk.ex||q.ex===bk.ex)&&(!bk.y||String(q.y)===bk.y)&&(sk("ar")||!bk.ar||AREA_OF[q.m]===bk.ar)&&(sk("m")||!bk.m||q.m===bk.m)&&(sk("k")||bk.k==null||q.k===bk.k)&&(sk("nu")||!bk.nu||(bk.nu==="num")===isNumQ(q))&&
+ return Q.filter(q=>(!bk.ex||q.ex===bk.ex)&&(!bk.y||String(q.y)===bk.y)&&(sk("ar")||!bk.ar||AREA_OF[q.m]===bk.ar)&&(sk("m")||!bk.m||q.m===bk.m)&&(sk("k")||bk.k==null||q.k===bk.k)&&(sk("nu")||!bk.nu||(bk.nu==="num")===isNumQ(q))&&(sk("sr")||!bk.sr||bk.ex!=="dpp"||packSrc(q)===bk.sr)&&
   (sk("st")||bk.st==="all"||(bk.st==="new"&&!A[q.id])||(bk.st==="wrong"&&A[q.id]&&!A[q.id].r)||(bk.st==="saved"&&B.includes(q.id))));}
 // Practice list. Questions answered or starred since the filters last changed stay in it, so "Not tried" or "Got wrong" doesn't swap the question
 // away before you read its answer. Random (bk.rnd) walks a shuffled order of the same list, made fresh each time Random is switched on or the
 // filters change; In order keeps its own place (bk.i), so switching Random off carries on where you left off.
-const bkSig=()=>[bk.ex,bk.y,bk.ar,bk.m,bk.k,bk.nu,bk.st].join("|");
+const bkSig=()=>[bk.ex,bk.y,bk.ar,bk.m,bk.k,bk.nu,bk.st,bk.sr].join("|");
 function pracKeep(id){const s=bkSig();if(!bk.kp||bk.kp.s!==s)bk.kp={s,ids:{}};bk.kp.ids[id]=1;}
 function pracList(){const s=bkSig(),L=bankList();if(!bk.kp||bk.kp.s!==s)bk.kp={s,ids:{}};const K=bk.kp.ids,inL=new Set(L.map(q=>q.id));
  const P=Object.keys(K).length?bankList(["st"]).filter(q=>inL.has(q.id)||K[q.id]):L;if(!bk.rnd)return P;
@@ -1032,12 +1034,15 @@ function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.
  // topic list for the picked subject, with how many questions each has under the other filters
  let tk="";if(bk.m&&MODS[bk.m]){const c={};bankList(["k"]).forEach(q=>{if(q.k!=null)c[q.k]=(c[q.k]||0)+1;});const ks=MODS[bk.m].t.map((t,k)=>k).filter(k=>c[k]||k===bk.k);
   tk=`<select id="bkK" aria-label="Topic"><option value="">All topics</option>${ks.map(k=>`<option value="${k}" ${bk.k===k?"selected":""}>${esc(MODS[bk.m].t[k])} (${c[k]||0})</option>`).join("")}</select>`;}
+ // Your packs: DPP, class notes or both, right under the topic, with the same Random switch as the question card
+ let sr="";if(bk.ex==="dpp"){const c={dpp:0,notes:0,other:0},sl=bankList(["sr"]);sl.forEach(q=>c[packSrc(q)]++);
+  sr=`<div class="bkf" role="group" aria-label="Question source"><span class="small muted">Source</span>${[["","DPP + notes mixed",sl.length],["dpp","DPP",c.dpp],["notes","Class notes",c.notes],["other","Other",c.other]].filter(([k,l,n])=>k!=="other"||n||bk.sr===k).map(([k,l,n])=>`<button class="chip" data-bksr="${k}" aria-pressed="${bk.sr===k}">${l} <span class="num">${n}</span></button>`).join("")}${bk.mode==="prac"?`<button class="chip" data-bkrnd="1" aria-pressed="${bk.rnd}">🔀 Random order</button>`:""}</div>`;}
  const nb=bankList(["nu"]),nn=nb.filter(isNumQ).length,AL=bankList(["ar","m","k"]),ac={};AL.forEach(q=>{const a=AREA_OF[q.m];if(a)ac[a]=(ac[a]||0)+1;});
  return `<div class="bkf"><select id="bkEx" aria-label="Exam"><option value="">All exams</option>${Object.entries(EXQ).map(([k,v])=>`<option value="${k}" ${bk.ex===k?"selected":""}>${v}</option>`).join("")}</select>
  <select id="bkY" aria-label="Year"><option value="">All years</option>${ys.map(y=>`<option ${String(y)===bk.y?"selected":""}>${y}</option>`).join("")}</select>
  <select id="bkM" aria-label="Subject"><option value="">All subjects</option>${ms.map(m=>`<option value="${m}" ${bk.m===m?"selected":""}>${esc(MODS[m].n)} (${bankBy[m].n})</option>`).join("")}</select>
  ${tk}</div>
- <div class="bkf" role="group" aria-label="Area"><span class="small muted">Area</span><button class="chip" data-bkar="" aria-pressed="${!bk.ar}">All areas <span class="num">${AL.length}</span></button>${AREAS.filter(([a])=>ac[a]||bk.ar===a).map(([a,n])=>`<button class="chip" data-bkar="${a}" aria-pressed="${bk.ar===a}">${n} <span class="num">${ac[a]||0}</span></button>`).join("")}</div>
+ ${sr}<div class="bkf" role="group" aria-label="Area"><span class="small muted">Area</span><button class="chip" data-bkar="" aria-pressed="${!bk.ar}">All areas <span class="num">${AL.length}</span></button>${AREAS.filter(([a])=>ac[a]||bk.ar===a).map(([a,n])=>`<button class="chip" data-bkar="${a}" aria-pressed="${bk.ar===a}">${n} <span class="num">${ac[a]||0}</span></button>`).join("")}</div>
  <div class="bkf">${[["all","All"],["new","Not tried"],["wrong","Got wrong"],["saved","★ Saved"]].map(([k,l])=>`<button class="chip" data-bkst="${k}" aria-pressed="${bk.st===k}">${l}</button>`).join("")}</div>
  <div class="bkf" role="group" aria-label="Question type">${[["","All types",nb.length],["num","Numerical",nn],["thy","Theory",nb.length-nn]].map(([k,l,n])=>`<button class="chip" data-bknu="${k}" aria-pressed="${bk.nu===k}">${l} <span class="num">${n}</span></button>`).join("")}</div>`;}
 function renderBank(){const el=document.getElementById("bkbody");const Q=bankQ();
@@ -1136,7 +1141,7 @@ function logRun(c,a,ms,ids,label){const jt=document.getElementById("jType");jt.v
 loadPaper();
 const pyqCount=(m,k)=>bankBy[m]&&bankBy[m].k[k]||0;
 /* ---------------- QUESTION PACKS: your own questions (e.g. coaching DPPs), private to you ---------------- */
-// A pack file is JSON {pack:"exam-journal-qpack",v:1,id,name,q:[{id,m,k,q,o:[4],a,s,src}]}. Packs are never part of the public site or pyq.js:
+// A pack file is JSON {pack:"exam-journal-qpack",v:1,id,name,q:[{id,m,k,q,o:[4],a,s,src}]}, plus optional add and addName (see joinPack). Packs are never part of the public site or pyq.js:
 // signed in they live in your account (users/<uid>/qpacks/<id>__<n>, PACK_CHUNK questions a doc, under Firestore's 1 MB doc limit), else on this device.
 const PKEY="ej-qpacks",PACK_CHUNK=200,PID=/^[a-z0-9][a-z0-9-]{0,19}$/;
 let packs={},packDocs={};
@@ -1160,9 +1165,22 @@ function addPack(p){if(packs[p.id]&&!confirm("Replace your pack \""+packs[p.id].
  if(mode==="db"){packs[p.id]=p;packsChanged();packToCloud(p).catch(err);return true;}const prev=packs[p.id];packs[p.id]=p;const ok=savePacksLocal();if(!ok){if(prev)packs[p.id]=prev;else delete packs[p.id];}packsChanged();return ok;}
 function removePack(id){const p=packs[id];if(!p||!confirm("Remove the pack \""+p.name+"\" ("+p.q.length+" questions) from "+(mode==="db"?"your account":"this device")+"? You can import the file again later."))return;
  delete packs[id];if(mode==="db"){Promise.all((packDocs[id]||[]).map(d=>db.doc("qpacks/"+d).delete())).catch(err);}else savePacksLocal();if(bk.ex==="dpp"&&!Object.keys(packs).length)bk.ex="";packsChanged();}
+// A file with add:"<pack id>" joins that pack instead of sitting beside it, so you end up with one pack. The pack keeps its own questions and ids (so your
+// answers stay); a question already added is updated. If the file was imported on its own earlier, that copy's answers and stars move over and it goes away.
+function joinPack(p,to,name){const t=packs[to],nid=id=>"p-"+to+"-"+id.slice(p.id.length+3),by=new Map(t.q.map(q=>[q.id,q])),had=by.size;
+ p.q.forEach(q=>by.set(nid(q.id),{...q,id:nid(q.id)}));const n=by.size-had;
+ if(by.size>5000){alert("That would make a pack of more than 5000 questions. Nothing was imported.");return false;}
+ if(!confirm((n?"Add "+n+" questions to your pack \""+t.name+"\" ("+had+" questions)? You get one pack of "+by.size+".":"Your pack \""+t.name+"\" already has these questions. Update them from this file?")+" Your answers are kept."))return false;
+ const old=packs[p.id],np={id:to,name:String(name||t.name).slice(0,80),q:[...by.values()]},was={...packs};packs[to]=np;delete packs[p.id];
+ if(mode!=="db"&&!savePacksLocal()){packs=was;return false;}
+ if(old){const A=state.pq.a;old.q.forEach(q=>{const k=nid(q.id);if(A[q.id]){if(!A[k])A[k]=A[q.id];delete A[q.id];}});
+  const o=new Set(old.q.map(q=>q.id));state.pq.bm=[...new Set(state.pq.bm.map(id=>o.has(id)?nid(id):id))];savePq();}
+ packsChanged();
+ if(mode==="db"){const gone=old?(packDocs[p.id]||[]):[];packToCloud(np).then(()=>Promise.all(gone.map(d=>db.doc("qpacks/"+d).delete()))).catch(err);}
+ return true;}
 function importPackFile(f){if(!f)return;if(f.size>8e6){alert("That file is too big for a question pack.");return;}const r=new FileReader();
  r.onload=()=>{let x;try{x=JSON.parse(r.result);}catch(e){alert("That file isn't a question pack (it isn't valid JSON).");return;}
-  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}const sk=p.skip;delete p.skip;if(addPack(p)&&sk)alert("Imported "+p.q.length+" questions. "+sk+" were skipped: a repeated id, an unknown subject, not exactly 4 options, an empty question or an answer that isn't 0-3.");};r.readAsText(f);}
+  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}const sk=p.skip;delete p.skip;const to=String(x.add||"");if((to!==p.id&&Object.prototype.hasOwnProperty.call(packs,to)?joinPack(p,to,x.addName):addPack(p))&&sk)alert("Imported "+p.q.length+" questions. "+sk+" were skipped: a repeated id, an unknown subject, not exactly 4 options, an empty question or an answer that isn't 0-3.");};r.readAsText(f);}
 // cloud: chunk docs grouped back into packs
 function packsFromDocs(docs){const by={};packDocs={};docs.forEach(d=>{const m=/^([a-z0-9][a-z0-9-]{0,19})__(\d+)$/.exec(d.id);if(!m)return;(packDocs[m[1]]=packDocs[m[1]]||[]).push(d.id);const x=obj(d.data()),o=by[m[1]]||(by[m[1]]={id:m[1],name:"",parts:[]});o.name=o.name||x.name;o.parts[+m[2]]=Array.isArray(x.q)?x.q:[];});
  packs={};Object.values(by).forEach(o=>{const p=cleanPack({id:o.id,name:o.name,q:[].concat(...o.parts.filter(Boolean))});if(p)packs[p.id]=p;});packsChanged();}
@@ -1463,7 +1481,8 @@ const UPDATES=[
  {v:"2026-12-20.38",n:"Subjects by area",i:["Subjects tab: Area filter (Structural, Geotechnical, Water resources, Transportation, Environmental, Surveying, Building & construction, Non-technical)","PYQ: Area filter that works for Practice, Timed test and Exam paper, so you can give a paper on just one area","A paper or test on one area shows the area name in its result and in the log"]},
  {v:"2026-12-20.39",n:"More PYQs",i:["PYQ bank grows from 1041 to 1433 civil questions, each tagged to a subject and topic","New papers: RRB JE CBT 2 2019 (28 Aug S2, 19 Sep S1, official keys), NHPC JE 2025, CSPHCL JE 2022, DSSSB AE 2024 (answers worked out)","Exam filter now lists NHPC JE, CSPHCL JE and DSSSB AE","New topics: Building construction, Formwork & shoring, Building drawing & CAD (Building Materials) and Engineering economy (CPM). Every civil PYQ now has a topic except one mechanics question"]},
  {v:"2026-12-20.40",n:"GATE CE and answer fixes",i:["Subjects: GATE CE (Civil) added with the revised GATE 2027 syllabus, General Aptitude and Engineering Maths, GATE marks by section and JE-only topics marked","PYQ: practice and papers now handle MSQ (one or more right) and NAT (type a number) questions, 1- and 2-mark questions, and GATE marking","All 2,227 PYQs rechecked: 3 wrong answers fixed in the bank (welding defect, sleeper, shoring) plus a few typos; your PW pack fix comes as a new pack file"]},
- {v:"2026-12-20.41",n:"GATE PYQs",i:["PYQ bank: 452 GATE CE questions from 2022–2026 (2022 set 1, both sets from 2023) with the official IIT keys, tagged by subject and topic","GATE CE now shows in the exam filter, with a full paper per session","Figure-based questions and questions with disputed keys left out"]}
+ {v:"2026-12-20.41",n:"GATE PYQs",i:["PYQ bank: 452 GATE CE questions from 2022–2026 (2022 set 1, both sets from 2023) with the official IIT keys, tagged by subject and topic","GATE CE now shows in the exam filter, with a full paper per session","Figure-based questions and questions with disputed keys left out"]},
+ {v:"2026-12-22.42",n:"Your packs: DPP or class notes",i:["Your packs: pick DPP, class notes or both mixed, right under the topic. It works for Practice, Timed test and Exam paper","A Random order switch sits next to it","A pack file can now join a pack you already have, so everything stays in one pack and your answers are kept"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1915,6 +1934,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.ppneg){bk.pneg=NEGS.map(x=>x[0]).find(v=>String(v)===b.dataset.ppneg)||0;renderBank();}
  else if(b.dataset.pprv){bk.prv=b.dataset.pprv;renderBank();}
  else if(b.dataset.pplog){const t=bk.paper,r=paperScore(t,bankById());logRun(r.c,r.c+r.w,t.done.ms,t.qs,"PYQ exam paper ("+(t.ar?AREA_N[t.ar]+", ":"")+r.n+" Qs, "+fmtMk(r.marks)+" marks, "+negTxt(t.neg)+")");bk.paper=null;savePaper();}
+ else if(b.dataset.bksr!==undefined){bk.sr=b.dataset.bksr;bk.i=0;renderBank();}
  else if(b.dataset.bknu!==undefined){bk.nu=b.dataset.bknu;bk.i=0;renderBank();}
  else if(b.dataset.bkar!==undefined){bk.ar=AREAS.some(a=>a[0]===b.dataset.bkar)?b.dataset.bkar:"";if(bk.ar&&bk.m&&AREA_OF[bk.m]!==bk.ar){bk.m="";bk.k=null;}bk.i=0;renderBank();}
  else if(b.dataset.bm){const [m,k]=b.dataset.bm.split("|");toggleBm(m,+k);}
