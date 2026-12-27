@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-27.43">
+<meta name="app-version" content="2026-12-27.44">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -1173,11 +1173,17 @@ function addPack(p){if(packs[p.id]&&!confirm("Replace your pack \""+packs[p.id].
 function removePack(id){const p=packs[id];if(!p||!confirm("Remove the pack \""+p.name+"\" ("+p.q.length+" questions) from "+(mode==="db"?"your account":"this device")+"? You can import the file again later."))return;
  delete packs[id];if(mode==="db"){Promise.all((packDocs[id]||[]).map(d=>db.doc("qpacks/"+d).delete())).catch(err);}else savePacksLocal();if(bk.ex==="dpp"&&!Object.keys(packs).length)bk.ex="";packsChanged();}
 // A file with add:"<pack id>" joins that pack instead of sitting beside it, so you end up with one pack. The pack keeps its own questions and ids (so your
-// answers stay); a question already added is updated. If the file was imported on its own earlier, that copy's answers and stars move over and it goes away.
-function joinPack(p,to,name){const t=packs[to],nid=id=>"p-"+to+"-"+id.slice(p.id.length+3),by=new Map(t.q.map(q=>[q.id,q])),had=by.size;
- p.q.forEach(q=>by.set(nid(q.id),{...q,id:nid(q.id)}));const n=by.size-had;
+// answers stay); a question already added (same text or same source line) is updated. If the file was imported on its own earlier, that copy's answers and stars move over and it goes away.
+const txtKey=v=>String(v||"").replace(/\s+/g," ").trim().toLowerCase();
+function joinPack(p,to,name){const t=packs[to],by=new Map(t.q.map(q=>[q.id,q])),had=by.size,pre="p-"+to+"-",same=(a,b)=>txtKey(a.q)===txtKey(b.q)||!!a.sh&&a.sh===b.sh;
+ // Each file question gets the pack id of the same question already there (its update), else a free one. Files often reuse ids like 1, 2, 3: an id held by
+ // a different question gets "-2", "-3"… instead of overwriting it (that used to replace the old question and leave its answers on the new one).
+ const map={};let moved=0;p.q.forEach(q=>{const lid=q.id.slice(p.id.length+3);let fin=null,free=null;
+  for(let i=1;i<1000&&!fin;i++){const c=pre+(i===1?lid:lid.slice(0,25)+"-"+i),e=by.get(c);if(e&&same(e,q)&&!Object.values(map).includes(c))fin=c;else if(!e&&!free)free=c;else if(!e)break;}
+  if(!fin){fin=free;if(fin!==pre+lid)moved++;}map[q.id]=fin;by.set(fin,{...q,id:fin});});
+ const nid=id=>map[id]||pre+id.slice(p.id.length+3),n=by.size-had;
  if(by.size>5000){alert("That would make a pack of more than 5000 questions. Nothing was imported.");return false;}
- if(!confirm((n?"Add "+n+" questions to your pack \""+t.name+"\" ("+had+" questions)? You get one pack of "+by.size+".":"Your pack \""+t.name+"\" already has these questions. Update them from this file?")+" Your answers are kept."))return false;
+ if(!confirm((n?"Add "+n+" questions to your pack \""+t.name+"\" ("+had+" questions)? You get one pack of "+by.size+".":"Your pack \""+t.name+"\" already has these questions. Update them from this file?")+(moved?" "+moved+" of them use an id that a different question in the pack already has, so they are added as new questions.":"")+" Your answers are kept."))return false;
  const old=packs[p.id],np={id:to,name:String(name||t.name).slice(0,80),q:[...by.values()]},was={...packs};packs[to]=np;delete packs[p.id];
  if(mode!=="db"&&!savePacksLocal()){packs=was;return false;}
  if(old){const A=state.pq.a;old.q.forEach(q=>{const k=nid(q.id);if(A[q.id]){if(!A[k])A[k]=A[q.id];delete A[q.id];}});
@@ -1490,7 +1496,8 @@ const UPDATES=[
  {v:"2026-12-20.40",n:"GATE CE and answer fixes",i:["Subjects: GATE CE (Civil) added with the revised GATE 2027 syllabus, General Aptitude and Engineering Maths, GATE marks by section and JE-only topics marked","PYQ: practice and papers now handle MSQ (one or more right) and NAT (type a number) questions, 1- and 2-mark questions, and GATE marking","All 2,227 PYQs rechecked: 3 wrong answers fixed in the bank (welding defect, sleeper, shoring) plus a few typos; your PW pack fix comes as a new pack file"]},
  {v:"2026-12-20.41",n:"GATE PYQs",i:["PYQ bank: 452 GATE CE questions from 2022–2026 (2022 set 1, both sets from 2023) with the official IIT keys, tagged by subject and topic","GATE CE now shows in the exam filter, with a full paper per session","Figure-based questions and questions with disputed keys left out"]},
  {v:"2026-12-22.42",n:"Your packs: DPP or class notes",i:["Your packs: pick DPP, class notes or both mixed, right under the topic. It works for Practice, Timed test and Exam paper","A Random order switch sits next to it","A pack file can now join a pack you already have, so everything stays in one pack and your answers are kept"]},
- {v:"2026-12-27.43",n:"Audit fixes 9",i:["Typing a NAT answer and then tapping Save & next, Submit or the palette works on the first tap (the tap was lost)","RRB NTPC: CBT 1 is on now (23–31 Dec), so its date no longer reads as missed"]}
+ {v:"2026-12-27.43",n:"Audit fixes 9",i:["Typing a NAT answer and then tapping Save & next, Submit or the palette works on the first tap (the tap was lost)","RRB NTPC: CBT 1 is on now (23–31 Dec), so its date no longer reads as missed"]},
+ {v:"2026-12-27.44",n:"Joining packs keeps every question",i:["A pack file that joins another pack and reuses ids like 1, 2, 3 no longer overwrites the pack's own questions: different questions are added as new ones","The same question again (same text or source line) still updates its copy, and your answers stay on the right questions"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);

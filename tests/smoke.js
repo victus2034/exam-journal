@@ -399,6 +399,21 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-ppgo="0"]');await p.fill('.natin','7');await p.click('[data-ppgo="1"]');await p.waitForTimeout(150);
  ok(await p.evaluate(()=>bk.paper.cur===1&&bk.paper.pick.w9n===7),'NAT: typed answer + one tap on the palette works');
  await p.evaluate(()=>{bk.paper=null;savePaper();renderBank();});
+ // 27 Dec: a joining file that reuses ids (1, 2) adds its different questions instead of overwriting the pack's
+ {const send=o=>p.setInputFiles('#pkFile',{name:'p.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(o))}),Q=(id,q,src)=>({id,m:'sm',k:0,q,o:['w','x','y','z'],a:0,src});
+  await p.evaluate(()=>{bk.test=null;bk.paper=null;Object.assign(bk,{ex:'',y:'',ar:'',m:'',k:null,st:'all',nu:'',sr:'',rnd:false,mode:'prac'});renderBank();});
+  await send({pack:'exam-journal-qpack',v:1,id:'k1',name:'K',q:[Q('1','Pack one first question','DPP 01 · Q1'),Q('2','Shared second question','DPP 01 · Q2')]});await p.waitForTimeout(200);
+  await p.evaluate(()=>recordAns(bankById()['p-k1-1'],0));dialogs.length=0;
+  const J=q1=>({pack:'exam-journal-qpack',v:1,id:'k2',add:'k1',name:'K2',q:[Q('1',q1,'DPP 02 · Q1'),Q('2','Shared second question','DPP 01 · Q2')]});
+  await send(J('File two first question'));await p.waitForTimeout(200);
+  const snap=()=>p.evaluate(()=>packs.k1.q.map(q=>q.id+'='+q.q).join(' | '));
+  ok(dialogs.some(d=>/Add 1 questions.*1 of them use an id/.test(d))&&(await snap())==='p-k1-1=Pack one first question | p-k1-2=Shared second question | p-k1-1-2=File two first question'&&await p.evaluate(()=>state.pq.a['p-k1-1'].r===1),'join with clashing ids keeps both questions and the answer stays on its own question');
+  await send(J('File two first question'));await p.waitForTimeout(200);ok(await p.evaluate(()=>packs.k1.q.length)===3,'joining the same file again adds nothing');
+  await send(J('File two first question, typo fixed'));await p.waitForTimeout(200);
+  ok(await p.evaluate(()=>packs.k1.q.length===3&&packs.k1.q.find(q=>q.id==='p-k1-1-2').q==='File two first question, typo fixed'),'a fixed question from the same source line updates its copy');
+  await p.reload();await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));
+  ok(await p.evaluate(()=>packs.k1&&packs.k1.q.map(q=>q.id).join()==='p-k1-1,p-k1-2,p-k1-1-2'),'joined pack with new ids survives a reload');
+  await go(p,'bank');await p.click('[data-pkdel="k1"]');}
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
