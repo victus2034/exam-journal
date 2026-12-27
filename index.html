@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-22.42">
+<meta name="app-version" content="2026-12-27.43">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -788,7 +788,7 @@ const EXAMS=[
   def:{date:"",confirmed:false,label:"CGL 2026: Tier 1 held 30 Sep–Oct 2026 · Tier 2 date not announced · CGL 2027 not notified",src:"SSC CGL 2026 notice (21 May 2026) and Tier 1 admission notice (21 Sep 2026)."},note:"Typing test (DEST) applies only to some posts. CGL 2026 adds a Paper III (General Studies: Finance & Economics) for AAO posts."},
  {id:"ntpc",name:"RRB NTPC (Graduate)",t:"non",body:"Railway Recruitment Boards",
   stages:[{n:"CBT 1",d:"GA 40 (incl. basics of computers) · Maths 30 · Reasoning 30 · 90 min",m:["gk","ca","sci","comp","quant","advm","reas"]},{n:"CBT 2",d:"GA 50 (incl. basics of computers) · Maths 35 · Reasoning 35 · 90 min",m:["gk","ca","sci","comp","quant","advm","reas"]},{n:"Typing / CBAT, DV, Medical",d:"Depends on post",m:[]}],
-  def:{date:"2026-12-23",confirmed:false,label:"CEN 06/2026 (Graduate) CBT 1: 23–31 Dec 2026, tentative",src:"RRB tentative CBT 1 schedule for CEN 06/2026 (1 Dec 2026)."},note:"GA has the most weight. Static GK and science are key."},
+  def:{date:"2026-12-23",confirmed:false,label:"CEN 06/2026 (Graduate) CBT 1: being held 23–31 Dec 2026 (tentative schedule) · CBT 2 date not announced",src:"RRB tentative CBT 1 schedule for CEN 06/2026 (1 Dec 2026)."},note:"GA has the most weight. Static GK and science are key."},
  {id:"ibps",name:"IBPS PO / Clerk",t:"non",body:"Institute of Banking Personnel Selection",
   stages:[{n:"Prelims",d:"Quant 35 Qs (30 marks) · Reasoning 35 (40) · English 30 (30) · 60 min",m:["eng","bdi","quant","breas"]},{n:"Mains",d:"Reasoning 40 · GA/Banking/Digital 50 · English 40 · DA&I 40 · 170 Qs, 160 min · Descriptive 25 marks",m:["breas","bdi","quant","eng","bank","ca","desc"]},{n:"Interview (PO only)",d:"",m:[]}],
   def:{date:"",confirmed:false,label:"PO 2026 interviews from 8 Dec 2026 · 2027 calendar not out yet",src:"IBPS CRP PO/MT-XVI interview call letters (2 Dec 2026). IBPS usually posts next year's calendar in January."},note:"PO 2026 mains went to 170 questions (from 145), going by coaching reports; check ibps.in for the 2027 notice. Clerk has no interview. Puzzles and DI decide the cutoff."},
@@ -1026,7 +1026,14 @@ const chkBtn=(q,rev)=>!rev&&qType(q)!=="mcq"?`<div class="bkf"><button class="bt
 function natSet(el){const [at,id]=el.dataset.nat.split("|"),s=el.value.trim(),n=s===""?null:+s;if(s!==""&&!isFinite(n))return;
  if(at==="data-qa"){bk.sel[id]=n;return;}
  const t=at==="data-tqa"?bk.test:at==="data-ppa"?bk.paper:null;if(!t||t.done||!t.qs.includes(id))return;
- if(n==null)delete t.pick[id];else t.pick[id]=n;if(t===bk.paper)savePaper();const y=window.scrollY;renderBank();window.scrollTo(0,y);}
+ if(n==null)delete t.pick[id];else t.pick[id]=n;if(t===bk.paper)savePaper();
+ // the change fires when the box loses focus, i.e. on the press of the button tapped next (Save & next, Submit, the palette): redrawing now would
+ // swap that button out under the finger and lose the tap, so wait until the press ends (the tap then redraws itself)
+ if(natDown){natPend=true;return;}const y=window.scrollY;renderBank();window.scrollTo(0,y);}
+let natDown=false,natPend=false;
+document.addEventListener("pointerdown",()=>{natDown=true;},true);
+document.addEventListener("pointercancel",()=>{natDown=false;},true);
+document.addEventListener("pointerup",()=>{natDown=false;if(natPend)setTimeout(()=>{if(!natPend)return;natPend=false;const y=window.scrollY;renderBank();window.scrollTo(0,y);},0);},true);
 const togSel=(arr,i)=>{const a=Array.isArray(arr)?arr.slice():[];const j=a.indexOf(i);if(j<0)a.push(i);else a.splice(j,1);return a.sort((x,y)=>x-y);};
 // PYQ subject lists (filter, By subject, paper result) are A–Z by name
 const modName=m=>MODS[m]?MODS[m].n:m,byModName=(a,b)=>modName(a).localeCompare(modName(b),"en",{sensitivity:"base"}),bankMods=()=>Object.keys(MODS).filter(m=>bankBy[m]&&(!bk.ar||AREA_OF[m]===bk.ar)).sort(byModName);
@@ -1045,7 +1052,7 @@ function bankFilters(){const Q=bankQ()||[];const ys=[...new Set(Q.filter(q=>!bk.
  ${sr}<div class="bkf" role="group" aria-label="Area"><span class="small muted">Area</span><button class="chip" data-bkar="" aria-pressed="${!bk.ar}">All areas <span class="num">${AL.length}</span></button>${AREAS.filter(([a])=>ac[a]||bk.ar===a).map(([a,n])=>`<button class="chip" data-bkar="${a}" aria-pressed="${bk.ar===a}">${n} <span class="num">${ac[a]||0}</span></button>`).join("")}</div>
  <div class="bkf">${[["all","All"],["new","Not tried"],["wrong","Got wrong"],["saved","★ Saved"]].map(([k,l])=>`<button class="chip" data-bkst="${k}" aria-pressed="${bk.st===k}">${l}</button>`).join("")}</div>
  <div class="bkf" role="group" aria-label="Question type">${[["","All types",nb.length],["num","Numerical",nn],["thy","Theory",nb.length-nn]].map(([k,l,n])=>`<button class="chip" data-bknu="${k}" aria-pressed="${bk.nu===k}">${l} <span class="num">${n}</span></button>`).join("")}</div>`;}
-function renderBank(){const el=document.getElementById("bkbody");const Q=bankQ();
+function renderBank(){natPend=false;const el=document.getElementById("bkbody");const Q=bankQ();
  if(!Q){el.innerHTML=`<div class="panel"><div class="empty">Loading questions…</div></div>`;loadBank();return;}
  if(bk.test){el.innerHTML=testHtml();return;}
  if(bk.paper){const t=bk.paper;if(!t.done&&Date.now()-t.t0>=t.lim){submitPaper();return;}const h=paperHtml();if(h){el.innerHTML=h;if(!t.done)runPaperClock();return;}}
@@ -1482,7 +1489,8 @@ const UPDATES=[
  {v:"2026-12-20.39",n:"More PYQs",i:["PYQ bank grows from 1041 to 1433 civil questions, each tagged to a subject and topic","New papers: RRB JE CBT 2 2019 (28 Aug S2, 19 Sep S1, official keys), NHPC JE 2025, CSPHCL JE 2022, DSSSB AE 2024 (answers worked out)","Exam filter now lists NHPC JE, CSPHCL JE and DSSSB AE","New topics: Building construction, Formwork & shoring, Building drawing & CAD (Building Materials) and Engineering economy (CPM). Every civil PYQ now has a topic except one mechanics question"]},
  {v:"2026-12-20.40",n:"GATE CE and answer fixes",i:["Subjects: GATE CE (Civil) added with the revised GATE 2027 syllabus, General Aptitude and Engineering Maths, GATE marks by section and JE-only topics marked","PYQ: practice and papers now handle MSQ (one or more right) and NAT (type a number) questions, 1- and 2-mark questions, and GATE marking","All 2,227 PYQs rechecked: 3 wrong answers fixed in the bank (welding defect, sleeper, shoring) plus a few typos; your PW pack fix comes as a new pack file"]},
  {v:"2026-12-20.41",n:"GATE PYQs",i:["PYQ bank: 452 GATE CE questions from 2022–2026 (2022 set 1, both sets from 2023) with the official IIT keys, tagged by subject and topic","GATE CE now shows in the exam filter, with a full paper per session","Figure-based questions and questions with disputed keys left out"]},
- {v:"2026-12-22.42",n:"Your packs: DPP or class notes",i:["Your packs: pick DPP, class notes or both mixed, right under the topic. It works for Practice, Timed test and Exam paper","A Random order switch sits next to it","A pack file can now join a pack you already have, so everything stays in one pack and your answers are kept"]}
+ {v:"2026-12-22.42",n:"Your packs: DPP or class notes",i:["Your packs: pick DPP, class notes or both mixed, right under the topic. It works for Practice, Timed test and Exam paper","A Random order switch sits next to it","A pack file can now join a pack you already have, so everything stays in one pack and your answers are kept"]},
+ {v:"2026-12-27.43",n:"Audit fixes 9",i:["Typing a NAT answer and then tapping Save & next, Submit or the palette works on the first tap (the tap was lost)","RRB NTPC: CBT 1 is on now (23–31 Dec), so its date no longer reads as missed"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
