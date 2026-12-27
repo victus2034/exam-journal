@@ -391,6 +391,14 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   await p.waitForTimeout(300);ok(dialogs.slice(d0).some(m=>/Imported 1 questions\. 3 were skipped/.test(m)),'pack import says 3 of 4 skipped');
   ok(await p.evaluate(()=>packs.wk8&&packs.wk8.q.length===1&&!('skip' in packs.wk8)),'pack saved with its 1 good question');}
  ok(await p.evaluate(()=>normalize({plan:{goal:'abc'}}).plan.goal===0&&normalize({plan:{goal:'5'}}).plan.goal===5),'junk daily goal falls back to the default');
+ // week 9 (27 Dec): a typed NAT answer, then one tap on Save & next, both saves the answer and moves on
+ await p.evaluate(()=>{PYQ_DATA.q.push({id:'w9n',ex:'gate',y:2025,sh:'W9',n:1,m:'sm',k:0,t:'nat',q:'NAT week 9',o:[],a:[2,3],s:'',key:'official'},{id:'w9m',ex:'gate',y:2025,sh:'W9',n:2,m:'sm',k:0,q:'MCQ week 9',o:['a','b','c','d'],a:0,s:'',key:'official'});allQ=null;bankIdx();
+  bk.test=null;bk.paper={qs:['w9n','w9m'],ar:'',pick:{},mark:{},seen:{w9n:1},cur:0,t0:Date.now(),lim:600000,neg:-1,done:null};savePaper();});
+ await go(p,'bank');await p.waitForSelector('.natin');await p.fill('.natin','2.5');await p.click('[data-ppnav="1"]');await p.waitForTimeout(150);
+ ok(await p.evaluate(()=>bk.paper.cur===1&&bk.paper.pick.w9n===2.5),'NAT: typed answer + one tap on Save & next saves it and moves on');
+ await p.click('[data-ppgo="0"]');await p.fill('.natin','7');await p.click('[data-ppgo="1"]');await p.waitForTimeout(150);
+ ok(await p.evaluate(()=>bk.paper.cur===1&&bk.paper.pick.w9n===7),'NAT: typed answer + one tap on the palette works');
+ await p.evaluate(()=>{bk.paper=null;savePaper();renderBank();});
  ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
  // version + changelog in step
  const v=await p.getAttribute('meta[name=app-version]','content');ok(await p.evaluate(v=>UPDATES[UPDATES.length-1].v===v,v),'UPDATES has an entry for '+v);
