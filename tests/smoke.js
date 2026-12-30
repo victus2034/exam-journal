@@ -370,8 +370,19 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(await p.$$eval('#sgbox [data-sgm]',L=>L.filter(c=>!c.checked).every(c=>c.disabled)),'goal: a 4th subject cannot be picked');
  await p.click('#sgbox [data-sgx=start]');ok(await p.evaluate(()=>state.plan.sg&&state.plan.sg.m.length===3),'goal: saved with 3 subjects');
  ok(/Day 1 of \d+/.test(await p.textContent('#ogoal')),'goal card shows the day count');
+ // 31 Dec: a long "Next:" topic made the card wider than the phone and cut off Edit, the day blocks, the counts and Done
+ for(const w of [393,320]){await p.setViewportSize({width:w,height:844});ok(await p.evaluate(()=>{const c=document.querySelector('.sgcard').getBoundingClientRect(),L=[...document.querySelectorAll('.sgcard [data-sg],.sgcard .segs i,.sgcard .sgsub,.sgcard .sgsub .num,.sgcard [data-sgdone]')].map(e=>e.getBoundingClientRect());return c.right<=innerWidth&&L.length>=10&&L.every(r=>r.width>0&&r.left>=c.left&&r.right<=c.right);}),w+'px phone: Edit, day blocks, counts and Done all fit inside the goal card');}
+ await p.setViewportSize({width:1280,height:720});
  await p.click('#ogoal [data-sg]');await p.click('#sgbox [data-sgx=end]');ok(await p.evaluate(()=>state.plan.sg===null),'goal: end goal');
  await p.setViewportSize({width:390,height:844});ok(await p.isVisible('#qlBtn'),'phone: + button shows in the bottom bar');
+ // 31 Dec: the + sat between Subjects and PYQ, left of the middle. Now five equal tabs in a row, then the +
+ for(const w of [430,393,360,320]){await p.setViewportSize({width:w,height:844});const bad=[];
+  for(const t of ['overview','syllabus','bank','journal','more']){await go(p,t);const e=await p.evaluate(t=>{const R=e=>e.getBoundingClientRect(),n=R(document.querySelector('nav.tabs')),T=[...document.querySelectorAll('nav.tabs [role=tab]')],r=T.map(R),q=R(document.getElementById('qlBtn')),on=T.filter(b=>b.getAttribute('aria-selected')==='true'),near=(a,b,d=1)=>Math.abs(a-b)<=d,mid=x=>x.left+x.width/2;
+    if(on.length!==1||on[0].dataset.tab!==t)return 'selection';if(!r.every(x=>near(x.width,r[0].width)&&near(x.top,r[0].top)))return 'tabs not equal';if(!r.every((x,i)=>!i||near(x.left,r[i-1].right)))return 'tabs not in one row';
+    if(q.left<r[4].right)return '+ not after More';if(!near(q.top+q.height/2,n.top+n.height/2))return '+ not level';if(!near(n.left,innerWidth-n.right))return 'bar not centred';
+    const s=R(on[0]);if(!near(s.top-n.top,n.bottom-s.bottom))return 'highlight not level';if(![...on[0].children].every(c=>near(mid(R(c)),mid(s))))return 'icon or label off centre';return '';},t);if(e)bad.push(t+': '+e);}
+  ok(!bad.length,w+'px phone: bottom bar lines up on all five tabs '+bad.join(', '));}
+ await p.setViewportSize({width:390,height:844});
  const nq=await p.evaluate(()=>state.journal.length);await p.click('#qlBtn');await p.click('#qlbox [data-qlset="2"]');await p.click('#qlbox [data-qlx=save]');
  ok(await p.evaluate(n=>state.journal.length===n+1&&!document.getElementById('qlbox'),nq),'quick log: + saves a 2h session');
  for(const t of ['overview','journal','ready','expref','insights']){await go(p,t);ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'phone: new look '+t+' fits the screen');}

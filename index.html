@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-30.46">
+<meta name="app-version" content="2026-12-31.47">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -286,7 +286,7 @@ textarea{min-height:62px;resize:vertical}
 .btn.danger{border-color:var(--bad);background:var(--bad);color:var(--surface)}
 .toast{font-size:.85rem;color:var(--ok)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.filters select{width:auto}
+.filters select{width:auto;max-width:100%}
 .ledger{display:grid;gap:10px}
 .entry{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
 .entry .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -464,16 +464,16 @@ table.sts td .lnk{text-align:left;padding:0}
 @keyframes ejfall{0%{transform:translateY(-14px) rotate(0);opacity:0}20%{opacity:1}100%{transform:translateY(26px) rotate(160deg);opacity:0}}
 .rise{animation:ejrise .45s ease-out both}
 @media (prefers-reduced-motion:reduce){.rise,.rbar i,.sheetbox,.conf i{animation:none!important}}
-/* tab bar: icons, and a round + that opens quick log */
+/* tab bar: icons, and a round + that opens quick log. The + sits after the last tab: with five tabs it can never be in the middle */
 nav.tabs [role=tab] .ti{display:none}
 nav.tabs button.navplus{display:none;padding:0;border:0;background:var(--fg);color:var(--bg);width:40px;height:40px;border-radius:50%;place-items:center;cursor:pointer;flex:0 0 auto;align-self:center;margin:0 6px}
 nav.tabs .navplus svg{width:20px;height:20px}
 @media (max-width:700px){
  nav.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-radius:999px;padding:5px;align-items:center;box-shadow:0 8px 24px rgba(16,20,27,.16)}
- nav.tabs [role=tab]{display:grid;justify-items:center;gap:1px;border-top:0!important;border-radius:999px;padding:6px 2px;font-size:.68rem;min-width:0}
+ nav.tabs [role=tab]{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:1px;border-top:0!important;border-radius:999px;padding:6px 2px;font-size:.68rem;min-width:0}
  nav.tabs [role=tab] .ti{display:block;width:20px;height:20px}
  nav.tabs [role=tab][aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
- nav.tabs button.navplus{display:grid;flex:0 0 auto;width:46px;height:46px;margin:0 2px;padding:0;border:0}
+ nav.tabs button.navplus{display:grid;flex:0 0 auto;width:46px;height:46px;margin:0 2px 0 4px;padding:0;border:0}
  .wrap{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 }
 /* Today hero + tiles */
@@ -497,9 +497,9 @@ button.tile{cursor:pointer}
 .sgcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px dashed var(--line);background:var(--surface);color:var(--fg);border-radius:20px;padding:14px 16px;cursor:pointer;font:inherit}
 .sgcta>span:nth-child(2){display:grid;flex:1;min-width:0}.sgcta .small{color:var(--muted)}
 .sgi{width:38px;height:38px;border-radius:12px;background:var(--p-teal);display:grid;place-items:center;flex:0 0 auto}
-.sgcard{background:var(--p-teal);color:var(--p-ink);border-radius:26px;padding:18px;display:grid;gap:12px;min-width:0;position:relative;overflow:hidden}
+.sgcard{background:var(--p-teal);color:var(--p-ink);border-radius:26px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;position:relative;overflow:hidden}
 .segs{display:flex;gap:3px}.segs i{flex:1;height:10px;border-radius:4px;background:var(--surface)}.segs i.on{background:var(--non)}
-.sgsub{background:var(--surface);color:var(--fg);border-radius:18px;padding:12px 14px;display:grid;gap:6px}
+.sgsub{background:var(--surface);color:var(--fg);border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .sgsub .bar{border:0;height:8px;border-radius:4px}.sgsub .bar i{background:var(--non);border-radius:4px}
 .sgnext{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.84rem}
 .sgnext span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -575,10 +575,10 @@ button.tile{cursor:pointer}
  <nav class="tabs" role="tablist" aria-label="Sections">
   <button role="tab" id="t-overview" aria-selected="true" aria-controls="v-overview" tabindex="0" data-tab="overview"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Today</span></button>
   <button role="tab" id="t-syllabus" aria-selected="false" aria-controls="v-syllabus" tabindex="-1" data-tab="syllabus"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span>Subjects</span></button>
-  <button class="navplus" id="qlBtn" data-ql="1" aria-label="Log a session" title="Log a session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button role="tab" id="t-bank" aria-selected="false" aria-controls="v-bank" tabindex="-1" data-tab="bank"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 2 2 4-4M8 16h8"/></svg><span>PYQ</span></button>
   <button role="tab" id="t-journal" aria-selected="false" aria-controls="v-journal" tabindex="-1" data-tab="journal"><svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span>Log</span></button>
   <button role="tab" id="t-more" aria-selected="false" aria-controls="v-more" tabindex="-1" data-tab="more"><svg class="ti" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>More</span></button>
+  <button class="navplus" id="qlBtn" data-ql="1" aria-label="Log a session" title="Log a session"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
  </nav>
 
  <!-- TODAY: next exam, this week, today's plan day, revision due, one non-tech topic. Nothing else. -->
@@ -1555,7 +1555,8 @@ const UPDATES=[
  {v:"2026-12-27.43",n:"Audit fixes 9",i:["Typing a NAT answer and then tapping Save & next, Submit or the palette works on the first tap (the tap was lost)","RRB NTPC: CBT 1 is on now (23–31 Dec), so its date no longer reads as missed"]},
  {v:"2026-12-27.44",n:"Joining packs keeps every question",i:["A pack file that joins another pack and reuses ids like 1, 2, 3 no longer overwrites the pack's own questions: different questions are added as new ones","The same question again (same text or source line) still updates its copy, and your answers stay on the right questions"]},
  {v:"2026-12-30.45",n:"Counted weightage",i:["Subject and topic weightage now comes from counting the last 5 years of papers. SSC JE, RRB JE, GATE CE and MPESB each show their own figures, with a line on what they rest on. MPESB is one website's count (*); MPPSC AE and FCI JE are still estimates (~)","Biggest changes: RRB JE Building Materials 42 of 100 (was ~16) and Surveying 4 (was ~11), MPESB Soil 19 (was ~10), SSC JE Structural Analysis 0 (was 3) and Irrigation 7 (was 5)","Today, Readiness, High-weight list, topic demand and Exam paper use the picked exam's own weights. Your day plan, progress and packs are unchanged"]},
- {v:"2026-12-30.46",n:"Day plan: MPESB subjects first",i:["31 Dec to 16 Jan now covers Soil, Hydrology, Irrigation, Environmental and Transportation, then a day of engineering mechanics, a mixed PYQ test and a revision day. All their High topics come before 20 Jan. The order rests on one website's count of 4 MPESB papers","Building Materials, Estimating and Surveying move to 21 Jan – 11 Feb, before MPPSC AE. The smaller topics left over come after 14 Feb. Exam days, days 1–16 and the 121-day length are the same","Six topics the plan used to skip now have a day, like building construction, the biggest RRB JE topic. Study plan shows both date blocks when a subject is split. Your progress, log and packs are unchanged"]}
+ {v:"2026-12-30.46",n:"Day plan: MPESB subjects first",i:["31 Dec to 16 Jan now covers Soil, Hydrology, Irrigation, Environmental and Transportation, then a day of engineering mechanics, a mixed PYQ test and a revision day. All their High topics come before 20 Jan. The order rests on one website's count of 4 MPESB papers","Building Materials, Estimating and Surveying move to 21 Jan – 11 Feb, before MPPSC AE. The smaller topics left over come after 14 Feb. Exam days, days 1–16 and the 121-day length are the same","Six topics the plan used to skip now have a day, like building construction, the biggest RRB JE topic. Study plan shows both date blocks when a subject is split. Your progress, log and packs are unchanged"]},
+ {v:"2026-12-31.47",n:"Bottom bar and goal card",i:["Phone: Today, Subjects, PYQ, Log and More now sit in one evenly spaced row, with the + button at the right end. The + was stuck left of the middle","Subject goal card fits the phone screen, so Edit, every day block, the topic counts and the Done buttons all show","Your goal, progress, log and packs are unchanged"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
