@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw new Error('audit: cannot find '+a);return html.slice(i,j);};
-const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,AREAS,examMods,topicExams,WX,WT,WP1,TWS,TW,EXW,GATECIV,wtOf,wtNum,topicDem,examsOf})';
+const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,AREAS,examMods,topicExams,WX,WT,WP1,TWS,TW,EXW,GATECIV,wtOf,wtNum,topicDem,examsOf,TRACKS,PLAN0,DAYPLAN})';
 const D=vm.runInNewContext(code,{});
 D.EXQ=vm.runInNewContext('('+cut('const EXQ=',';\n').slice(10)+')',{});
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
@@ -26,6 +26,22 @@ for(const m in D.MODS){const M=D.MODS[m];
  if(D.DRV[m])ok(D.DRV[m].ch.length<=M.t.length,m+': Drive chapter links fit the topic list');}
 {const g=D.EXAMS.find(e=>e.id==='gatece');ok(!!g&&['ga','emath'].every(m=>D.examMods(g).includes(m))&&!D.examMods(g).includes('hm'),'GATE CE exam lists GA and maths, not Hydraulic Machines');
  ok(['ga','emath'].every(m=>D.GUIDE[m]),'GATE-only subjects have a Guide entry');}
+// day plan: exam days on their dates, nothing lost, tests after their topics, MPESB's biggest subjects before MPESB
+{const P=D.DAYPLAN,day=i=>new Date(Date.parse(D.PLAN0+'T00:00:00Z')+i*864e5).toISOString().slice(0,10),def=id=>D.EXAMS.find(e=>e.id===id).def.date,xs=P.map((d,i)=>d[0]==='X'?i:-1).filter(i=>i>=0);
+ ok(P.length===121&&xs.map(i=>i+1).join()==='37,62','day plan: 121 days, exam days on Day 37 and 62');
+ ok(day(xs[0])===def('mpesb')&&/^MPESB/.test(P[xs[0]][3])&&day(xs[1])===def('mppscae')&&/^MPPSC AE/.test(P[xs[1]][3]),'day plan: exam days match the MPESB and MPPSC AE dates ('+xs.map(day).join(', ')+')');
+ ok(P.every(d=>(D.CIVIL.includes(d[0])&&d[1].every(k=>D.MODS[d[0]].t[k]))||('RX'.includes(d[0])&&d[3])),'day plan: every day points at real topics, or has a note');
+ ok(JSON.stringify(P.slice(0,16).map(d=>[d[0],...d[1]]))==='[["sm",0,1],["sm",2],["sm",3],["sm",4],["sm",4],["sm",5,6],["sm",7],["sm",8],["sm",9,10],["sm",11],["sm",12,13],["sm",14,15],["sm",16,17],["sm"],["bm",0],["bm",1]]','day plan: days 1–16 (already studied) stay as they were');
+ const n={},at={};P.forEach((d,i)=>{if(d[2]!=='p')d[1].forEach(k=>{const id=d[0]+' '+k;n[id]=(n[id]||0)+1;at[id]=i;});});
+ const miss=[],twice=Object.keys(n).filter(k=>n[k]>1);for(const m of D.CIVIL)D.MODS[m].t.forEach((_,k)=>{if(!n[m+' '+k]&&D.topicExams(m,k).some(e=>e!=='gatece'))miss.push(m+' '+k);});
+ ok(!miss.length&&!twice.length,'day plan: every topic a JE/AE exam asks has exactly one day'+(miss.length?' — missing '+miss.join(', '):'')+(twice.length?' — twice '+twice.join(', '):''));
+ ok(P.every(d=>d[1].length<=4),'day plan: at most 4 topics a day');
+ const late=[];P.forEach((d,i)=>{if(d[2]==='t')for(const id in at)if(id.split(' ')[0]===d[0]&&at[id]>i&&d[0]!=='sm')late.push(id);});ok(!late.length,'day plan: each PYQ test comes after all its topics'+(late.length?' — '+late.join(', '):''));
+ const five=['soil','hyd','irr','env','trans'],W=D.WT.mpesb,left=five.flatMap(m=>D.MODS[m].t.map((_,k)=>k).filter(k=>D.TD[m][k]==='H'&&at[m+' '+k]>xs[0]).map(k=>m+' '+k));
+ ok(!left.length,'day plan: every High topic of the big MPESB subjects comes before MPESB'+(left.length?' — '+left.join(', '):''));
+ const note=D.TRACKS.tech.phases[0].note,t=five.reduce((a,m)=>a+W[m],0);ok(Math.abs(t-(+(note.match(/about (\d+) of 100/)||[])[1]))<=1&&/one website's count/.test(note),'day plan: Phase 1 note matches the MPESB weights ('+t+') and says what they rest on');
+ const tr=D.TRACKS.tech.phases.flatMap(p=>p.m);ok(tr.length===D.CIVIL.length&&new Set(tr).size===tr.length&&D.CIVIL.every(m=>tr.includes(m)),'phases list every civil subject once');
+ const first=[...new Set(P.map(d=>d[0]).filter(m=>D.CIVIL.includes(m)))],ph=i=>D.TRACKS.tech.phases[i].m;ok(ph(0).every(m=>P.findIndex(d=>d[0]===m)<xs[0])&&ph(1).every(m=>P.findIndex((d,i)=>i>15&&d[0]===m)>xs[0]&&P.findIndex((d,i)=>i>15&&d[0]===m)<xs[1])&&first.length===D.CIVIL.length,'phases 1 and 2 match the days before each exam');}
 // weightage: every technical exam has a weight for each of its civil subjects, names its source, and adds up to the paper
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 for(const e of D.EXAMS.filter(e=>e.t==='tech')){const X=D.WX[e.id],W=D.WT[e.id]||{};

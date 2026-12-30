@@ -396,6 +396,16 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   await p.click('#owt li [data-open]');ok(await p.evaluate(()=>curExam==='rrbje'&&openMods.has('bm')),'tapping a bar opens the subject in that exam');
   await p.evaluate(()=>setPlan({exo:['cgl','gatece']}));await go(p,'overview');ok(/GATE CE/.test(await p.textContent('#owt')),'Today bars: a non-tech main exam falls back to the next technical one');
   await p.evaluate(()=>{setPlan({exo:[]});openMods.clear();curExam='sscje';});}
+ // week 10b (30 Dec): MPESB-first day plan. Days 1–16 and saved progress stay; a split subject shows both date blocks
+  {const keep=await p.evaluate(()=>{const k=JSON.stringify([state.progress,state.plan.dayStart||'']);state.plan.dayStart=addDays(iso(today()),-15);saveLocal();return k;});const T=()=>p.textContent('#todayplan'),at=async n=>{await p.evaluate(n=>{state.plan.dayStart=addDays(iso(today()),1-n);saveLocal();},n);await go(p,'more');await go(p,'overview');return T();};
+   const d16=await at(16),d17=await at(17),d34=await at(34),d35=await at(35),d38=await at(38);
+   ok(/Day 16 of 121/.test(d16)&&/Building MaterialsBricks/.test(d16.replace(/\s+/g,' ').replace('Materials ','Materials'))&&/Tomorrow: Geotechnical Engineering/.test(d16),'day plan: Day 16 is still Bricks, Soil comes next');
+   ok(/Day 17 of 121/.test(d17)&&(await at(17),await p.textContent('#todayplan .unr .nm')).startsWith('Origin of soils')&&/Engineering mechanics/.test(d34)&&/Timed mixed test/.test(d35)&&/Masonry/.test(d38),'day plan: soil from Day 17, mixed test before MPESB, Building Materials from Day 38');
+   await p.evaluate(()=>{state.plan.dayStart='';saveLocal();});await go(p,'guide');await p.click('[data-track=tech]');
+   const row=n=>p.$$eval('#gseq tbody tr',(r,n)=>{const x=r.find(t=>t.children[1].textContent.startsWith(n));return x.children[5].innerHTML;},n);
+   ok(/^31 Dec → 5 Jan<br>15 Feb → 18 Feb$/.test(await row('Geotechnical'))&&/^29 Dec → 30 Dec<br>21 Jan → 30 Jan$/.test(await row('Building Materials'))&&/^15 Dec → 28 Dec<br>17 Jan$/.test(await row('Strength'))&&/^31 Jan → 4 Feb$/.test(await row('Estimating')),'Study plan shows both date blocks of a split subject ('+await row('Geotechnical')+')');
+   ok(/Phase 1 · Before MPESB/.test(await p.textContent('#gphases'))&&/one website's count of 4 papers/.test(await p.textContent('#gphases'))&&/Day 37 \(20 Jan 2027\) · MPESB/.test(await p.textContent('#gplan'))&&/Day 62 \(14 Feb 2027\) · MPPSC AE/.test(await p.textContent('#gplan')),'Study plan: phases say what the order rests on; exam days on their dates');
+   ok(await p.evaluate(k=>{const [a,b]=JSON.parse(k);state.plan.dayStart=b;saveLocal();return JSON.stringify(state.progress)===JSON.stringify(a);},keep),'day plan: progress untouched');}
  // week 8 (20 Dec): log a test with nothing answered, sane PYQ accuracy, pack import skips told, junk daily goal
  await p.evaluate(()=>{bk.paper=null;savePaper();bk.test=null;Object.assign(bk,{ex:'',y:'',m:'',k:null,st:'all',nu:'',mode:'test'});});
  await go(p,'bank');await p.click('[data-bktest]');await p.click('[data-bksubmit]');await p.click('[data-bklog]');
