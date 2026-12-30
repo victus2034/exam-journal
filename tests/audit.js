@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);if(i<0||j<0)throw new Error('audit: cannot find '+a);return html.slice(i,j);};
-const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,AREAS,examMods,topicExams})';
+const code=cut('const MODS={','const LKEY')+'\n'+cut('const EXS=','function cmRows')+'\n;({MODS,EXAMS,GUIDE,TD,TEX,TNT,DRV,EXS,CIVIL,AREAS,examMods,topicExams,WX,WT,WP1,TWS,TW,EXW,GATECIV,wtOf,wtNum,topicDem,examsOf})';
 const D=vm.runInNewContext(code,{});
 D.EXQ=vm.runInNewContext('('+cut('const EXQ=',';\n').slice(10)+')',{});
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
@@ -26,7 +26,21 @@ for(const m in D.MODS){const M=D.MODS[m];
  if(D.DRV[m])ok(D.DRV[m].ch.length<=M.t.length,m+': Drive chapter links fit the topic list');}
 {const g=D.EXAMS.find(e=>e.id==='gatece');ok(!!g&&['ga','emath'].every(m=>D.examMods(g).includes(m))&&!D.examMods(g).includes('hm'),'GATE CE exam lists GA and maths, not Hydraulic Machines');
  ok(['ga','emath'].every(m=>D.GUIDE[m]),'GATE-only subjects have a Guide entry');}
-for(const m of D.CIVIL)ok(D.GUIDE[m]&&typeof D.GUIDE[m].wt==='number',m+': has a Guide weight');
+// weightage: every technical exam has a weight for each of its civil subjects, names its source, and adds up to the paper
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+for(const e of D.EXAMS.filter(e=>e.t==='tech')){const X=D.WX[e.id],W=D.WT[e.id]||{};
+ ok(!!X&&['','web','est'].includes(X.k)&&/count|estimate/i.test(X.s)&&(X.k==='est')===/^Estimate/.test(X.s),e.id+': weightage says what it rests on ('+(X?X.k||'counted':'none')+')');
+ const miss=D.examMods(e).filter(m=>D.CIVIL.includes(m)||e.id==='gatece').filter(m=>!Number.isFinite(W[m])||W[m]<0);
+ ok(!miss.length,e.id+': every civil subject has a weight'+(miss.length?' — missing '+miss.join(', '):''));
+ ok(Math.abs(sum(W)-X.n)<1,e.id+': weights add up to '+X.n+' ('+sum(W).toFixed(1)+')');
+ const bad=D.CIVIL.filter(m=>D.EXW[e.id][m]&&e.id!=='mpdept'&&(X.k==='est')!==/^~/.test(D.EXW[e.id][m][0]));ok(!bad.length,e.id+': "~" marks estimates only'+(bad.length?' — '+bad.join(', '):''));}
+ok(Math.abs(sum(D.WP1)-100)<1&&D.CIVIL.every(m=>Number.isFinite(D.WP1[m])),'SSC JE Paper 1 weights add up to 100');
+for(const e in D.TW){const bad=[];for(const m in D.TW[e]){const L=D.TW[e][m];if(L.length!==D.MODS[m].t.length||L.some(v=>!Number.isFinite(v)||v<0))bad.push(m+': length or value');
+  // topic numbers of RRB JE and GATE come from the same papers as the subject weight, so they must add up to it (rounding: 0.05 a topic)
+  if(e!=='sscje'&&Math.abs(L.reduce((a,b)=>a+b,0)-D.WT[e][m])>0.05*L.length+0.1)bad.push(m+': topics add to '+L.reduce((a,b)=>a+b,0).toFixed(1)+', subject '+D.WT[e][m]);}
+ ok(!bad.length,e+': topic numbers fit the topic lists and subject weights'+(bad.length?' — '+bad.join('; '):''));}
+{const bad=[];for(const e of ['sscje','rrbje'])for(const m in D.TW[e])D.TW[e][m].forEach((v,k)=>{if(v>0&&!D.topicExams(m,k).includes(e))bad.push(e+' '+m+' '+k);});ok(!bad.length,'no topic is marked "Not asked" in an exam whose papers had it'+(bad.length?' — '+bad.join(', '):''));}
+for(const m of D.CIVIL)ok(!!D.GUIDE[m]&&/^SSC JE P2 [\d.]+, P1 [\d.]+ · RRB JE /.test(D.GUIDE[m].wtx)&&!('wt' in D.GUIDE[m]),m+': Study plan weightage text comes from the counts');
 {const all=D.AREAS.flatMap(a=>a[2]),nm=D.AREAS.map(a=>a[1]);
  ok(D.CIVIL.every(m=>all.filter(x=>x===m).length===1)&&all.length===D.CIVIL.length,'areas: every civil subject is in exactly one area');
  ok(all.every(m=>D.MODS[m]&&D.MODS[m].g==='civil'),'areas: only civil subjects');
