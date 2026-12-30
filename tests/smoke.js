@@ -135,7 +135,8 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-bknav="1"]');ok((await qt())==='Question t3','Got wrong: Next still goes on to the next');
  await p.click('[data-bkst=all]');await p.click('[data-bkst=wrong]');ok((await body()).includes('Q 1 / 1')&&(await qt())==='Question t3','Got wrong: answered-right question drops out after the filter changes');
  await p.click('[data-bkst=all]');}
- ok(await p.evaluate(()=>{const L=[];for(let i=0;i<20;i++)L.push({id:'b'+i,m:'bm'},{id:'s'+i,m:'sa'});const P=pickPaper(L,19);return P.length===19&&new Set(P.map(q=>q.id)).size===19&&P.filter(q=>q.m==='bm').length===16;}),'paper mixes subjects by SSC JE weight (16 BMC : 3 TOS)');
+ ok(await p.evaluate(()=>{const L=[];for(let i=0;i<20;i++)L.push({id:'b'+i,m:'bm'},{id:'s'+i,m:'sa'});const P=pickPaper(L,18,'sscje');return P.length===18&&new Set(P.map(q=>q.id)).size===18&&P.filter(q=>q.m==='bm').length===17;}),'paper mixes subjects by SSC JE weight (17 BMC : 1 TOS, never fewer than 1)');
+ ok(await p.evaluate(()=>{const L=[];for(let i=0;i<20;i++)L.push({id:'g'+i,m:'ga'},{id:'s'+i,m:'soil'});const e0=bk.ex;bk.ex='gate';const P=pickPaper(L,29);const s=paperEx();bk.ex=e0;return s==='gatece'&&P.filter(q=>q.m==='ga').length===15;}),'paper with the GATE filter uses GATE marks (15 aptitude : 14 soil)');
  await p.click('[data-bkmode=paper]');ok((await p.$$eval('[data-ppstart]',b=>b.map(x=>x.dataset.ppstart).join()))==='3|4','paper size fits a small bank');
  await p.click('[data-ppneg="0.25"]');await p.click('[data-ppstart="3|4"]');
  ok(await p.evaluate(()=>bk.paper&&bk.paper.qs.length===3&&new Set(bk.paper.qs).size===3&&bk.paper.neg===0.25),'paper starts with 3 different questions');
@@ -263,7 +264,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(await p.evaluate(()=>entryHtml({id:'h',date:'2026-09-15',hours:1.3333333,type:'Study',conf:3},true).includes('>1.33h<')),'hours shown rounded');
  // Mark all done / Reset with a demand filter on: only the shown topics
  await p.evaluate(()=>{curExam='sscje';curSrc='';curDem='';openMods.clear();MODS.rcc.ids.forEach(i=>applyTopic('rcc',i,0));saveMod('rcc');});
- await go(p,'syllabus');await p.click('[data-dem=H]');const nH=await p.evaluate(()=>MODS.rcc.t.filter((_,k)=>topicDem('rcc',k)==='H').length);
+ await go(p,'syllabus');await p.click('[data-dem=H]');const nH=await p.evaluate(()=>MODS.rcc.t.filter((_,k)=>topicDem('rcc',k,'sscje')==='H').length);
  ok((await p.textContent('[data-all=rcc][data-v="2"]'))==='Mark shown done','filtered button says "Mark shown done"');
  await p.click('[data-all=rcc][data-v="2"]');ok(await p.evaluate(()=>modPct('rcc').done)===nH&&nH<17,'filtered Mark done only ticks the '+nH+' shown topics');
  await p.click('[data-all=rcc][data-v="0"]');ok(dialogs.some(d=>/Reset the \d+ topics shown/.test(d))&&(await p.evaluate(()=>modPct('rcc').done))===0,'filtered Reset asks about the shown topics');
@@ -378,6 +379,23 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.setViewportSize({width:1280,height:720});
  await go(p,'expref');const sec=await p.evaluate(()=>exActive()[1]);await p.click(`[data-exmv="${sec}|-1"]`);ok(await p.evaluate(s=>mainExam()===s,sec),'exam preference: ▲ makes it the main exam');
  await p.click('[data-exreset]');await go(p,'insights');ok(/Revision schedule/.test(await p.textContent('#inbody')),'insights renders');
+ // week 10 (30 Dec): counted weightage. Each exam shows its own figures; estimates and one-website counts are marked; a counted 0 keeps the subject on screen
+ {await go(p,'syllabus');const tag=async e=>{await p.selectOption('#exsel',e);return [await p.textContent('[data-mod=bm] .tags'),await p.textContent('#wtsrc')];};
+  const S=await tag('sscje'),R=await tag('rrbje'),M=await tag('mpesb'),A=await tag('mppscae'),G=await tag('gatece');
+  ok(/^Paper 2: 17 of 100 QsPaper 1 \(2026\): 7\.4$/.test(S[0])&&/^41\.7 of 100 Qs$/.test(R[0])&&/^3\* of 100 Qs$/.test(M[0])&&/^~17 of 100 Qs$/.test(A[0])&&/^0\.9 of 100 marks$/.test(G[0]),'weightage: Building Materials differs per exam ('+[S,R,M,A,G].map(x=>x[0]).join(' | ')+')');
+  ok(/^Weightage · Paper 2: Counted/.test(S[1])&&/One website/.test(M[1])&&/^Estimated weightage · Part B: Estimate/.test(A[1])&&/10 official papers/.test(G[1]),'weightage: a line says counted, one website or estimate');
+  await p.selectOption('#exsel','cgl');ok(!(await p.$('#wtsrc')),'weightage: no civil source line on a non-tech exam');
+  await p.evaluate(()=>{curExam='sscje';curDem='';curSrc='';openMods.clear();openMods.add('bm');openMods.add('sa');renderSyllabus();});
+  ok(/3 \/ 100 Qs/.test(await p.textContent('.topic:has([data-m=bm][data-k="8"])'))&&/0 \/ 100 Qs/.test(await p.textContent('.topic:has([data-m=sa][data-k="1"])'))&&/^Paper 2: 0 of 100/.test(await p.textContent('[data-mod=sa] .tags')),'topics show how often the exam asked them, 0 included');
+  ok(await p.evaluate(()=>topicDem('bm',15,'sscje')==='L'&&topicDem('bm',15,'rrbje')==='H'&&topicDem('sa',1,'sscje')==='L'&&topicDem('sa',1,'gatece')==='H'),'topic demand follows the picked exam');
+  await go(p,'ready');const rd=async e=>{await p.click(`[data-rdex="${e}"]`);return p.textContent('#rdbody');};
+  const r1=await rd('rrbje'),r2=await rd('gatece'),r3=await rd('fcije'),r4=await rd('sscje');
+  ok(/of 100 questions covered/.test(r1)&&/Building Materials41\.7 · /.test(r1)&&/of 100 marks covered/.test(r2)&&/General Aptitude \(GATE\)15 · /.test(r2)&&/of 60 questions covered/.test(r3)&&/Building Materials~10 · /.test(r3)&&/Structural Analysis0 · /.test(r4),'Readiness uses the picked exam\'s own weights');
+  ok(await p.evaluate(()=>EXAMS.every(e=>{const r=readyData(e.id);return Number.isFinite(r.cov)&&r.cov>=0&&r.cov<=r.W+1e-9&&(r.civ.length>0)===(e.t==='tech');})),'Readiness numbers are sane for every exam');
+  await p.evaluate(()=>setPlan({exo:['rrbje']}));await go(p,'overview');ok(/Subject weightage · RRB JE CBT 2 technical/.test(await p.textContent('#owt'))&&/Building Materials/.test(await p.textContent('#owt li')),'Today bars follow the main exam');
+  await p.click('#owt li [data-open]');ok(await p.evaluate(()=>curExam==='rrbje'&&openMods.has('bm')),'tapping a bar opens the subject in that exam');
+  await p.evaluate(()=>setPlan({exo:['cgl','gatece']}));await go(p,'overview');ok(/GATE CE/.test(await p.textContent('#owt')),'Today bars: a non-tech main exam falls back to the next technical one');
+  await p.evaluate(()=>{setPlan({exo:[]});openMods.clear();curExam='sscje';});}
  // week 8 (20 Dec): log a test with nothing answered, sane PYQ accuracy, pack import skips told, junk daily goal
  await p.evaluate(()=>{bk.paper=null;savePaper();bk.test=null;Object.assign(bk,{ex:'',y:'',m:'',k:null,st:'all',nu:'',mode:'test'});});
  await go(p,'bank');await p.click('[data-bktest]');await p.click('[data-bksubmit]');await p.click('[data-bklog]');
