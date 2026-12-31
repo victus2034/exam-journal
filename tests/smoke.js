@@ -6,7 +6,7 @@ const ok=(c,msg)=>{console.log((c?'PASS ':'FAIL ')+msg);if(!c)fails++;};
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0])==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d);});});
 // Study plan, Exam dates and Subjects across exams live under More; Backup too.
-const SUB=['guide','common','exams','stats','bookmarks','ready','expref','insights'];
+const SUB=['guide','common','exams','stats','bookmarks','ready','chapwt','expref','insights'];
 async function go(q,t){if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(SUB.includes(t)?`#v-more [data-tab=${t}]`:`[data-tab=${t}]`);}
 async function backup(q){await go(q,'more');await q.click('#bkBtn');}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -407,6 +407,20 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   await p.click('#owt li [data-open]');ok(await p.evaluate(()=>curExam==='rrbje'&&openMods.has('bm')),'tapping a bar opens the subject in that exam');
   await p.evaluate(()=>setPlan({exo:['cgl','gatece']}));await go(p,'overview');ok(/GATE CE/.test(await p.textContent('#owt')),'Today bars: a non-tech main exam falls back to the next technical one');
   await p.evaluate(()=>{setPlan({exo:[]});openMods.clear();curExam='sscje';});}
+ // 31 Dec: Chapter weightage (More): chapters ranked, topics ranked inside, per exam, last 5 years combined
+ {await go(p,'chapwt');ok(await p.isVisible('#v-chapwt'),'chapter weightage opens from More');
+  const first=async e=>{await p.click(`[data-cwex="${e}"]`);return p.textContent('#cwbody details.cwch summary');};
+  ok(/^1\.Building Materials/.test(await first('sscje'))&&/^1\.Building Materials.*41\.8/.test(await first('rrbje'))&&/^1\.General Aptitude.*15 marks/.test(await first('gatece'))&&/^1\.Geotechnical Engineering.*19\.3/.test(await first('mpesb')),'chapter weightage: top chapter per exam');
+  ok(await p.evaluate(()=>CWEX.every(e=>{const D=cwData(e);return D.length>8&&D.every((c,i)=>Number.isFinite(c.v)&&(!i||D[i-1].v>=c.v)&&c.t.every((x,j)=>Number.isFinite(x.v)&&x.v>=0&&(!j||c.t[j-1].v>=x.v)));})),'chapter weightage: every exam sorted, numbers sane');
+  ok(await p.evaluate(()=>{const D=cwData('mpesb');return D.every(c=>!c.t.length||!c.t.some(x=>x.v>0)||Math.abs(c.t.reduce((a,x)=>a+x.v,0)-c.v)<1e-6);}),'MPESB topic split adds up to the chapter figure');
+  ok(await p.evaluate(()=>Math.abs(cwTopic('je','bm',15)-(twOf('sscje','bm',15)+twOf('rrbje','bm',15))/2)<1e-9),'SSC + RRB JE = average of both');
+  await p.click('[data-cwex="sscje"]');await p.click('details.cwch[data-cwm="bm"] summary');await p.waitForSelector('details.cwch[data-cwm="bm"] .cwt');
+  const tv=await p.$$eval('details.cwch[data-cwm="bm"] .cwt .num',e=>e.map(x=>+x.textContent.replace('~','')));
+  ok(tv.length>5&&tv[0]===3&&tv.every((v,i)=>!i||tv[i-1]>=v),'opening a chapter lists its topics, highest first');
+  await p.click('[data-cwmode="tp"]');const all=await p.$$eval('#cwbody .cwt .num',e=>e.map(x=>+x.textContent));ok(all.length>30&&all.every((v,i)=>!i||all[i-1]>=v),'All topics view ranks topics across chapters');
+  await p.click('[data-cwmode="ch"]');await p.click('details.cwch[data-cwm="sm"] summary');await p.waitForSelector('details.cwch[data-cwm="sm"] [data-pyqt]');
+  await p.click('details.cwch[data-cwm="sm"] [data-pyqt="sm|0"]');ok(await p.evaluate(()=>curTab==='bank'&&bk.m==='sm'&&bk.k===0),'PYQ button practises that topic');
+  await p.setViewportSize({width:360,height:740});await go(p,'chapwt');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'360px phone: chapter weightage fits');await p.setViewportSize({width:1280,height:800});}
  // week 10b (30 Dec): MPESB-first day plan. Days 1–16 and saved progress stay; a split subject shows both date blocks
   {const keep=await p.evaluate(()=>{const k=JSON.stringify([state.progress,state.plan.dayStart||'']);state.plan.dayStart=addDays(iso(today()),-15);saveLocal();return k;});const T=()=>p.textContent('#todayplan'),at=async n=>{await p.evaluate(n=>{state.plan.dayStart=addDays(iso(today()),1-n);saveLocal();},n);await go(p,'more');await go(p,'overview');return T();};
    const d16=await at(16),d17=await at(17),d34=await at(34),d35=await at(35),d38=await at(38);

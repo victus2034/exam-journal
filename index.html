@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-31.48">
+<meta name="app-version" content="2026-12-31.49">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -544,6 +544,11 @@ button.tile{cursor:pointer}
 .stk i{display:block;height:100%}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.76rem;color:var(--muted)}
 .leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.cwch{display:grid;gap:6px;padding:12px 14px}.cwch summary{list-style:none;cursor:pointer;display:grid;gap:5px}.cwch summary::-webkit-details-marker{display:none}
+.cwch summary .row{font-size:.9rem;flex-wrap:nowrap}.cwch .rk{color:var(--muted);font-variant-numeric:tabular-nums;min-width:1.6em;display:inline-block}
+.cwch .bar,.cwt .bar{border:0;height:7px;border-radius:4px}.cwch .bar i{background:var(--accent);border-radius:4px}.cwch[open] summary .caret{transform:rotate(90deg)}
+.cwt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:.86rem}
+.cwt .bar{grid-column:1/-1;height:5px}.cwt .bar i{background:var(--non);border-radius:4px}.cwt .dn{color:var(--ok)}.cwt .tm{display:flex;gap:6px;align-items:center;white-space:nowrap}
 .wrow{display:grid;gap:4px}.wrow .row{font-size:.88rem}.wrow .bar{border:0;height:8px;border-radius:4px}.wrow .bar i{border-radius:4px}
 .nextbox{background:var(--p-rose);color:var(--p-ink);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .exr{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
@@ -642,6 +647,7 @@ button.tile{cursor:pointer}
  <section id="v-more" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:10px">
   <div class="menu">
    <button class="mi" data-tab="ready"><span><b>Readiness</b><span class="small muted" id="mi-ready">Weightage-wise completion, numerical and theory topics</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="chapwt"><span><b>Chapter weightage</b><span class="small muted" id="mi-cw">Chapters and their topics by weightage, last 5 years of papers combined</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="expref"><span><b>Exam preference</b><span class="small muted">Put your exams in order, pause the ones you skip</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="insights"><span><b>Insights</b><span class="small muted">Streak, focus timer, weak topics, revision schedule</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="guide"><span><b>Study plan</b><span class="small muted" id="mi-guide">Subject order, weak spots, PYQ counts</span></span><span class="chev" aria-hidden="true">›</span></button>
@@ -664,6 +670,10 @@ button.tile{cursor:pointer}
  <section id="v-ready" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
   <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Readiness</h2></div>
   <div id="rdbody" style="display:grid;gap:14px"></div>
+ </section>
+ <section id="v-chapwt" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
+  <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Chapter weightage</h2></div>
+  <div id="cwbody" style="display:grid;gap:12px"></div>
  </section>
  <section id="v-expref" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
   <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Exam preference</h2></div>
@@ -986,7 +996,7 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDone=false, bookOrder=false, showMat=false;
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
-const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","expref","insights"];
+const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights"];
 function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
 /* ---------------- PYQ BANK ---------------- */
@@ -1558,7 +1568,8 @@ const UPDATES=[
  {v:"2026-12-30.45",n:"Counted weightage",i:["Subject and topic weightage now comes from counting the last 5 years of papers. SSC JE, RRB JE, GATE CE and MPESB each show their own figures, with a line on what they rest on. MPESB is one website's count (*); MPPSC AE and FCI JE are still estimates (~)","Biggest changes: RRB JE Building Materials 42 of 100 (was ~16) and Surveying 4 (was ~11), MPESB Soil 19 (was ~10), SSC JE Structural Analysis 0 (was 3) and Irrigation 7 (was 5)","Today, Readiness, High-weight list, topic demand and Exam paper use the picked exam's own weights. Your day plan, progress and packs are unchanged"]},
  {v:"2026-12-30.46",n:"Day plan: MPESB subjects first",i:["31 Dec to 16 Jan now covers Soil, Hydrology, Irrigation, Environmental and Transportation, then a day of engineering mechanics, a mixed PYQ test and a revision day. All their High topics come before 20 Jan. The order rests on one website's count of 4 MPESB papers","Building Materials, Estimating and Surveying move to 21 Jan – 11 Feb, before MPPSC AE. The smaller topics left over come after 14 Feb. Exam days, days 1–16 and the 121-day length are the same","Six topics the plan used to skip now have a day, like building construction, the biggest RRB JE topic. Study plan shows both date blocks when a subject is split. Your progress, log and packs are unchanged"]},
  {v:"2026-12-31.47",n:"Bottom bar and goal card",i:["Phone: Today, Subjects, PYQ, Log and More now sit in one evenly spaced row, with the + button at the right end. The + was stuck left of the middle","Subject goal card fits the phone screen, so Edit, every day block, the topic counts and the Done buttons all show","Your goal, progress, log and packs are unchanged"]},
- {v:"2026-12-31.48",n:"Daily goal stays at 6h",i:["If you never picked a daily goal, it dropped from 6h to 1h when the app was opened again. It now stays at 6h until you pick one, and a goal stuck at 1h goes back to 6h","A daily goal you picked yourself is unchanged, and so are your progress, log, packs and subject goal"]}
+ {v:"2026-12-31.48",n:"Daily goal stays at 6h",i:["If you never picked a daily goal, it dropped from 6h to 1h when the app was opened again. It now stays at 6h until you pick one, and a goal stuck at 1h goes back to 6h","A daily goal you picked yourself is unchanged, and so are your progress, log, packs and subject goal"]},
+{v:"2026-12-31.49",n:"Chapter weightage",i:["New in More: chapters ranked by weightage, each opening to its topics ranked the same way, from the last 5 years of papers combined","Pick SSC JE, RRB JE, both together, MPESB or GATE CE, or switch to one list of all topics","Each topic shows if you have done it and how many PYQs it has, with a tap to practise"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1739,7 +1750,7 @@ function seqHtml(t){
 function setCur(t,m){setPlan({cur:{...(state.plan.cur||{}),[t]:m}});}
 
 let exTableFocus=false;
-function renderAll(){const R={bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
+function renderAll(){const R={bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,chapwt:renderChapwt,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
 function renderOverview(){document.getElementById("ohero").innerHTML=heroHtml()+tilesHtml();document.getElementById("ogoal").innerHTML=sgHtml();renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
  const L=revDue();document.getElementById("orev").innerHTML=L.length?`<div class="panel" style="gap:4px"><div class="row"><h3>Revise today</h3><span class="small muted">${L.length} due</span></div><div>${revHtml(4)}</div></div>`:"";
  document.getElementById("ocont").innerHTML=contHtml();document.getElementById("oalert").innerHTML=alertHtml(3);document.getElementById("owt").innerHTML=wtHtml();
@@ -1906,6 +1917,37 @@ function renderReady(){const act=exActive(),ids=act.length?act:exOrder();if(!rdE
  if(r.oth.length)h+=`<details class="panel gdet"><summary>${r.civ.length?"Other subjects":"Subjects"} (${r.oth.length})</summary>${r.oth.map(m=>{const p=modPct(m),pc=Math.round(p.done*100/p.total);return `<div class="wrow" style="margin-top:8px"><div class="row"><button class="lnk" data-open="${m}" style="text-align:left"><b>${esc(MODS[m].n)}</b></button><span class="num">${p.done}/${p.total}</span></div><div class="bar"><i style="width:${pc}%;background:${col(pc)}"></i></div></div>`;}).join("")}</details>`;
  if(r.best){const p=modPct(r.best),pc=Math.round(p.done*100/p.total);h+=`<div class="nextbox"><span><b>Best next:</b> ${esc(MODS[r.best].n)}. ${r.civ.includes(r.best)?esc(wtNum(rdEx,r.best))+" "+X.u+" and ":""}${pc}% done.</span><button class="btn sm" data-open="${r.best}" data-openex="${rdEx}">Open</button></div>`;}
  document.getElementById("rdbody").innerHTML=h;}
+
+/* ---- chapter weightage: chapters ranked by weightage, each with its topics ranked, from the last 5 years of papers (TW/WT) ---- */
+// "je" = SSC JE and RRB JE averaged. MPESB has subject counts only (one website), so its topics take the JE split, scaled to MPESB's subject figure (shown with ~).
+const CWEX=["je","sscje","rrbje","mpesb","gatece"],CWN={je:"SSC + RRB JE"};
+let cwEx=null,cwMode="ch";const cwOpen=new Set();
+const cwName=id=>CWN[id]||exName(id);
+function cwTopic(ex,m,k){if(!MODS[m]||!MODS[m].t[k])return null;
+ if(ex==="je"){const L=["sscje","rrbje"].filter(e=>TW[e]&&TW[e][m]&&topicExams(m,k).includes(e)).map(e=>twOf(e,m,k));return L.length?L.reduce((a,b)=>a+b,0)/2:null;}
+ if(ex==="mpesb"){const w=wtOf("mpesb",m);if(w==null||!topicExams(m,k).includes("mpesb"))return null;const L=MODS[m].t.map((_,j)=>topicExams(m,j).includes("mpesb")?cwTopic("je",m,j)||0:0),T=L.reduce((a,b)=>a+b,0);return T?L[k]*w/T:null;}
+ return TW[ex]&&TW[ex][m]&&topicExams(m,k).includes(ex)?twOf(ex,m,k):null;}
+function cwData(ex){const mods=ex==="mpesb"?Object.keys(WT.mpesb):ex==="je"?[...new Set([...Object.keys(TW.sscje),...Object.keys(TW.rrbje)])]:Object.keys(TW[ex]||{});
+ return mods.filter(m=>MODS[m]).map(m=>{const t=MODS[m].t.map((n,k)=>({k,n,v:cwTopic(ex,m,k)})).filter(x=>x.v!=null);const tot=ex==="mpesb"?wtOf("mpesb",m):t.reduce((a,x)=>a+x.v,0);
+  return{m,v:tot,t:t.sort((a,b)=>b.v-a.v||a.k-b.k)};}).sort((a,b)=>b.v-a.v||orderOf[a.m]-orderOf[b.m]);}
+function cwSrc(ex){if(ex==="je")return "SSC JE: "+WX.sscje.t+". RRB JE: "+WX.rrbje.s;if(ex==="mpesb")return WX.mpesb.s+" Topic split inside each chapter comes from SSC JE + RRB JE papers.";return ex==="sscje"?"Topics counted from "+WX.sscje.t+".":WX[ex].s;}
+function renderChapwt(){if(!cwEx){const mx=mainExam();cwEx=CWEX.includes(mx)?mx:"je";}
+ const D=cwData(cwEx),u=cwEx==="gatece"?"marks":"Qs",est=cwEx==="mpesb",nm=m=>MODS[m].n.replace(/ \(.*\)$/,""),pr=m=>state.progress[m]||{},bb=m=>bankBy[m]||{k:{}};
+ if(!bankQ()&&typeof loadBank==="function")loadBank().then(()=>{if(curTab==="chapwt")renderChapwt();}).catch(()=>{});
+ const mx=Math.max(...D.map(c=>c.v),0.1),top=Math.max(...D.flatMap(c=>c.t.map(x=>x.v)),0.1);
+ const trow=(c,x,sub)=>{const dn=(pr(c.m)[MODS[c.m].ids[x.k]]||0)>=2,q=bb(c.m).k[x.k]||0;
+  return `<div class="cwt"><div style="min-width:0"><div>${dn?'<span class="dn" title="Done">✓ </span>':""}${esc(x.n)}</div>${sub?`<div class="small muted">${esc(nm(c.m))}</div>`:""}</div><div class="tm"><b class="num">${est?"~":""}${fmtW(x.v)}</b>${q?`<button class="btn ghost sm" data-pyqt="${c.m}|${x.k}" aria-label="Practise ${esc(x.n)}">${q} PYQ</button>`:""}</div><div class="bar"><i style="width:${(x.v/top*100).toFixed(1)}%"></i></div></div>`;};
+ let h=`<div class="rdchips" role="group" aria-label="Exam">${CWEX.map(id=>`<button class="chip" data-cwex="${id}" aria-pressed="${id===cwEx}">${id===mainExam()?"★ ":""}${esc(cwName(id))}</button>`).join("")}</div>
+ <div class="rdchips" role="group" aria-label="View"><button class="chip" data-cwmode="ch" aria-pressed="${cwMode==="ch"}">By chapter</button><button class="chip" data-cwmode="tp" aria-pressed="${cwMode==="tp"}">All topics</button></div>
+ <div class="small muted">Average ${u} per paper${cwEx==="gatece"?" (of 100)":" out of 100 civil questions"}, last 5 years of papers combined. ${esc(cwSrc(cwEx))}${est?" ~ = topic figure scaled from the JE split.":""} ✓ = topic done. Tap PYQ to practise that topic.</div>`;
+ if(cwMode==="tp"){const L=D.flatMap(c=>c.t.filter(x=>x.v>0).map(x=>({c,x}))).sort((a,b)=>b.x.v-a.x.v);
+  h+=`<div class="panel" style="gap:0"><div class="row" style="padding-bottom:6px"><h3>Top topics</h3><span class="small muted">${L.length} topics asked</span></div>${L.slice(0,60).map(o=>trow(o.c,o.x,1)).join("")}</div>`;}
+ else h+=D.map((c,i)=>{const p=modPct(c.m),z=c.t.filter(x=>x.v<=0),asked=c.t.filter(x=>x.v>0),o=cwOpen.has(c.m);
+  return `<details class="panel cwch" data-cwm="${c.m}"${o?" open":""}><summary><div class="row"><span><span class="rk">${i+1}.</span><b>${esc(MODS[c.m].n)}</b></span><span class="num"><b>${fmtW(c.v)}</b> ${u} <span class="caret">›</span></span></div>
+  <div class="bar"><i style="width:${(c.v/mx*100).toFixed(1)}%"></i></div><div class="small muted">${asked.length} topics asked · ${p.done}/${p.total} done${wjOf(cwEx,c.m)?" · "+esc(wtPart(cwEx,c.m)):""}</div></summary>
+  ${o?asked.map(x=>trow(c,x)).join("")+(z.length?`<div class="small muted" style="padding-top:6px">Not asked in these papers: ${z.map(x=>esc(x.n)).join(", ")}</div>`:"")+`<button class="btn ghost sm" data-open="${c.m}"${EXBY[cwEx]?` data-openex="${cwEx}"`:""} style="justify-self:start;margin-top:8px">Open in Subjects</button>`:""}</details>`;}).join("");
+ document.getElementById("cwbody").innerHTML=h;
+ document.querySelectorAll("#cwbody details.cwch").forEach(d=>d.addEventListener("toggle",()=>{const m=d.dataset.cwm;if(d.open===cwOpen.has(m))return;d.open?cwOpen.add(m):cwOpen.delete(m);renderChapwt();}));}
 /* ---- exam preference ---- */
 function renderExpref(){const L=exOrder(),act=exActive();let rk=0;
  document.getElementById("epbody").innerHTML=`<div class="small muted">Use the arrows to put your exams in order. Your top exam sets the Today countdown, Readiness and the recommended subject goal. Switch an exam off to pause it.</div>
@@ -1953,6 +1995,8 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.rd){rdSel=b.dataset.rd;renderJournal();}
  else if(b.dataset.rw){rw=Math.max(0,rw+(+b.dataset.rw));rdSel=null;renderJournal();}
  else if(b.dataset.rdex){rdEx=b.dataset.rdex;renderReady();}
+ else if(b.dataset.cwex){cwEx=b.dataset.cwex;renderChapwt();}
+ else if(b.dataset.cwmode){cwMode=b.dataset.cwmode;renderChapwt();}
  else if(b.dataset.exmv){const [id,d]=b.dataset.exmv.split("|");moveExam(id,+d);}
  else if(b.dataset.exoff)togglePause(b.dataset.exoff);
  else if(b.dataset.exreset)setPlan({exo:[],exoff:[]});
@@ -2115,7 +2159,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
 (()=>{let t="";try{t=localStorage.getItem(THKEY)||"";}catch(e){}if(t==="dark"||t==="light")setTheme(t);else document.getElementById("themeBtn").textContent=matchMedia("(prefers-color-scheme: dark)").matches?"☀":"☾";})();
 renderVer();
 setTimeout(loadBank,1500);
-const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more","ready","expref","insights"].includes(h))showTab(h);
+const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more","ready","chapwt","expref","insights"].includes(h))showTab(h);
 renderAll();
 /* ---------------- STORAGE: Firebase sync (own account) or this device ---------------- */
 const m=document.getElementById("mode"),authBtn=document.getElementById("authBtn");
