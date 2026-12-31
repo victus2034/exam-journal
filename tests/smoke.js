@@ -430,6 +430,15 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   await p.waitForTimeout(300);ok(dialogs.slice(d0).some(m=>/Imported 1 questions\. 3 were skipped/.test(m)),'pack import says 3 of 4 skipped');
   ok(await p.evaluate(()=>packs.wk8&&packs.wk8.q.length===1&&!('skip' in packs.wk8)),'pack saved with its 1 good question');}
  ok(await p.evaluate(()=>normalize({plan:{goal:'abc'}}).plan.goal===0&&normalize({plan:{goal:'5'}}).plan.goal===5),'junk daily goal falls back to the default');
+ // 31 Dec: a daily goal nobody picked was saved as 0 and read back as 1, so 6h a day became 1h on the next open
+ {const c2=await b.newContext(),q=await c2.newPage();await q.route(/gstatic|googleapis/,r=>r.abort());const up=()=>q.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));await q.goto(url);await up();
+  const see=()=>q.evaluate(()=>[goalH(),+document.getElementById('goalSel').value,+(document.getElementById('ohero').textContent.match(/of (\d+)h goal/)||[])[1]/7].join());
+  for(const [name,goal,want] of [['not picked',undefined,6],['saved as 0',0,6],['stuck at 1',1,6],['picked 2h',2,2],['picked 8h',8,8],['picked 12h',12,12]]){
+   await q.evaluate(g=>{const s=JSON.parse(JSON.stringify(state));if(g===undefined)delete s.plan.goal;else s.plan.goal=g;localStorage.setItem(LKEY,JSON.stringify(s));},goal);
+   const got=[];for(let i=0;i<2;i++){await q.reload();await up();got.push(await see());await q.evaluate(()=>setPlan({cur:{}}));}
+   got.push(await q.evaluate(()=>{const f=JSON.parse(JSON.stringify(state));return [goalH(),normalize(f).plan.goal||6,cleanPlan(f.plan).goal||6].join();}));
+   ok(got.every(x=>x===[want,want,want].join()),'daily goal '+name+': '+want+'h after two reopens, a backup and a sync ('+got.join(' / ')+')');}
+  await q.selectOption('#goalSel','3');await q.reload();await up();ok(await see()==='3,3,3','daily goal picked on the page stays after a reopen');await c2.close();}
  // week 9 (27 Dec): a typed NAT answer, then one tap on Save & next, both saves the answer and moves on
  await p.evaluate(()=>{PYQ_DATA.q.push({id:'w9n',ex:'gate',y:2025,sh:'W9',n:1,m:'sm',k:0,t:'nat',q:'NAT week 9',o:[],a:[2,3],s:'',key:'official'},{id:'w9m',ex:'gate',y:2025,sh:'W9',n:2,m:'sm',k:0,q:'MCQ week 9',o:['a','b','c','d'],a:0,s:'',key:'official'});allQ=null;bankIdx();
   bk.test=null;bk.paper={qs:['w9n','w9m'],ar:'',pick:{},mark:{},seen:{w9n:1},cur:0,t0:Date.now(),lim:600000,neg:-1,done:null};savePaper();});

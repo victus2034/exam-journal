@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-31.47">
+<meta name="app-version" content="2026-12-31.48">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -921,9 +921,10 @@ function cleanEntry(j){const e={...j};e.date=validDate(j.date)?j.date:"";e.hours
 function cleanExam(x){x=obj(x);return{date:validDate(x.date)?x.date:"",confirmed:!!x.confirmed,status:STATUS.some(s=>s[0]===x.status)?x.status:"prep",notes:str(x.notes)};}
 const cleanMap=(o,lo,hi)=>Object.fromEntries(Object.entries(obj(o)).map(([k,v])=>[k,Math.round(num(v,lo,hi))]).filter(([,v])=>v));
 const cleanDates=o=>Object.fromEntries(Object.entries(obj(o)).filter(([,v])=>validDate(v)));
+// Daily goal: 0 = not picked yet (shown as 6h). The picker starts at 2h, so a saved 1 only comes from the old bug that read 0 back as 1: treat it as not picked.
 const cleanPlan=pl=>{pl=obj(pl);const cur=Object.fromEntries(Object.entries(obj(pl.cur)).filter(([k,v])=>TRACKS[k]&&(v===""||MODS[v])));
  return{...pl,techStart:validDate(pl.techStart)?pl.techStart:"",dayStart:validDate(pl.dayStart)?pl.dayStart:"",nonStart:validDate(pl.nonStart)?pl.nonStart:"",pyq:Object.fromEntries(Object.entries(obj(pl.pyq)).filter(([k])=>MODS[k]).map(([k,v])=>[k,Math.round(num(v,0,100000))])),cur,
- goal:pl.goal==null||pl.goal===""||!isFinite(+pl.goal)?0:Math.round(num(pl.goal,1,18)),bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500),
+ goal:isFinite(pl.goal)&&+pl.goal>=2?Math.round(num(pl.goal,2,18)):0,bm:[...new Set((Array.isArray(pl.bm)?pl.bm:[]).filter(x=>{if(typeof x!=="string")return false;const [m,id]=x.split("|");return MODS[m]&&MODS[m].ids.includes(id);}))].slice(0,500),
  sg:sgClean(pl.sg),exo:[...new Set((Array.isArray(pl.exo)?pl.exo:[]).filter(x=>typeof x==="string"&&EXBY[x]))],exoff:[...new Set((Array.isArray(pl.exoff)?pl.exoff:[]).filter(x=>typeof x==="string"&&EXBY[x]))]};};
 function normalize(s){s=obj(s);const per=(o,f)=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>MODS[k]&&obj(v)===v).map(([k,v])=>[k,f(v)]));const seen=new Set();
  const journal=(Array.isArray(s.journal)?s.journal:[]).filter(j=>obj(j)===j).map(j=>{let id=typeof j.id==="string"&&j.id?j.id:"";if(!id||seen.has(id))id=newId();seen.add(id);return{...cleanEntry(j),id};});
@@ -1556,7 +1557,8 @@ const UPDATES=[
  {v:"2026-12-27.44",n:"Joining packs keeps every question",i:["A pack file that joins another pack and reuses ids like 1, 2, 3 no longer overwrites the pack's own questions: different questions are added as new ones","The same question again (same text or source line) still updates its copy, and your answers stay on the right questions"]},
  {v:"2026-12-30.45",n:"Counted weightage",i:["Subject and topic weightage now comes from counting the last 5 years of papers. SSC JE, RRB JE, GATE CE and MPESB each show their own figures, with a line on what they rest on. MPESB is one website's count (*); MPPSC AE and FCI JE are still estimates (~)","Biggest changes: RRB JE Building Materials 42 of 100 (was ~16) and Surveying 4 (was ~11), MPESB Soil 19 (was ~10), SSC JE Structural Analysis 0 (was 3) and Irrigation 7 (was 5)","Today, Readiness, High-weight list, topic demand and Exam paper use the picked exam's own weights. Your day plan, progress and packs are unchanged"]},
  {v:"2026-12-30.46",n:"Day plan: MPESB subjects first",i:["31 Dec to 16 Jan now covers Soil, Hydrology, Irrigation, Environmental and Transportation, then a day of engineering mechanics, a mixed PYQ test and a revision day. All their High topics come before 20 Jan. The order rests on one website's count of 4 MPESB papers","Building Materials, Estimating and Surveying move to 21 Jan – 11 Feb, before MPPSC AE. The smaller topics left over come after 14 Feb. Exam days, days 1–16 and the 121-day length are the same","Six topics the plan used to skip now have a day, like building construction, the biggest RRB JE topic. Study plan shows both date blocks when a subject is split. Your progress, log and packs are unchanged"]},
- {v:"2026-12-31.47",n:"Bottom bar and goal card",i:["Phone: Today, Subjects, PYQ, Log and More now sit in one evenly spaced row, with the + button at the right end. The + was stuck left of the middle","Subject goal card fits the phone screen, so Edit, every day block, the topic counts and the Done buttons all show","Your goal, progress, log and packs are unchanged"]}
+ {v:"2026-12-31.47",n:"Bottom bar and goal card",i:["Phone: Today, Subjects, PYQ, Log and More now sit in one evenly spaced row, with the + button at the right end. The + was stuck left of the middle","Subject goal card fits the phone screen, so Edit, every day block, the topic counts and the Done buttons all show","Your goal, progress, log and packs are unchanged"]},
+ {v:"2026-12-31.48",n:"Daily goal stays at 6h",i:["If you never picked a daily goal, it dropped from 6h to 1h when the app was opened again. It now stays at 6h until you pick one, and a goal stuck at 1h goes back to 6h","A daily goal you picked yourself is unchanged, and so are your progress, log, packs and subject goal"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
