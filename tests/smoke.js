@@ -7,7 +7,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
  fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':f.endsWith('.html')?'text/html':f.endsWith('.js')?'text/javascript':'application/octet-stream'});r.end(d);});});
 // Study plan, Exam dates and Subjects across exams live under More; Backup too.
 const SUB=['guide','common','exams','stats','bookmarks','ready','chapwt','expref','insights'];
-async function go(q,t){if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(SUB.includes(t)?`#v-more [data-tab=${t}]`:`[data-tab=${t}]`);}
+async function go(q,t){await q.evaluate(()=>{if(curTab==='notes')showTab('more');});if(SUB.includes(t)||t==='more')await q.click('#t-more');if(t!=='more')await q.click(SUB.includes(t)?`#v-more [data-tab=${t}]`:`[data-tab=${t}]`);}
 async function backup(q){await go(q,'more');await q.click('#bkBtn');}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 (async()=>{
@@ -180,11 +180,28 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   await p.setViewportSize({width:390,height:800});await p.waitForTimeout(300);
   ok(await p.evaluate(()=>{const d=document.querySelector('.ntf').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth+1&&document.documentElement.scrollWidth<=391;}),'notes: no sideways scroll on a phone (wide table scrolls in its box)');
   ok(await p.evaluate(()=>{const f=document.querySelector('.ntf');return Math.abs(f.offsetHeight-f.contentDocument.body.getBoundingClientRect().height)<3;}),'notes: frame re-fits after resize');
+  ok(!(await p.isVisible('nav.tabs')),'phone: bottom bar hidden while reading notes');
+  await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(150);ok(await p.isVisible('#toTop.on'),'phone: back-to-top arrow shows after scrolling');
+  await p.click('#toTop');await p.waitForFunction(()=>scrollY<5,null,{timeout:3000}).catch(()=>{});ok(await p.evaluate(()=>scrollY<5),'back-to-top arrow scrolls to the top');
+  await p.click('#ntback');ok(await p.isVisible('nav.tabs'),'bottom bar back after leaving notes');await p.evaluate(()=>openNote('t-notes',0));await p.waitForTimeout(150);
   await p.setViewportSize({width:1280,height:720});
   await p.click('[data-ntgo="t-notes|1"]');await p.waitForFunction(()=>document.querySelector('.ntf').contentDocument.body&&document.querySelector('.ntf').contentDocument.body.textContent.includes('Two body'));ok(await p.$eval('#ntSel',e=>e.value)==='t-notes|1','notes: next chapter');
   await go(p,'syllabus');await p.selectOption('#exSel','sscje').catch(()=>{});if(!(await p.$('[data-note="sm|0"]')))await p.click('[data-mod=sm]');
   ok(!!(await p.$('[data-note="sm|0"]'))&&!!(await p.$('[data-note="sm|1"]'))&&!(await p.$('[data-note="sm|2"]')),'notes: 📘 button on covered topics only');
   await p.click('[data-note="sm|1"]');ok(await p.isVisible('#v-notes')&&await p.evaluate(()=>nt.c===1)&&(await p.textContent('#ntback')).includes('Subjects'),'notes: topic opens its chapter');
+  // 2027-01-01.52: Mark chapter done, then practise its questions
+  await p.click('[data-note="sm|0"]').catch(()=>{});
+  await p.evaluate(()=>{openNote('t-notes',0,'syllabus');});await p.waitForTimeout(150);
+  {const before=await p.evaluate(()=>(state.progress.sm||{})[MODS.sm.ids[0]]||0);
+   await p.evaluate(()=>{if(state.progress.sm)delete state.progress.sm[MODS.sm.ids[0]];renderNotes();});
+   ok(!!(await p.$('[data-ntdone="t-notes|0"]')),'notes: chapter shows Mark chapter done');
+   await p.click('[data-ntdone="t-notes|0"]');ok(await p.evaluate(()=>state.progress.sm[MODS.sm.ids[0]]===2),'Mark chapter done ticks its topic');
+   const n=await p.evaluate(()=>pyqCount('sm',0));ok(n>0&&/Chapter done/.test(await p.textContent('#ntdone'))&&!!(await p.$('#ntdone [data-pyqt="sm|0"]')),'after Done: practise button for that chapter ('+n+' Qs)');
+   await p.click('[data-ntundo]');ok(await p.evaluate(()=>!(state.progress.sm||{})[MODS.sm.ids[0]])&&!!(await p.$('[data-ntdone="t-notes|0"]')),'Undo puts the topic back');
+   await p.click('[data-ntdone="t-notes|0"]');await p.click('#ntdone [data-pyqt="sm|0"]');ok(await p.isVisible('#v-bank')&&await p.evaluate(()=>bk.m==='sm'&&bk.k===0),'practise opens PYQ on that topic');
+   await p.evaluate(v=>{if(v)state.progress.sm[MODS.sm.ids[0]]=v;else delete state.progress.sm[MODS.sm.ids[0]];saveLocal();},before);
+   await p.evaluate(()=>{openNote('t-notes',1,'syllabus');});await p.waitForTimeout(100);await p.click('[data-ntdone="t-notes|1"]');ok(await p.evaluate(()=>pyqCount('sm',1))>0||!(await p.$('#ntdone [data-pyqt]')),'no questions: no practise button');
+   await p.evaluate(()=>{delete state.progress.sm[MODS.sm.ids[1]];saveLocal();openNote('t-notes',1,'syllabus');});}
   await p.click('#ntback');ok(await p.isVisible('#v-syllabus'),'notes: back returns to Subjects');
   // 2027-01-01.51: Topics · Weightage · Notes inside a subject
   ok((await p.$$eval('[data-mv^="sm|"]',b=>b.map(x=>x.textContent).join()))==='Topics,Weightage,Notes · 2','subject: Topics, Weightage, Notes tabs');
