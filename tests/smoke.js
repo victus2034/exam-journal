@@ -167,6 +167,31 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.reload();await p.click('#t-bank');await p.waitForSelector('[data-pkdel]');ok(await p.evaluate(()=>bankQ().length===5),'pack survives reload');
  await p.click('[data-pkdel="som-dpp"]');ok(await p.evaluate(()=>!packs['som-dpp']&&bankQ().length===3&&!JSON.parse(localStorage.getItem('ej-qpacks'))['som-dpp']),'pack removed');}
 
+ // short notes: imported from a file, private, cleaned (no scripts), opened from a topic in Subjects, fit a phone, survive reload, removed
+ {const nf=path.join(os.tmpdir(),'ej-notes.json');const big='<div class="g"><div class="c w"><h3>Card</h3><div class="tw"><table><tr>'+'<td>cell</td>'.repeat(30)+'</tr></table></div><span class="f">σ = P/A</span> '+'long text '.repeat(200)+'</div></div>';
+  fs.writeFileSync(nf,JSON.stringify({pack:'exam-journal-notes',v:1,id:'t-notes',m:'sm',name:'T notes',ch:[{id:'c1',n:1,t:'Chapter one',sub:'sub one',k:[0],qn:'3/1',html:'<div class="intro">Big idea ONE<img src=x onerror="parent.hacked=1"><script>parent.hacked=2<\/script><a href="javascript:parent.hacked=3">link</a></div>'+big},{id:'c2',n:2,t:'Chapter two',k:[1,99],html:'<p>Two body</p>'},{id:'c3',n:3,t:'Empty',k:[2],html:'  '}]}));
+  await go(p,'more');await p.click('#v-more [data-tab=notes]');ok((await p.textContent('#ntbar')).includes('No short notes yet'),'notes: empty state');
+  await p.setInputFiles('#ntFile',nf);await p.waitForTimeout(200);
+  ok(await p.evaluate(()=>notes['t-notes']&&notes['t-notes'].ch.length===2&&notes['t-notes'].ch[1].k.join()==='1'&&!!JSON.parse(localStorage.getItem('ej-notes'))['t-notes']&&!JSON.stringify(JSON.parse(localStorage.getItem(LKEY))).includes('Big idea ONE')),'notes: imported, empty chapter and bad topic dropped, kept outside journal data');
+  ok((await p.textContent('#ntbar')).includes('Chapter one')&&(await p.textContent('#ntbar')).includes('2 chapters'),'notes: chapter list');
+  await p.click('[data-ntopen="t-notes|0"]');await p.waitForFunction(()=>{const f=document.querySelector('.ntf');return f&&f.contentDocument&&f.contentDocument.body&&f.contentDocument.body.textContent.includes('Big idea ONE');});await p.waitForTimeout(150);
+  ok(await p.evaluate(()=>{const d=document.querySelector('.ntf').contentDocument;return !d.querySelector('script,img,a')&&!window.hacked&&document.querySelector('.ntf').sandbox.value==='allow-same-origin';}),'notes: scripts, images and links stripped, frame sandboxed');
+  ok(await p.evaluate(()=>{const f=document.querySelector('.ntf');return Math.abs(f.offsetHeight-f.contentDocument.body.getBoundingClientRect().height)<3;}),'notes: frame sized to its content (no inner scroll)');
+  await p.setViewportSize({width:390,height:800});await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>{const d=document.querySelector('.ntf').contentDocument;return d.documentElement.scrollWidth<=d.documentElement.clientWidth+1&&document.documentElement.scrollWidth<=391;}),'notes: no sideways scroll on a phone (wide table scrolls in its box)');
+  ok(await p.evaluate(()=>{const f=document.querySelector('.ntf');return Math.abs(f.offsetHeight-f.contentDocument.body.getBoundingClientRect().height)<3;}),'notes: frame re-fits after resize');
+  await p.setViewportSize({width:1280,height:720});
+  await p.click('[data-ntgo="t-notes|1"]');await p.waitForFunction(()=>document.querySelector('.ntf').contentDocument.body&&document.querySelector('.ntf').contentDocument.body.textContent.includes('Two body'));ok(await p.$eval('#ntSel',e=>e.value)==='t-notes|1','notes: next chapter');
+  await go(p,'syllabus');await p.selectOption('#exSel','sscje').catch(()=>{});if(!(await p.$('[data-note="sm|0"]')))await p.click('[data-mod=sm]');
+  ok(!!(await p.$('[data-note="sm|0"]'))&&!!(await p.$('[data-note="sm|1"]'))&&!(await p.$('[data-note="sm|2"]')),'notes: 📘 button on covered topics only');
+  await p.click('[data-note="sm|1"]');ok(await p.isVisible('#v-notes')&&await p.evaluate(()=>nt.c===1)&&(await p.textContent('#ntback')).includes('Subjects'),'notes: topic opens its chapter');
+  await p.click('#ntback');ok(await p.isVisible('#v-syllabus'),'notes: back returns to Subjects');
+  await p.evaluate(()=>setTheme('dark'));await go(p,'more');await p.click('#v-more [data-tab=notes]');await p.click('[data-ntopen="t-notes|0"]');await p.waitForTimeout(200);
+  ok(await p.evaluate(()=>document.querySelector('.ntf').contentDocument.documentElement.classList.contains('dk')),'notes: dark theme');await p.evaluate(()=>setTheme('light'));
+  fs.writeFileSync(nf,JSON.stringify({pack:'exam-journal-notes',v:1,id:'t2',m:'nope',ch:[{html:'x'}]}));dialogs.length=0;await p.setInputFiles('#ntFile',nf);await p.waitForTimeout(200);ok(dialogs.some(d=>/No usable chapters/.test(d))&&await p.evaluate(()=>!notes.t2),'notes: unknown subject refused');
+  await p.reload();await p.waitForFunction(()=>window.PYQ_DATA,null,{timeout:8000});await go(p,'more');await p.click('#v-more [data-tab=notes]');ok((await p.textContent('#ntbar')).includes('T notes'),'notes: survive reload');
+  await p.click('[data-ntdel="t-notes"]');ok(await p.evaluate(()=>!notes['t-notes']&&!JSON.parse(localStorage.getItem('ej-notes'))['t-notes']),'notes: removed');await p.click('#t-bank');await p.waitForSelector('#bkEx');}
+
  // GATE question types: MSQ (exact set), NAT (range), OR keys, marks to all, GATE marking (wrong MCQ loses a third of its marks, nothing off MSQ/NAT)
  ok(await p.evaluate(()=>{const m={id:'x',a:[0,2],t:'msq',o:[1,2,3,4]},n={id:'y',t:'nat',o:[],a:[2.5,2.7],alt:[[-2.7,-2.5]]},c={id:'z',a:1,alt:[2],o:[1,2,3,4]},z={id:'w',a:0,mta:1,o:[1,2,3,4]};
   return isRight(m,[2,0])&&!isRight(m,[0])&&!isRight(m,[0,1,2])&&isRight(n,'2.6')&&isRight(n,-2.6)&&!isRight(n,2.71)&&!isRight(n,'')&&isRight(c,2)&&!isRight(c,0)&&isRight(z,3)&&!isRight(z,null);}),'GATE answer types: MSQ exact set, NAT range with alternatives, OR keys, marks to all');

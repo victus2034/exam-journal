@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2026-12-31.49">
+<meta name="app-version" content="2027-01-01.50">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -449,6 +449,9 @@ table.sts td .lnk{text-align:left;padding:0}
 .pleg{display:flex;flex-wrap:wrap;gap:6px 14px}.pleg span{display:inline-flex;align-items:center;gap:5px}.pleg i.pp{display:inline-block;width:14px;height:14px;padding:0;cursor:default}
 #pclock.low{color:var(--bad)}
 .pyqn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit;font-size:.72rem}
+.ntb{font-weight:600}.ntnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ntnav select{flex:1;min-width:0;max-width:520px}.ntlist{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ntch{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:inherit;font:inherit;cursor:pointer}.ntch>span{display:grid;gap:2px;min-width:0}.ntt{font-weight:600}
+.ntf{display:block;width:100%;border:0;border-radius:14px;overflow:hidden;min-height:60vh;background:transparent}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* New look (2026-12-18.33): pastel cards, floating phone nav, subject goal, quick log, rhythm, readiness, exam order, insights */
@@ -654,6 +657,7 @@ button.tile{cursor:pointer}
    <button class="mi" data-tab="exams"><span><b>Exam dates</b><span class="small muted" id="mi-exams">Dates, status, roll numbers</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="common"><span><b>Subjects across exams</b><span class="small muted">Which subjects count in the most exams</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="stats"><span><b>Stats</b><span class="small muted">Hours, PYQ accuracy by subject, 12-week heatmap</span></span><span class="chev" aria-hidden="true">›</span></button>
+   <button class="mi" data-tab="notes"><span><b>Short notes</b><span class="small muted" id="mi-notes">Chapter notes you imported, by subject</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-tab="bookmarks"><span><b>Bookmarks</b><span class="small muted" id="mi-bm">Topics you starred</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" id="bkBtn"><span><b>Backup</b><span class="small muted">Download or restore all your data</span></span><span class="chev" aria-hidden="true">›</span></button>
    <button class="mi" data-whatsnew="1"><span><b>What's new</b><span class="small muted" id="mi-ver"></span></span><span class="chev" aria-hidden="true">›</span></button>
@@ -688,6 +692,14 @@ button.tile{cursor:pointer}
  <section id="v-stats" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:14px">
   <div class="subhead"><button class="lnk back" data-tab="more">‹ More</button><h2>Stats</h2></div>
   <div id="stbody" style="display:grid;gap:14px"></div>
+ </section>
+
+ <!-- SHORT NOTES (from More, or a topic's 📘 button in Subjects) -->
+ <section id="v-notes" role="tabpanel" aria-labelledby="t-more" class="view" hidden style="display:grid;gap:12px">
+  <div class="subhead"><button class="lnk back" id="ntback" data-ntback="1">‹ More</button><h2>Short notes</h2></div>
+  <div id="ntbar" style="display:grid;gap:12px"></div>
+  <div id="ntframe"></div>
+  <input type="file" id="ntFile" accept=".json,application/json" hidden>
  </section>
 
  <!-- BOOKMARKS (from More) -->
@@ -996,7 +1008,7 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDone=false, bookOrder=false, showMat=false;
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
-const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights"];
+const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights","notes"];
 function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
 /* ---------------- PYQ BANK ---------------- */
@@ -1241,7 +1253,8 @@ function joinPack(p,to,name){const t=packs[to],by=new Map(t.q.map(q=>[q.id,q])),
  return true;}
 function importPackFile(f){if(!f)return;if(f.size>8e6){alert("That file is too big for a question pack.");return;}const r=new FileReader();
  r.onload=()=>{let x;try{x=JSON.parse(r.result);}catch(e){alert("That file isn't a question pack (it isn't valid JSON).");return;}
-  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}const sk=p.skip;delete p.skip;const to=String(x.add||"");if((to!==p.id&&Object.prototype.hasOwnProperty.call(packs,to)?joinPack(p,to,x.addName):addPack(p))&&sk)alert("Imported "+p.q.length+" questions. "+sk+" were skipped: a repeated id, an unknown subject, not exactly 4 options, an empty question or an answer that isn't 0-3.");};r.readAsText(f);}
+  if(x&&x.pack==="exam-journal-notes"){importNotes(x);return;}
+  if(!x||x.pack!=="exam-journal-qpack"){alert("That file isn't a question pack or notes file for this app.");return;}const p=cleanPack(x);if(!p){alert("No usable questions were found in that pack.");return;}const sk=p.skip;delete p.skip;const to=String(x.add||"");if((to!==p.id&&Object.prototype.hasOwnProperty.call(packs,to)?joinPack(p,to,x.addName):addPack(p))&&sk)alert("Imported "+p.q.length+" questions. "+sk+" were skipped: a repeated id, an unknown subject, not exactly 4 options, an empty question or an answer that isn't 0-3.");};r.readAsText(f);}
 // cloud: chunk docs grouped back into packs
 function packsFromDocs(docs){const by={};packDocs={};docs.forEach(d=>{const m=/^([a-z0-9][a-z0-9-]{0,19})__(\d+)$/.exec(d.id);if(!m)return;(packDocs[m[1]]=packDocs[m[1]]||[]).push(d.id);const x=obj(d.data()),o=by[m[1]]||(by[m[1]]={id:m[1],name:"",parts:[]});o.name=o.name||x.name;o.parts[+m[2]]=Array.isArray(x.q)?x.q:[];});
  packs={};Object.values(by).forEach(o=>{const p=cleanPack({id:o.id,name:o.name,q:[].concat(...o.parts.filter(Boolean))});if(p)packs[p.id]=p;});packsChanged();}
@@ -1569,7 +1582,8 @@ const UPDATES=[
  {v:"2026-12-30.46",n:"Day plan: MPESB subjects first",i:["31 Dec to 16 Jan now covers Soil, Hydrology, Irrigation, Environmental and Transportation, then a day of engineering mechanics, a mixed PYQ test and a revision day. All their High topics come before 20 Jan. The order rests on one website's count of 4 MPESB papers","Building Materials, Estimating and Surveying move to 21 Jan – 11 Feb, before MPPSC AE. The smaller topics left over come after 14 Feb. Exam days, days 1–16 and the 121-day length are the same","Six topics the plan used to skip now have a day, like building construction, the biggest RRB JE topic. Study plan shows both date blocks when a subject is split. Your progress, log and packs are unchanged"]},
  {v:"2026-12-31.47",n:"Bottom bar and goal card",i:["Phone: Today, Subjects, PYQ, Log and More now sit in one evenly spaced row, with the + button at the right end. The + was stuck left of the middle","Subject goal card fits the phone screen, so Edit, every day block, the topic counts and the Done buttons all show","Your goal, progress, log and packs are unchanged"]},
  {v:"2026-12-31.48",n:"Daily goal stays at 6h",i:["If you never picked a daily goal, it dropped from 6h to 1h when the app was opened again. It now stays at 6h until you pick one, and a goal stuck at 1h goes back to 6h","A daily goal you picked yourself is unchanged, and so are your progress, log, packs and subject goal"]},
-{v:"2026-12-31.49",n:"Chapter weightage",i:["New in More: chapters ranked by weightage, each opening to its topics ranked the same way, from the last 5 years of papers combined","Pick SSC JE, RRB JE, both together, MPESB or GATE CE, or switch to one list of all topics","Each topic shows if you have done it and how many PYQs it has, with a tap to practise"]}
+{v:"2026-12-31.49",n:"Chapter weightage",i:["New in More: chapters ranked by weightage, each opening to its topics ranked the same way, from the last 5 years of papers combined","Pick SSC JE, RRB JE, both together, MPESB or GATE CE, or switch to one list of all topics","Each topic shows if you have done it and how many PYQs it has, with a tap to practise"]},
+{v:"2027-01-01.50",n:"Short notes",i:["Import your chapter short notes once; they are kept in your account only, not on the public site","Each topic in Subjects gets a 📘 Short notes button that opens its chapter","Notes fit phone, iPad and laptop screens, with dark mode and next/previous chapter"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1603,10 +1617,80 @@ function renderSyllabus(){
     return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div>${wtOf(curExam,m)!=null?`<div class="tags">${wtChip(curExam,m)}</div>`:""}${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
   <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
   ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k,curExam),tw=twOf(curExam,m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
-    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:te.length<all?`<span class="tx">Only in ${te.map(x=>esc(EXS[x])).join(", ")}</span>`:""}${tw!=null&&!nx?`<span class="tx num">${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(t)}">📁 Notes</a>`:""}`;
+    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:te.length<all?`<span class="tx">Only in ${te.map(x=>esc(EXS[x])).join(", ")}</span>`:""}${tw!=null&&!nx?`<span class="tx num">${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${noteFor(m,k)?`<button class="pyqn ntb" data-note="${m}|${k}" aria-label="Short notes for ${esc(t)}">📘 Short notes</button>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(t)}">📁 Notes</a>`:""}`;
     return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand${tw!=null&&!nx?" in "+esc(EXS[curExam]):""}"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
-  <div class="modtools"><div class="minfo">${GUIDE[m]?`<span>${esc(GUIDE[m].d)} · ${esc(GUIDE[m].ty)} · ${durTxt(m)}</span>`:""}<span>In ${all} of ${EXAMS.length} exams</span>${e.stages.length>1?`<span>${modStages(e,m).map(s=>esc(s.split(" · ")[0])).join(" + ")}</span>`:""}${M.g==="civil"?`<span>${M.folder?"Folder: "+esc(M.folder):"No folder in your material"} · ${M.src.filter(x=>x==="=").length} match · ${M.src.filter(x=>x==="-").length} no match · ${M.src.filter(x=>x==="+").length} mine</span>`:""}</div>${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Open ${esc(M.folder)} folder</a>${DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 Short notes</a>`:""}`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
+  <div class="modtools"><div class="minfo">${GUIDE[m]?`<span>${esc(GUIDE[m].d)} · ${esc(GUIDE[m].ty)} · ${durTxt(m)}</span>`:""}<span>In ${all} of ${EXAMS.length} exams</span>${e.stages.length>1?`<span>${modStages(e,m).map(s=>esc(s.split(" · ")[0])).join(" + ")}</span>`:""}${M.g==="civil"?`<span>${M.folder?"Folder: "+esc(M.folder):"No folder in your material"} · ${M.src.filter(x=>x==="=").length} match · ${M.src.filter(x=>x==="-").length} no match · ${M.src.filter(x=>x==="+").length} mine</span>`:""}</div>${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Open ${esc(M.folder)} folder</a>${DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 Short notes</a>`:""}`:""}${notesOf(m).length?`<button class="lnk" data-notem="${m}">📘 Short notes · ${notesOf(m).length} chapters</button>`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
 }
+/* ---------------- SHORT NOTES: chapter notes you import, read inside each subject ---------------- */
+// A notes file is JSON {pack:"exam-journal-notes",v:1,id,m,name,ch:[{id,n,t,sub,k:[topic idx],qn,html}]}. Like question packs they are never on the public site:
+// signed in they live in your account (users/<uid>/notes/<id>, one doc, under Firestore's 1 MB limit), else on this device. The html is cleaned and shown
+// in a sandboxed frame (no scripts), sized to its content so the page scrolls as one.
+const NKEY="ej-notes",NMAX=900000;let notes={};const nt={id:"",c:-1,from:"more"};let ntKey="";
+function cleanNotes(x,hint){x=obj(x);const id=String(x.id||hint||"").toLowerCase(),m=String(x.m||"");if(!PID.test(id)||!MODS[m])return null;
+ const ch=(Array.isArray(x.ch)?x.ch:[]).slice(0,60).map(c=>{c=obj(c);const h=String(c.html==null?"":c.html);if(!h.trim()||h.length>200000)return null;
+  const k=[...new Set((Array.isArray(c.k)?c.k:[]).map(Number).filter(v=>Number.isInteger(v)&&v>=0&&v<MODS[m].t.length))];
+  return {id:String(c.id||"").slice(0,60),n:Number.isInteger(+c.n)?+c.n:0,t:String(c.t||"Chapter").slice(0,120),sub:String(c.sub||"").slice(0,200),k,qn:String(c.qn||"").slice(0,20),html:h};}).filter(Boolean);
+ return ch.length?{id,m,name:String(x.name||id).slice(0,80),ch}:null;}
+const notesOut=p=>({pack:"exam-journal-notes",v:1,id:p.id,m:p.m,name:p.name,ch:p.ch});
+function loadNotesLocal(){notes={};try{const o=obj(JSON.parse(localStorage.getItem(NKEY)||"{}"));Object.keys(o).forEach(k=>{const p=cleanNotes(o[k],k);if(p)notes[p.id]=p;});}catch(e){}}
+function saveNotesLocal(){try{localStorage.setItem(NKEY,JSON.stringify(Object.fromEntries(Object.values(notes).map(p=>[p.id,notesOut(p)]))));return true;}catch(e){alert("This device has no room left for the notes. Sign in to keep them in your account instead.");return false;}}
+function notesFromDocs(docs){notes={};docs.forEach(d=>{const p=cleanNotes(d.data(),d.id);if(p)notes[p.id]=p;});ntKey="";renderAll();}
+function addNotes(p){if(JSON.stringify(notesOut(p)).length>NMAX){alert("Those notes are too big to keep (over 0.9 MB). Split them into smaller files.");return false;}
+ if(notes[p.id]&&!confirm("Replace your notes \""+notes[p.id].name+"\" ("+notes[p.id].ch.length+" chapters) with this file ("+p.ch.length+" chapters)?"))return false;
+ const prev=notes[p.id];notes[p.id]=p;
+ if(mode==="db")db.doc("notes/"+p.id).set(notesOut(p)).catch(err);else if(!saveNotesLocal()){if(prev)notes[p.id]=prev;else delete notes[p.id];return false;}
+ ntKey="";nt.id=p.id;nt.c=-1;showTab("notes");return true;}
+function removeNotes(id){const p=notes[id];if(!p||!confirm("Remove \""+p.name+"\" ("+p.ch.length+" chapters) from "+(mode==="db"?"your account":"this device")+"? You can import the file again later."))return;
+ delete notes[id];if(mode==="db")db.doc("notes/"+id).delete().catch(err);else saveNotesLocal();if(nt.id===id){nt.id="";nt.c=-1;}ntKey="";renderAll();}
+function importNotes(x){const p=cleanNotes(x);if(!p){alert("No usable chapters were found in those notes (each needs a known subject and some text).");return;}addNotes(p);}
+// chapters for a subject, in order, across your notes files
+const notesOf=m=>Object.values(notes).filter(p=>p.m===m).flatMap(p=>p.ch.map((c,i)=>({p,c,i}))).sort((a,b)=>a.c.n-b.c.n);
+const noteFor=(m,k)=>notesOf(m).find(x=>x.c.k.includes(k));
+function openNote(pid,i,from){nt.id=pid;nt.c=i;if(from)nt.from=from;showTab("notes");}
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches);};
+function cleanNoteHtml(h){const d=new DOMParser().parseFromString("<!DOCTYPE html><body>"+h,"text/html");
+ d.body.querySelectorAll("script,iframe,frame,object,embed,link,meta,style,base,form,input,button,textarea,select,img,video,audio,source,foreignObject,a").forEach(e=>{if(e.tagName.toLowerCase()==="a")e.replaceWith(...e.childNodes);else e.remove();});
+ d.body.querySelectorAll("*").forEach(e=>[...e.attributes].forEach(a=>{const n=a.name.toLowerCase();if(n.startsWith("on")||/^(src|srcset|href|xlink:href|action|formaction|background|poster)$/.test(n)||/(javascript|url)\s*[:(]/i.test(a.value))e.removeAttribute(a.name);}));
+ return d.body.innerHTML;}
+const NCSS=`*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#fffdf5;color:#1d1d1f;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;overflow-wrap:break-word}
+.h{background:#1f3a5f;color:#fff;padding:14px 16px}.h b{display:block;font-size:clamp(19px,4.2vw,27px);line-height:1.25}.h span{font-size:13.5px;opacity:.85}
+.intro{margin:12px 12px 0;background:#eaf2ea;border-left:5px solid #2e7d32;border-radius:10px;padding:10px 12px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}.w{grid-column:1/-1}
+.c{background:#fff;border:1.5px solid #e3dccb;border-radius:12px;padding:12px 14px;min-width:0}.c h3{margin:0 0 8px;font-size:17px;line-height:1.3;color:#1f3a5f;border-bottom:3px solid #f2b33d;display:inline-block}
+.f{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:.92em;background:#eef4ff;padding:1px 5px;border-radius:5px;font-weight:700;color:#0b3d91;overflow-wrap:anywhere}
+ul,ol{margin:4px 0;padding-left:20px}li{margin:3px 0}.t{color:#c0392b;font-weight:700}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:4px 0}table{border-collapse:collapse;width:100%;font-size:14.5px}td,th{border:1px solid #ddd;padding:4px 7px;text-align:center}th{background:#f6efe0}
+.m{font-size:15px;color:#333;background:#f7f4ec;border-radius:8px;padding:7px 9px;margin:4px 0 8px}.y{font-size:15px;color:#1b5e20;background:#eef7ee;border-radius:8px;padding:7px 9px;margin-top:8px}
+.sym{background:#f4f1fb;border-color:#d9cff0}.syg{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.sy{display:flex;align-items:baseline;gap:8px;font-size:14.5px;border-bottom:1px dashed #ddd;padding:3px 0}
+.sk{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#0b3d91;min-width:72px}.sm{flex:1}.su{color:#777;font-size:13px;text-align:right}
+.dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:end;justify-items:center}figure{margin:0;width:100%;max-width:460px}.dgi svg{display:block;width:100%;height:auto}figcaption{text-align:center;font-size:13.5px;color:#555;margin-top:4px}
+.trap,.mist{background:#fff6f4;border-color:#f0c2b8}.trick{background:#fffbea;border-color:#f2d36b}.link{background:#f0f7ff;border-color:#bcd6f5}.rev{background:#1f3a5f;color:#fff;border-color:#1f3a5f}.rev h3{color:#fff}
+.ft{padding:2px 14px 14px;font-size:13px;color:#777}.qn{float:right;font-weight:700;color:#1f3a5f;background:#f2b33d;border-radius:8px;padding:1px 10px;font-size:15px}
+@media(max-width:700px){body{font-size:15.5px}.g{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.intro{margin:10px 10px 0}.syg{grid-template-columns:1fr}.c{padding:11px 12px}}
+@media(min-width:1000px){body{font-size:16.5px}}
+.dk body{background:#121418;color:#e4e6ea}.dk .c{background:#1b1e24;border-color:#30343c}.dk .c h3{color:#a9c7ff}.dk .intro{background:#17281b;color:#dfe9df}.dk .m{background:#23262d;color:#d8d8d8}.dk .y{background:#17281b;color:#a5d6a7}
+.dk .f{background:#1e2a44;color:#b3ceff}.dk .sk{color:#9fc0ff}.dk .sym{background:#1f1b2a;border-color:#3a3150}.dk .trap,.dk .mist{background:#2a1a18;border-color:#5a2f28}.dk .trick{background:#29240f;border-color:#5b4e1c}.dk .link{background:#15202d;border-color:#27415e}
+.dk td,.dk th{border-color:#3a3e46}.dk th{background:#2a2720}.dk .sy{border-color:#3a3e46}.dk .su,.dk .ft,.dk figcaption{color:#9aa0a8}.dk .t{color:#ff8a7a}.dk .dgi{background:#fff;border-radius:8px;padding:6px}.dk .rev{background:#1f3a5f;border-color:#2c5282}`;
+function noteDoc(p,c){const all=notesOf(p.m),pos=all.findIndex(x=>x.p===p&&x.c===c);
+ return `<!DOCTYPE html><html${isDark()?' class="dk"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${NCSS}</style></head><body><div class="h"><b>${esc(c.t)}</b><span>${esc(MODS[p.m].n)}${c.sub?" · "+esc(c.sub):""}</span></div>${cleanNoteHtml(c.html)}<div class="ft">${c.qn?`<span class="qn">${esc(c.qn)}</span>`:""}${esc(p.name)} · ${pos+1}/${all.length}</div></body></html>`;}
+function fitNote(f){try{const d=f.contentDocument;if(!d||!d.documentElement)return;f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+"px";}catch(e){}}
+function renderNotes(){const bar=document.getElementById("ntbar"),box=document.getElementById("ntframe");
+ document.getElementById("ntback").textContent=nt.from==="syllabus"?"‹ Subjects":"‹ More";
+ const p=notes[nt.id],c=p&&p.ch[nt.c];
+ if(!c){ntKey="";box.innerHTML="";const P=Object.values(notes);
+  bar.innerHTML=`${P.length?P.map(p=>{const L=notesOf(p.m).filter(x=>x.p===p);return `<div class="panel" style="gap:6px"><div class="row"><h3>${esc(p.name)}</h3><span class="small muted">${esc(MODS[p.m].n)} · ${L.length} chapters</span></div>
+   <div class="ntlist">${L.map(x=>`<button class="ntch" data-ntopen="${esc(p.id)}|${x.i}"><b class="num">${x.c.n||""}</b><span><span class="ntt">${esc(x.c.t)}</span><span class="small muted">${x.c.k.map(k=>esc(MODS[p.m].t[k])).join(" · ")}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}</div>
+   <div class="row"><span class="small muted">Kept ${mode==="db"?"in your account":"on this device"} only</span><button class="lnk" data-ntdel="${esc(p.id)}">Remove</button></div></div>`;}).join(""):`<div class="panel"><div class="empty">No short notes yet. Import the notes file you were given (a .json file). Each chapter then shows up under its topics in Subjects.</div></div>`}
+  <div><button class="btn ghost sm" data-ntimp="1">＋ Import notes</button></div>`;return;}
+ const L=notesOf(p.m),pos=L.findIndex(x=>x.p===p&&x.i===nt.c),pv=L[pos-1],nx=L[pos+1];
+ bar.innerHTML=`<div class="ntnav"><button class="btn ghost sm" data-ntgo="${pv?esc(pv.p.id)+"|"+pv.i:""}" ${pv?"":"disabled"} aria-label="Previous chapter">‹</button>
+  <select id="ntSel" aria-label="Chapter">${L.map((x,j)=>`<option value="${esc(x.p.id)}|${x.i}"${j===pos?" selected":""}>${x.c.n?x.c.n+". ":""}${esc(x.c.t)}</option>`).join("")}</select>
+  <button class="btn ghost sm" data-ntgo="${nx?esc(nx.p.id)+"|"+nx.i:""}" ${nx?"":"disabled"} aria-label="Next chapter">›</button><button class="lnk" data-ntlist="1">All chapters</button></div>`;
+ const key=p.id+"|"+nt.c+"|"+isDark()+"|"+c.html.length+"|"+L.length;if(key===ntKey&&box.firstChild)return;ntKey=key;
+ box.innerHTML=`<iframe class="ntf" title="${esc(c.t)} short notes" sandbox="allow-same-origin"></iframe>`;const f=box.firstChild;
+ f.addEventListener("load",()=>{fitNote(f);try{const ro=new ResizeObserver(()=>fitNote(f));ro.observe(f.contentDocument.body);}catch(e){}setTimeout(()=>fitNote(f),300);});
+ f.srcdoc=noteDoc(p,c);}
+
 /* ---------------- DAY PLAN: today's civil topics ---------------- */
 const planStart=()=>state.plan.dayStart||PLAN0;
 const planIdx=()=>-daysTo(planStart());
@@ -1750,7 +1834,7 @@ function seqHtml(t){
 function setCur(t,m){setPlan({cur:{...(state.plan.cur||{}),[t]:m}});}
 
 let exTableFocus=false;
-function renderAll(){const R={bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,chapwt:renderChapwt,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
+function renderAll(){const R={notes:renderNotes,bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,chapwt:renderChapwt,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
 function renderOverview(){document.getElementById("ohero").innerHTML=heroHtml()+tilesHtml();document.getElementById("ogoal").innerHTML=sgHtml();renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
  const L=revDue();document.getElementById("orev").innerHTML=L.length?`<div class="panel" style="gap:4px"><div class="row"><h3>Revise today</h3><span class="small muted">${L.length} due</span></div><div>${revHtml(4)}</div></div>`:"";
  document.getElementById("ocont").innerHTML=contHtml();document.getElementById("oalert").innerHTML=alertHtml(3);document.getElementById("owt").innerHTML=wtHtml();
@@ -1761,6 +1845,7 @@ function renderMore(){const nx=EXAMS.map(e=>({e,i:examInfo(e.id)})).filter(x=>x.
  document.getElementById("mi-guide").textContent=(i>=0&&i<DAYPLAN.length?`Day ${i+1} of ${DAYPLAN.length} · `:"")+"subject order, weak spots, PYQ counts";
  document.getElementById("mi-ver").textContent="This copy: "+appVer();
  const rx=mainExam();document.getElementById("mi-ready").textContent=rx?exName(rx)+": "+examPct(EXBY[rx])+"% done · weightage, numerical and theory topics":"Weightage-wise completion, numerical and theory topics";
+ const nn=Object.values(notes).reduce((a,p)=>a+p.ch.length,0);document.getElementById("mi-notes").textContent=nn?nn+" chapters · "+Object.values(notes).map(p=>MODS[p.m].n).join(", "):"Chapter notes you imported, by subject";
  const nb=(state.plan.bm||[]).length;document.getElementById("mi-bm").textContent=nb?nb+" starred topic"+(nb>1?"s":""):"Topics you starred";}
 
 /* ---------------- NEW LOOK (2026-12-18.33) ----------------
@@ -1989,6 +2074,13 @@ function renderInsights(){const days=studyDays(),st=streaks(days),ti=iso(today()
 document.addEventListener("click",ev=>{
  const b=ev.target.closest("button");if(!b)return;
  if(b.dataset.tab)showTab(b.dataset.tab);
+ else if(b.dataset.note){const [m,k]=b.dataset.note.split("|"),x=noteFor(m,+k);if(x)openNote(x.p.id,x.i,curTab);}
+ else if(b.dataset.notem){const x=notesOf(b.dataset.notem)[0];if(x)openNote(x.p.id,x.i,curTab);}
+ else if(b.dataset.ntopen||b.dataset.ntgo){const [id,i]=(b.dataset.ntopen||b.dataset.ntgo).split("|");if(notes[id]){nt.id=id;nt.c=+i;renderNotes();window.scrollTo(0,0);}}
+ else if(b.dataset.ntlist){nt.c=-1;renderNotes();}
+ else if(b.dataset.ntback){const f=nt.from;nt.c=-1;nt.from="more";showTab(f==="syllabus"?"syllabus":"more");}
+ else if(b.dataset.ntimp){document.getElementById("ntFile").click();}
+ else if(b.dataset.ntdel){removeNotes(b.dataset.ntdel);}
  else if(b.dataset.ql)qlOpen();
  else if(b.dataset.sg)sgOpen();
  else if(b.dataset.sgdone){const [m,k]=b.dataset.sgdone.split("|");if(MODS[m]&&MODS[m].ids[+k]){setTopic(m,MODS[m].ids[+k],2);snack("Done: "+MODS[m].t[+k]);}}
@@ -2152,14 +2244,14 @@ window.addEventListener("pagehide",()=>{flushNote();flushProgress();});
 document.getElementById("jDate").value=iso(today());document.getElementById("jDate").max=iso(today());
 fillSelects();fillExSel();syncMock();
 document.addEventListener("click",ev=>{const d=document.querySelector(".cmpick[open]");if(d&&(!d.contains(ev.target)||ev.target.closest("[data-cmdone]")))d.open=false;});
-document.addEventListener("change",ev=>{const c=ev.target;if(c.dataset&&c.dataset.cms){c.checked?cm.subs.add(c.dataset.cms):cm.subs.delete(c.dataset.cms);renderCommon();}});
+document.addEventListener("change",ev=>{const c=ev.target;if(c.id==="ntSel"){const [id,i]=c.value.split("|");if(notes[id]){nt.id=id;nt.c=+i;renderNotes();window.scrollTo(0,0);}return;}if(c.id==="ntFile"){importPackFile(c.files[0]);c.value="";return;}if(c.dataset&&c.dataset.cms){c.checked?cm.subs.add(c.dataset.cms):cm.subs.delete(c.dataset.cms);renderCommon();}});
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.id==="exdet")exDetOpen=d.open;if(d.dataset&&d.dataset.det){d.open?openNotes.add(d.dataset.det):openNotes.delete(d.dataset.det);}},true);
 const THKEY="ej-theme";
-function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(THKEY,t);}catch(e){}const b=document.getElementById("themeBtn");b.textContent=t==="dark"?"☀":"☾";}
+function setTheme(t){document.documentElement.dataset.theme=t;if(typeof curTab!=="undefined"&&curTab==="notes")setTimeout(renderNotes);try{localStorage.setItem(THKEY,t);}catch(e){}const b=document.getElementById("themeBtn");b.textContent=t==="dark"?"☀":"☾";}
 (()=>{let t="";try{t=localStorage.getItem(THKEY)||"";}catch(e){}if(t==="dark"||t==="light")setTheme(t);else document.getElementById("themeBtn").textContent=matchMedia("(prefers-color-scheme: dark)").matches?"☀":"☾";})();
 renderVer();
 setTimeout(loadBank,1500);
-const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more","ready","chapwt","expref","insights"].includes(h))showTab(h);
+const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more","ready","chapwt","expref","insights","notes"].includes(h))showTab(h);
 renderAll();
 /* ---------------- STORAGE: Firebase sync (own account) or this device ---------------- */
 const m=document.getElementById("mode"),authBtn=document.getElementById("authBtn");
@@ -2192,13 +2284,17 @@ function listen(){
  unsubs.push(db.collection("qpacks").onSnapshot(s=>{packsFromDocs(s.docs);
   // first sync after sign-in: packs imported on this device while signed out move into the account
   if(pkFirst){pkFirst=false;let lp={};try{lp=obj(JSON.parse(localStorage.getItem(PKEY)||"{}"));}catch(e){}Object.keys(lp).forEach(k=>{const p=cleanPack(lp[k],k);if(p&&!packs[p.id]){packs[p.id]=p;packToCloud(p).catch(err);}});packsChanged();}},err));
+ let ntFirst=true;
+ unsubs.push(db.collection("notes").onSnapshot(s=>{notesFromDocs(s.docs);
+  // notes imported on this device while signed out move into the account
+  if(ntFirst){ntFirst=false;let ln={};try{ln=obj(JSON.parse(localStorage.getItem(NKEY)||"{}"));}catch(e){}Object.keys(ln).forEach(k=>{const p=cleanNotes(ln[k],k);if(p&&!notes[p.id]){notes[p.id]=p;db.doc("notes/"+p.id).set(notesOut(p)).catch(err);}});renderAll();}},err));
  unsubs.push(db.collection("journal").onSnapshot(s=>{state.journal=s.docs.map(d=>({...cleanEntry(d.data()||{}),id:d.id}));renderAll();},err));
 }
 // Signed in but offline: say so, instead of "Synced", until the connection is back.
 let syncLabel="";function netBadge(){if(mode!=="db")return;if(navigator.onLine){m.textContent=syncLabel;m.className="mode ok";}else{m.textContent="Offline · saved here, syncs when back online";m.className="mode warn";}}
 window.addEventListener("online",netBadge);window.addEventListener("offline",netBadge);
 // Signed out: show this device's own data (the account's data used to stay on screen, and edits to it were lost at the next sign-in).
-function goLocal(msg){db=null;mode="local";resetState();loadLocal();loadPacksLocal();m.textContent=msg;m.className="mode warn";localBadge();renderAll();}
+function goLocal(msg){db=null;mode="local";resetState();loadLocal();loadPacksLocal();loadNotesLocal();ntKey="";m.textContent=msg;m.className="mode warn";localBadge();renderAll();}
 let fbDb=null,fbUser=null;
 (async()=>{
  const cfg=window.FIREBASE_CONFIG;
