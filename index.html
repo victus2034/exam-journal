@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2027-01-01.51">
+<meta name="app-version" content="2027-01-01.52">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -27,12 +27,12 @@
  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
- --bg:#10141b; --surface:#171c25; --sunk:#131820; --fg:#e6e9ef; --muted:#98a1b0; --line:#2a313d;
+ --bg:#0f1319; --surface:#181d27; --sunk:#131820; --fg:#eceff4; --muted:#adb5c3; --line:#313a48;
  --accent:#8aa2ff; --accent-soft:#1e2744; --on-accent:#0d1222;
  --tech:#f0a95e; --tech-soft:#3a2a17; --non:#5fd0c2; --non-soft:#12322f;
  --ok:#5cc887; --ok-soft:#163323; --warn:#e5b55a; --warn-soft:#3a2d13; --bad:#ef7b6e; --bad-soft:#3d1c19; color-scheme:dark}}
 :root[data-theme="dark"]{
- --bg:#10141b; --surface:#171c25; --sunk:#131820; --fg:#e6e9ef; --muted:#98a1b0; --line:#2a313d;
+ --bg:#0f1319; --surface:#181d27; --sunk:#131820; --fg:#eceff4; --muted:#adb5c3; --line:#313a48;
  --accent:#8aa2ff; --accent-soft:#1e2744; --on-accent:#0d1222;
  --tech:#f0a95e; --tech-soft:#3a2a17; --non:#5fd0c2; --non-soft:#12322f;
  --ok:#5cc887; --ok-soft:#163323; --warn:#e5b55a; --warn-soft:#3a2d13; --bad:#ef7b6e; --bad-soft:#3d1c19; color-scheme:dark}
@@ -214,6 +214,10 @@ table.cmt td.est{background:var(--sunk);color:var(--fg)}
 .msb{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;padding:7px 6px;border-radius:7px;cursor:pointer}
 .msb[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .mwt{display:grid;padding:4px 14px 10px}.mwt .rk{color:var(--muted);font-size:.78rem}
+.ntdn{gap:8px}
+#toTop{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:31;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:1.2rem;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+#toTop.on{opacity:.92;pointer-events:auto}
+@media (max-width:700px){body[data-view=notes] nav.tabs{display:none}body:not([data-view=notes]) #toTop{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}.ntq{display:flex;flex-wrap:wrap;gap:8px}
 .mnt{display:grid;gap:6px;padding:4px 14px 12px}.mni{padding:10px 14px}
 /* More: one plain list, titles only */
 #v-more .menu{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -711,6 +715,8 @@ button.tile{cursor:pointer}
   <div class="subhead"><button class="lnk back" id="ntback" data-ntback="1">‹ More</button><h2>Short notes</h2></div>
   <div id="ntbar" style="display:grid;gap:12px"></div>
   <div id="ntframe"></div>
+  <div id="ntdone"></div>
+  <button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
   <input type="file" id="ntFile" accept=".json,application/json" hidden>
  </section>
 
@@ -1022,7 +1028,7 @@ const modView={}; // per subject: "tp" topics, "wt" weightage, "nt" notes
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
 const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights","notes"];
-function showTab(t){curTab=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
+function showTab(t){curTab=t;document.body.dataset.view=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
 /* ---------------- PYQ BANK ---------------- */
 // Questions live in pyq.js (window.PYQ_DATA = {q:[{id,ex,y,sh,m,k,q,o:[4],a,s,key}]}), loaded on first use.
@@ -1597,7 +1603,8 @@ const UPDATES=[
  {v:"2026-12-31.48",n:"Daily goal stays at 6h",i:["If you never picked a daily goal, it dropped from 6h to 1h when the app was opened again. It now stays at 6h until you pick one, and a goal stuck at 1h goes back to 6h","A daily goal you picked yourself is unchanged, and so are your progress, log, packs and subject goal"]},
 {v:"2026-12-31.49",n:"Chapter weightage",i:["New in More: chapters ranked by weightage, each opening to its topics ranked the same way, from the last 5 years of papers combined","Pick SSC JE, RRB JE, both together, MPESB or GATE CE, or switch to one list of all topics","Each topic shows if you have done it and how many PYQs it has, with a tap to practise"]},
 {v:"2027-01-01.50",n:"Short notes",i:["Import your chapter short notes once; they are kept in your account only, not on the public site","Each topic in Subjects gets a 📘 Short notes button that opens its chapter","Notes fit phone, iPad and laptop screens, with dark mode and next/previous chapter"]},
-{v:"2027-01-01.51",n:"Cleaner Subjects",i:["Each subject has Topics, Weightage and Notes tabs inside it","Filters fold into one button; exam details and weightage source sit under About this exam","Topic rows and the More list are shorter, with less text"]}
+{v:"2027-01-01.51",n:"Cleaner Subjects",i:["Each subject has Topics, Weightage and Notes tabs inside it","Filters fold into one button; exam details and weightage source sit under About this exam","Topic rows and the More list are shorter, with less text"]},
+{v:"2027-01-01.52",n:"Practise after notes, clearer dark mode",i:["Each note chapter ends with Mark chapter done, which ticks its topics","Then it offers that chapter's questions in one tap (past papers and your packs); Undo if tapped by mistake","Dark mode is easier to read: brighter grey text and icons, calmer note cards, diagrams in dark colours","While reading notes on a phone the bottom bar hides; a small ↑ button takes you back to the top"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1696,16 +1703,19 @@ ul,ol{margin:4px 0;padding-left:20px}li{margin:3px 0}.t{color:#c0392b;font-weigh
 .ft{padding:2px 14px 14px;font-size:13px;color:#777}.qn{float:right;font-weight:700;color:#1f3a5f;background:#f2b33d;border-radius:8px;padding:1px 10px;font-size:15px}
 @media(max-width:700px){body{font-size:15.5px}.g{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.intro{margin:10px 10px 0}.syg{grid-template-columns:1fr}.c{padding:11px 12px}}
 @media(min-width:1000px){body{font-size:16.5px}}
-.dk body{background:#121418;color:#e4e6ea}.dk .c{background:#1b1e24;border-color:#30343c}.dk .c h3{color:#a9c7ff}.dk .intro{background:#17281b;color:#dfe9df}.dk .m{background:#23262d;color:#d8d8d8}.dk .y{background:#17281b;color:#a5d6a7}
-.dk .f{background:#1e2a44;color:#b3ceff}.dk .sk{color:#9fc0ff}.dk .sym{background:#1f1b2a;border-color:#3a3150}.dk .trap,.dk .mist{background:#2a1a18;border-color:#5a2f28}.dk .trick{background:#29240f;border-color:#5b4e1c}.dk .link{background:#15202d;border-color:#27415e}
-.dk td,.dk th{border-color:#3a3e46}.dk th{background:#2a2720}.dk .sy{border-color:#3a3e46}.dk .su,.dk .ft,.dk figcaption{color:#9aa0a8}.dk .t{color:#ff8a7a}.dk .dgi{background:#fff;border-radius:8px;padding:6px}.dk .rev{background:#1f3a5f;border-color:#2c5282}`;
+.dk body{background:#0f1115;color:#e8eaed}.dk .h{background:#18243a}.dk .c{background:#171a20;border-color:#2a2f38}.dk .c h3{color:#9cc2ff;border-bottom-color:#d9a23a}
+.dk .intro{background:#171a20;border-left-color:#4caf50;color:#e8eaed}.dk .m{background:#1f232b;color:#e0e3e8}.dk .y{background:#162019;color:#dfe5e0;border-left:3px solid #4caf50}.dk .y b{color:#8fd694}
+.dk .f{background:#1c2740;color:#d2e2ff}.dk .sk{color:#a9c8ff}.dk .sm{color:#e8eaed}.dk .su{color:#bcc3cd}.dk .sy{border-color:#343944}
+.dk .sym,.dk .trap,.dk .mist,.dk .trick,.dk .link{background:#171a20;border-color:#2a2f38}.dk .sym{border-left:4px solid #9c8cff}.dk .trap,.dk .mist{border-left:4px solid #ff7a6b}.dk .trick{border-left:4px solid #e0b43a}.dk .link{border-left:4px solid #5aa9ff}
+.dk td,.dk th{border-color:#343944}.dk th{background:#22262e;color:#eceff4}.dk .ft,.dk figcaption{color:#b3b9c2}.dk .t{color:#ff9384}
+.dk .dgi{background:#171a20;border-radius:8px;padding:6px}.dk .dgi svg{filter:invert(.9) hue-rotate(180deg)}.dk .rev{background:#18243a;border-color:#2c4a75}`;
 function noteDoc(p,c){const all=notesOf(p.m),pos=all.findIndex(x=>x.p===p&&x.c===c);
  return `<!DOCTYPE html><html${isDark()?' class="dk"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${NCSS}</style></head><body><div class="h"><b>${esc(c.t)}</b><span>${esc(MODS[p.m].n)}${c.sub?" · "+esc(c.sub):""}</span></div>${cleanNoteHtml(c.html)}<div class="ft">${c.qn?`<span class="qn">${esc(c.qn)}</span>`:""}${esc(p.name)} · ${pos+1}/${all.length}</div></body></html>`;}
 function fitNote(f){try{const d=f.contentDocument;if(!d||!d.documentElement)return;f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+"px";}catch(e){}}
 function renderNotes(){const bar=document.getElementById("ntbar"),box=document.getElementById("ntframe");
  document.getElementById("ntback").textContent=nt.from==="syllabus"?"‹ Subjects":"‹ More";
  const p=notes[nt.id],c=p&&p.ch[nt.c];
- if(!c){ntKey="";box.innerHTML="";const P=Object.values(notes);
+ if(!c){ntKey="";box.innerHTML="";document.getElementById("ntdone").innerHTML="";const P=Object.values(notes);
   bar.innerHTML=`${P.length?P.map(p=>{const L=notesOf(p.m).filter(x=>x.p===p);return `<div class="panel" style="gap:6px"><div class="row"><h3>${esc(p.name)}</h3><span class="small muted">${esc(MODS[p.m].n)} · ${L.length} chapters</span></div>
    <div class="ntlist">${L.map(x=>`<button class="ntch" data-ntopen="${esc(p.id)}|${x.i}"><b class="num">${x.c.n||""}</b><span><span class="ntt">${esc(x.c.t)}</span><span class="small muted">${x.c.k.map(k=>esc(MODS[p.m].t[k])).join(" · ")}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}</div>
    <div class="row"><span class="small muted">Kept ${mode==="db"?"in your account":"on this device"} only</span><button class="lnk" data-ntdel="${esc(p.id)}">Remove</button></div></div>`;}).join(""):`<div class="panel"><div class="empty">No short notes yet. Import the notes file you were given (a .json file). Each chapter then shows up under its topics in Subjects.</div></div>`}
@@ -1714,11 +1724,23 @@ function renderNotes(){const bar=document.getElementById("ntbar"),box=document.g
  bar.innerHTML=`<div class="ntnav"><button class="btn ghost sm" data-ntgo="${pv?esc(pv.p.id)+"|"+pv.i:""}" ${pv?"":"disabled"} aria-label="Previous chapter">‹</button>
   <select id="ntSel" aria-label="Chapter">${L.map((x,j)=>`<option value="${esc(x.p.id)}|${x.i}"${j===pos?" selected":""}>${x.c.n?x.c.n+". ":""}${esc(x.c.t)}</option>`).join("")}</select>
   <button class="btn ghost sm" data-ntgo="${nx?esc(nx.p.id)+"|"+nx.i:""}" ${nx?"":"disabled"} aria-label="Next chapter">›</button><button class="lnk" data-ntlist="1">All chapters</button></div>`;
+ renderNtDone(p,c);
  const key=p.id+"|"+nt.c+"|"+isDark()+"|"+c.html.length+"|"+L.length;if(key===ntKey&&box.firstChild)return;ntKey=key;
  box.innerHTML=`<iframe class="ntf" title="${esc(c.t)} short notes" sandbox="allow-same-origin"></iframe>`;const f=box.firstChild;
  f.addEventListener("load",()=>{fitNote(f);try{const ro=new ResizeObserver(()=>fitNote(f));ro.observe(f.contentDocument.body);}catch(e){}setTimeout(()=>fitNote(f),300);});
  f.srcdoc=noteDoc(p,c);}
 
+// Under a chapter: "Mark chapter done" ticks its topics; then it offers that chapter's questions (past papers + your packs), one button per topic.
+let ntUndo=null; // {m, ids:{id:prev}} for the chapter just marked
+function renderNtDone(p,c){const el=document.getElementById("ntdone"),m=p.m,M=MODS[m],pr=state.progress[m]||{},ks=c.k.filter(k=>M.t[k]);
+ if(!ks.length){el.innerHTML="";return;}
+ if(!bankQ()&&typeof loadBank==="function")loadBank().then(()=>{if(curTab==="notes")renderNotes();}).catch(()=>{});
+ const done=ks.every(k=>(pr[M.ids[k]]||0)>=2),qs=ks.map(k=>({k,n:pyqCount(m,k)})).filter(x=>x.n),tot=qs.reduce((a,x)=>a+x.n,0);
+ const und=ntUndo&&ntUndo.m===m&&ks.every(k=>M.ids[k] in ntUndo.ids);
+ el.innerHTML=done?`<div class="panel ntdn"><div class="row"><b>✓ Chapter done</b>${und?`<button class="lnk" data-ntundo="1">Undo</button>`:""}</div>
+  ${tot?`<div class="small muted">Practise this chapter: ${tot} question${tot===1?"":"s"}</div><div class="ntq">${qs.map(x=>`<button class="btn ${qs.length===1?"":"ghost "}sm" data-pyqt="${m}|${x.k}">${qs.length===1?"Practise "+x.n+" question"+(x.n===1?"":"s"):esc(M.t[x.k])+" · "+x.n}</button>`).join("")}</div>`:""}</div>`
+  :`<div class="panel ntdn"><div class="row"><span class="small muted">Finished reading?</span><button class="btn sm" data-ntdone="${esc(p.id)}|${nt.c}">✓ Mark chapter done</button></div></div>`;}
+addEventListener("scroll",()=>{const b=document.getElementById("toTop");if(b)b.classList.toggle("on",curTab==="notes"&&scrollY>600);},{passive:true});
 /* ---------------- DAY PLAN: today's civil topics ---------------- */
 const planStart=()=>state.plan.dayStart||PLAN0;
 const planIdx=()=>-daysTo(planStart());
@@ -2106,6 +2128,9 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.ntsub){const [id,i]=b.dataset.ntsub.split("|");if(notes[id])openNote(id,+i,curTab);}
  else if(b.dataset.notem){const x=notesOf(b.dataset.notem)[0];if(x)openNote(x.p.id,x.i,curTab);}
  else if(b.dataset.ntopen||b.dataset.ntgo){const [id,i]=(b.dataset.ntopen||b.dataset.ntgo).split("|");if(notes[id]){nt.id=id;nt.c=+i;renderNotes();window.scrollTo(0,0);}}
+ else if(b.id==="toTop"){window.scrollTo({top:0,behavior:"smooth"});}
+ else if(b.dataset.ntdone){const [id,i]=b.dataset.ntdone.split("|"),c=notes[id]&&notes[id].ch[+i];if(c){const m=notes[id].m,M=MODS[m],pr=state.progress[m]||{};ntUndo={m,ids:{}};c.k.filter(k=>M.t[k]).forEach(k=>{const tid=M.ids[k];ntUndo.ids[tid]=pr[tid]||0;if((pr[tid]||0)<2)applyTopic(m,tid,2);});saveMod(m);renderNotes();}}
+ else if(b.dataset.ntundo){const u=ntUndo;if(u){Object.entries(u.ids).forEach(([tid,v])=>applyTopic(u.m,tid,v));saveMod(u.m);ntUndo=null;renderNotes();}}
  else if(b.dataset.ntlist){nt.c=-1;renderNotes();}
  else if(b.dataset.ntback){const f=nt.from;nt.c=-1;nt.from="more";showTab(f==="syllabus"?"syllabus":"more");}
  else if(b.dataset.ntimp){document.getElementById("ntFile").click();}
