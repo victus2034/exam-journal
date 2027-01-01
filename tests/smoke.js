@@ -186,6 +186,13 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   ok(!!(await p.$('[data-note="sm|0"]'))&&!!(await p.$('[data-note="sm|1"]'))&&!(await p.$('[data-note="sm|2"]')),'notes: 📘 button on covered topics only');
   await p.click('[data-note="sm|1"]');ok(await p.isVisible('#v-notes')&&await p.evaluate(()=>nt.c===1)&&(await p.textContent('#ntback')).includes('Subjects'),'notes: topic opens its chapter');
   await p.click('#ntback');ok(await p.isVisible('#v-syllabus'),'notes: back returns to Subjects');
+  // 2027-01-01.51: Topics · Weightage · Notes inside a subject
+  ok((await p.$$eval('[data-mv^="sm|"]',b=>b.map(x=>x.textContent).join()))==='Topics,Weightage,Notes · 2','subject: Topics, Weightage, Notes tabs');
+  await p.click('[data-mv="sm|nt"]');ok((await p.$$eval('[data-ntsub]',b=>b.length))===2&&!(await p.$('[data-m=sm]')),'subject Notes tab lists its chapters');
+  await p.click('[data-ntsub="t-notes|1"]');ok(await p.isVisible('#v-notes')&&await p.evaluate(()=>nt.c===1),'subject Notes tab opens the chapter');await p.click('#ntback');
+  await p.click('[data-mv="sm|wt"]');{const w=await p.$$eval('.mwt .cwt b',b=>b.map(x=>+x.textContent));ok(w.length>3&&w.every((v,i)=>i===0||w[i-1]>=v)&&/SSC JE/.test(await p.textContent('.mwt')),'subject Weightage tab ranks topics, highest first ('+w.slice(0,4).join(' ')+')');}
+  await p.click('[data-mv="sm|tp"]');ok(!!(await p.$('[data-m=sm]')),'back to Topics');
+  ok(await p.evaluate(()=>{const x=examMods(EXBY.cgl).find(m=>!CIVIL.includes(m));curExam='cgl';modView[x]='wt';openMods.add(x);renderSyllabus();const r=mv(x)==='tp'&&!modWtEx(x)&&!document.querySelector(`[data-mv="${x}|wt"]`);delete modView[x];openMods.delete(x);curExam='sscje';renderSyllabus();return r;}),'no weightage data: no Weightage tab, shows Topics');
   await p.evaluate(()=>setTheme('dark'));await go(p,'more');await p.click('#v-more [data-tab=notes]');await p.click('[data-ntopen="t-notes|0"]');await p.waitForTimeout(200);
   ok(await p.evaluate(()=>document.querySelector('.ntf').contentDocument.documentElement.classList.contains('dk')),'notes: dark theme');await p.evaluate(()=>setTheme('light'));
   fs.writeFileSync(nf,JSON.stringify({pack:'exam-journal-notes',v:1,id:'t2',m:'nope',ch:[{html:'x'}]}));dialogs.length=0;await p.setInputFiles('#ntFile',nf);await p.waitForTimeout(200);ok(dialogs.some(d=>/No usable chapters/.test(d))&&await p.evaluate(()=>!notes.t2),'notes: unknown subject refused');
@@ -289,11 +296,11 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(await p.evaluate(()=>entryHtml({id:'h',date:'2026-09-15',hours:1.3333333,type:'Study',conf:3},true).includes('>1.33h<')),'hours shown rounded');
  // Mark all done / Reset with a demand filter on: only the shown topics
  await p.evaluate(()=>{curExam='sscje';curSrc='';curDem='';openMods.clear();MODS.rcc.ids.forEach(i=>applyTopic('rcc',i,0));saveMod('rcc');});
- await go(p,'syllabus');await p.click('[data-dem=H]');const nH=await p.evaluate(()=>MODS.rcc.t.filter((_,k)=>topicDem('rcc',k,'sscje')==='H').length);
+ await go(p,'syllabus');await p.click('[data-mf]');await p.click('[data-dem=H]');const nH=await p.evaluate(()=>MODS.rcc.t.filter((_,k)=>topicDem('rcc',k,'sscje')==='H').length);
  ok((await p.textContent('[data-all=rcc][data-v="2"]'))==='Mark shown done','filtered button says "Mark shown done"');
  await p.click('[data-all=rcc][data-v="2"]');ok(await p.evaluate(()=>modPct('rcc').done)===nH&&nH<17,'filtered Mark done only ticks the '+nH+' shown topics');
  await p.click('[data-all=rcc][data-v="0"]');ok(dialogs.some(d=>/Reset the \d+ topics shown/.test(d))&&(await p.evaluate(()=>modPct('rcc').done))===0,'filtered Reset asks about the shown topics');
- await p.click('[data-dem=""]');ok((await p.textContent('[data-all=rcc][data-v="2"]'))==='Mark all done','no filter: "Mark all done"');
+ await p.click('[data-dem=""]');ok((await p.textContent('[data-all=rcc][data-v="2"]'))==='Mark all done','no filter: "Mark all done"');await p.click('[data-mf]');
  // exam notes save while typing, and when the app is closed mid-note
  await go(p,'exams');await p.click('#n-cgl');await p.fill('#n-cgl','');await p.keyboard.type('Roll 42');await p.waitForTimeout(900);
  ok(await p.evaluate(()=>document.activeElement.id==='n-cgl'&&state.exams.cgl.notes==='Roll 42'&&JSON.parse(localStorage.getItem(LKEY)).exams.cgl.notes==='Roll 42'),'exam notes save while typing');
@@ -355,8 +362,11 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  const order=await p.$$eval('[data-mod=sm]~.topics .topic .nm',n=>n.map(x=>x.textContent));
  ok(order[order.length-1].startsWith('Simple stress')&&!(await p.textContent('#mods')).match(/\d exams:/),'done topics sink to the bottom; no repeated exam lists');
  await go(p,'overview');await p.click('#todayplan [data-um=sm][data-uk="4"]');ok(await p.evaluate(()=>state.progress.sm[MODS.sm.ids[4]])===1,'Today\'s topic button changes the topic');await go(p,'syllabus');
- await p.click('[data-hd]');ok(!(await p.textContent('#mods')).includes('Simple stress and strain'),'Hide done hides done topics');await p.click('[data-hd]');
- await p.click('[data-mf]');ok(await p.isVisible('[data-src="="]'),'My material filter still reachable');await p.click('[data-src="="]');ok(await p.evaluate(()=>curSrc==='=')&&(await p.textContent('[data-all=sm][data-v="2"]'))==='Mark shown done','material filter still filters');await p.click('[data-mf]');
+ ok(!(await p.$('[data-hd]'))&&!(await p.$('[data-area]')),'filters folded by default');await p.click('[data-mf]');
+ await p.click('[data-hd]');ok(!(await p.textContent('#mods')).includes('Simple stress and strain'),'Hide done hides done topics');ok(/Filters · 1/.test(await p.textContent('[data-mf]')),'Filters button counts active filters');await p.click('[data-hd]');
+ ok(await p.isVisible('[data-src="="]'),'My material filter still reachable');await p.click('[data-src="="]');ok(await p.evaluate(()=>curSrc==='=')&&(await p.textContent('[data-all=sm][data-v="2"]'))==='Mark shown done','material filter still filters');
+ await p.click('[data-fclr]');ok(await p.evaluate(()=>curSrc===''&&!hideDone&&!curDem&&!curArea),'Clear resets filters');await p.click('[data-mf]');ok(!(await p.$('[data-src]')),'Filters folds again');
+ ok(await p.evaluate(()=>!!document.querySelector('#exdet #wtsrc')),'weightage source sits inside About this exam');
  await p.evaluate(()=>{state.exams.mpesb={date:'2026-10-07',confirmed:true,status:'prep',notes:''};saveLocal();});await go(p,'exams');
  await p.click('[data-usedef=mpesb]');ok(await p.evaluate(()=>state.exams.mpesb.date===EXBY.mpesb.def.date)&&(await p.inputValue('#d-mpesb'))===await p.evaluate(()=>EXBY.mpesb.def.date),'Use latest copies the new exam date');
  await p.setViewportSize({width:390,height:844});await go(p,'syllabus');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'phone: syllabus fits');await p.setViewportSize({width:1280,height:720});
@@ -364,13 +374,13 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok((await p.$$eval('[role=tab]',t=>t.map(x=>x.id).join()))==='t-overview,t-syllabus,t-bank,t-journal,t-more','five tabs: Today, Subjects, PYQ, Log, More');
  await go(p,'overview');ok(!(await p.$('#excards'))&&!(await p.$('#recent'))&&(await p.$$eval('#stats > .panel',s=>s.length))===2&&!!(await p.$('#stats .ring'))&&!!(await p.$('#stats .wk')),'Today: progress ring + streak cards, no exam cards or recent list');
  await go(p,'guide');ok((await p.getAttribute('#t-more','aria-selected'))==='true','Study plan keeps More highlighted');await p.click('#v-guide .back');ok(await p.isVisible('#v-more'),'back goes to More');
- await go(p,'more');await p.click('#mi-ver');ok(!!(await p.$('.dlg')),'More: What\'s new opens');await p.keyboard.press('Escape');
+ await go(p,'more');ok(await p.evaluate(()=>[...document.querySelectorAll('#v-more .mi .small')].every(e=>!e.offsetParent)),'More: titles only');await p.click('[data-whatsnew]');ok(!!(await p.$('.dlg')),'More: What\'s new opens');await p.keyboard.press('Escape');
  await p.evaluate(()=>{state.plan.dayStart=iso(today());saveLocal();});await go(p,'journal');await p.fill('#jTopics','');await p.selectOption('#jModule','');
  await go(p,'overview');await p.click('[data-logtoday]');
  ok(await p.isVisible('#v-journal')&&(await p.inputValue('#jTopics')).startsWith('Simple stress')&&(await p.inputValue('#jModule'))==='sm'&&(await p.evaluate(()=>document.activeElement.id))==='jHours','Log today fills today\'s subject and topics');
  await go(p,'syllabus');await p.selectOption('#exsel','mppscae');ok(await p.evaluate(()=>curExam==='mppscae')&&!(await p.evaluate(()=>document.getElementById('exdet').open)),'exam picker switches exam; details folded');await p.selectOption('#exsel','sscje');
  // Subjects tab area filter
- {const mods=()=>p.$$eval('#mods .modhead',b=>b.map(x=>x.dataset.mod));
+ {const mods=()=>p.$$eval('#mods .modhead',b=>b.map(x=>x.dataset.mod));await p.click('[data-mf]');
  ok((await p.$$eval('[data-area]',b=>b.map(x=>x.dataset.area).join()))===',bmc,env,geo,str,srv,trn,wat,gen','Subjects: area chips (All, 7 civil areas A–Z, Non-technical)');
  ok(await p.$eval('#srcf [role=group][aria-label=Area]',e=>{const c=getComputedStyle(e);return c.display==='flex'&&c.borderLeftStyle==='none'&&c.backgroundColor==='rgba(0, 0, 0, 0)';}),'area row is a plain chip row (no alert styling)');
  await p.click('[data-area=str]');ok((await mods()).sort().join()==='rcc,sa,sm,steel'&&(await p.getAttribute('[data-area=str]','aria-pressed'))==='true','Structural shows SOM, TOS, RCC, Steel');
@@ -379,7 +389,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.click('[data-dem=H]');ok((await mods()).every(m=>!['sm','soil'].includes(m)),'area works with the demand filter');await p.click('[data-dem=""]');
  await p.click('[data-area=""]');ok((await mods()).length===(await p.evaluate(()=>examMods(EXBY.sscje).length)),'All areas shows every subject');
  await p.click('[data-area=geo]');const nt=await p.evaluate(()=>EXAMS.find(e=>!examMods(e).some(m=>CIVIL.includes(m))).id);await p.selectOption('#exsel',nt);ok(!(await p.$('[data-area]'))&&await p.evaluate(()=>curArea==='')&&(await mods()).length>0,'non-tech exam: no area row, area cleared');
- await p.selectOption('#exsel','sscje');ok((await p.getAttribute('[data-area=""]','aria-pressed'))==='true','back on SSC JE: All areas');}
+ await p.selectOption('#exsel','sscje');ok((await p.getAttribute('[data-area=""]','aria-pressed'))==='true','back on SSC JE: All areas');await p.click('[data-mf]');}
  // 2026-12-16.27 audit fixes 7
  await go(p,'journal');await p.fill('#jTopics','');await p.selectOption('#jModule','bm');await go(p,'overview');await p.click('[data-logtoday]');
  ok((await p.inputValue('#jModule'))==='sm'&&(await p.inputValue('#jTopics')).startsWith('Simple stress'),'Log today replaces a subject left from an earlier log');
