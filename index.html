@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2027-01-01.50">
+<meta name="app-version" content="2027-01-01.51">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -208,6 +208,18 @@ table.cmt td.est{background:var(--sunk);color:var(--fg)}
 .dd.dH{background:var(--bad)}.dd.dM{background:var(--warn)}.dd.dL{background:var(--line);box-shadow:inset 0 0 0 1px var(--muted)}
 .topic.dn .nm{color:var(--muted)}.topic.dn .dd{opacity:.45}
 .topic .tq:empty{display:none}
+.topic .tq{border-top:0;padding-top:0}
+.fpanel{display:grid;gap:6px;flex-basis:100%;padding:8px 0 2px}.fpanel .areaf{padding:0}.fpanel .label{min-width:64px}
+.mseg{display:flex;gap:4px;margin:8px 14px;padding:3px;background:var(--sunk);border:1px solid var(--line);border-radius:10px}
+.msb{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;padding:7px 6px;border-radius:7px;cursor:pointer}
+.msb[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.mwt{display:grid;padding:4px 14px 10px}.mwt .rk{color:var(--muted);font-size:.78rem}
+.mnt{display:grid;gap:6px;padding:4px 14px 12px}.mni{padding:10px 14px}
+/* More: one plain list, titles only */
+#v-more .menu{gap:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#v-more .mi{border:0;border-radius:0;border-top:1px solid var(--line);padding:14px 16px;background:none}
+#v-more .mi:first-child{border-top:0}#v-more .mi:hover{background:var(--sunk)}
+#v-more .mi .small{display:none}
 .mnext{font-size:.8rem;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mnext b{color:var(--fg);font-weight:500}
 .minfo{flex-basis:100%;font-size:.75rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -1006,6 +1018,7 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 
 /* ---------------- RENDER ---------------- */
 let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDone=false, bookOrder=false, showMat=false;
+const modView={}; // per subject: "tp" topics, "wt" weightage, "nt" notes
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
 const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights","notes"];
@@ -1583,7 +1596,8 @@ const UPDATES=[
  {v:"2026-12-31.47",n:"Bottom bar and goal card",i:["Phone: Today, Subjects, PYQ, Log and More now sit in one evenly spaced row, with the + button at the right end. The + was stuck left of the middle","Subject goal card fits the phone screen, so Edit, every day block, the topic counts and the Done buttons all show","Your goal, progress, log and packs are unchanged"]},
  {v:"2026-12-31.48",n:"Daily goal stays at 6h",i:["If you never picked a daily goal, it dropped from 6h to 1h when the app was opened again. It now stays at 6h until you pick one, and a goal stuck at 1h goes back to 6h","A daily goal you picked yourself is unchanged, and so are your progress, log, packs and subject goal"]},
 {v:"2026-12-31.49",n:"Chapter weightage",i:["New in More: chapters ranked by weightage, each opening to its topics ranked the same way, from the last 5 years of papers combined","Pick SSC JE, RRB JE, both together, MPESB or GATE CE, or switch to one list of all topics","Each topic shows if you have done it and how many PYQs it has, with a tap to practise"]},
-{v:"2027-01-01.50",n:"Short notes",i:["Import your chapter short notes once; they are kept in your account only, not on the public site","Each topic in Subjects gets a 📘 Short notes button that opens its chapter","Notes fit phone, iPad and laptop screens, with dark mode and next/previous chapter"]}
+{v:"2027-01-01.50",n:"Short notes",i:["Import your chapter short notes once; they are kept in your account only, not on the public site","Each topic in Subjects gets a 📘 Short notes button that opens its chapter","Notes fit phone, iPad and laptop screens, with dark mode and next/previous chapter"]},
+{v:"2027-01-01.51",n:"Cleaner Subjects",i:["Each subject has Topics, Weightage and Notes tabs inside it","Filters fold into one button; exam details and weightage source sit under About this exam","Topic rows and the More list are shorter, with less text"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1600,27 +1614,41 @@ function renderSyllabus(){
  const xs=document.getElementById("exsel");if(xs.value!==curExam)xs.value=curExam;
  const e=EXBY[curExam];const i=examInfo(e.id);const p=examPct(e);const dl0=daysTo(i.date);
  document.getElementById("exinfo").innerHTML=`<div class="exline"><div style="min-width:0"><div class="small muted">${i.date?fmtDate(i.date)+(i.confirmed?"":" (expected)")+(dl0!=null&&dl0>=0?` · <span class="exdays">${dl0===0?"today":dl0+" days left"}</span>`:""):esc(i.label)}</div></div><span class="num" style="font-size:1.15rem;font-weight:600">${p}% done</span></div>
- ${WX[e.id]?`<div class="small muted" id="wtsrc"><b>${WX[e.id].k==="est"?"Estimated weightage":"Weightage"}${WX[e.id].p?" · "+esc(WX[e.id].p):""}:</b> ${esc(WX[e.id].s)} ${WX[e.id].t?"Topic numbers and demand: "+esc(WX[e.id].t)+".":"Topic demand is the average of the SSC JE and RRB JE counts."}</div>`:""}
- <details class="gdet" id="exdet" ${exDetOpen?"open":""}><summary>Exam pattern, difficulty, cutoffs</summary><div style="display:grid;gap:12px;margin-top:10px">${overviewHtml(e)}
+ 
+ <details class="gdet" id="exdet" ${exDetOpen?"open":""}><summary>About this exam</summary><div style="display:grid;gap:12px;margin-top:10px">${WX[e.id]?`<div class="small muted" id="wtsrc"><b>${WX[e.id].k==="est"?"Estimated weightage":"Weightage"}${WX[e.id].p?" · "+esc(WX[e.id].p):""}:</b> ${esc(WX[e.id].s)} ${WX[e.id].t?"Topic numbers and demand: "+esc(WX[e.id].t)+".":"Topic demand is the average of the SSC JE and RRB JE counts."}</div>`:""}${overviewHtml(e)}
  <div class="stages">${e.stages.map(s=>`<div class="stage"><b>${esc(s.n)}</b><span class="small muted">${esc(s.d)}</span></div>`).join("")}</div>
  ${e.note?`<div class="note">${esc(e.note)}</div>`:""}</div></details>`;
- const dl={"":"Any demand",H:"High",M:"Medium",L:"Low"};
- const mf=showMat||!!curSrc||bookOrder;
+ const dl={"":"Any",H:"High",M:"Medium",L:"Low"};
  const em=examMods(e),ars=em.some(m=>CIVIL.includes(m))?[...AREAS.map(a=>a[0]).filter(a=>em.some(m=>AREA_OF[m]===a)),...(em.some(m=>!CIVIL.includes(m))?["gen"]:[])]:[];if(!ars.includes(curArea))curArea="";
- document.getElementById("srcf").innerHTML=(ars.length>1?`<div class="areaf" role="group" aria-label="Area"><span class="label">Area</span><button class="chip" data-area="" aria-pressed="${!curArea}">All areas</button>${ars.map(a=>`<button class="chip" data-area="${a}" aria-pressed="${curArea===a}" title="${esc(em.filter(m=>areaOf(m)===a).map(m=>MODS[m].n).join(", "))}">${AREA_N[a]} <span class="num">${em.filter(m=>areaOf(m)===a).length}</span></button>`).join("")}</div>`:"")+`<span class="label">Demand</span>`+["","H","M","L"].map(f=>`<button class="chip" data-dem="${f}" aria-pressed="${f===curDem}">${f?`<i class="dd d${f}"></i>`:""}${dl[f]}</button>`).join("")
-  +`<span class="dmsep"></span><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button>`
-  +`<button class="chip" data-mf aria-pressed="${!!curSrc||bookOrder}" aria-expanded="${mf}">More filters${curSrc?": "+esc(SRC[curSrc][0]):bookOrder?": book order":""} ▾</button>`
-  +(mf?`<div class="matrow"><button class="chip" data-ord aria-pressed="${bookOrder}" title="Off: learning first, then high-demand topics, done topics last">Book order</button><span class="dmsep"></span>`+[["","All topics"],["=","Match"],["-","No match"],["+","My material"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<span class="small muted">Match = in your Study Material folders · <a class="lnk" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></span></div>`:"");
+ const nf=(curArea?1:0)+(curDem?1:0)+(hideDone?1:0)+(curSrc?1:0)+(bookOrder?1:0);
+ document.getElementById("srcf").innerHTML=`<button class="chip" data-mf aria-pressed="${nf>0}" aria-expanded="${showMat}">Filters${nf?" · "+nf:""} ▾</button>${nf?`<button class="chip" data-fclr>Clear</button>`:""}`
+  +(showMat?`<div class="fpanel">${ars.length>1?`<div class="areaf" role="group" aria-label="Area"><span class="label">Area</span><button class="chip" data-area="" aria-pressed="${!curArea}">All</button>${ars.map(a=>`<button class="chip" data-area="${a}" aria-pressed="${curArea===a}" title="${esc(em.filter(m=>areaOf(m)===a).map(m=>MODS[m].n).join(", "))}">${AREA_N[a]}</button>`).join("")}</div>`:""}`
+  +`<div class="areaf" role="group" aria-label="Demand"><span class="label">Demand</span>`+["","H","M","L"].map(f=>`<button class="chip" data-dem="${f}" aria-pressed="${f===curDem}">${f?`<i class="dd d${f}"></i>`:""}${dl[f]}</button>`).join("")+`</div>`
+  +`<div class="areaf" role="group" aria-label="Show"><span class="label">Show</span><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button><button class="chip" data-ord aria-pressed="${bookOrder}" title="Off: learning first, then high-demand topics, done topics last">Book order</button></div>`
+  +`<div class="areaf" role="group" aria-label="Material"><span class="label">Material</span>`+[["","All"],["=","Match"],["-","No match"],["+","Mine"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<a class="lnk small" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></div></div>`:"");
  document.getElementById("mods").innerHTML=examMods(e).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b]).filter(m=>(!curArea||areaOf(m)===curArea)&&(!curSrc||MODS[m].src.includes(curSrc))&&(!curDem||MODS[m].t.some((_,k)=>topicDem(m,k,curExam)===curDem&&(!curSrc||MODS[m].src[k]===curSrc)))).map(m=>{const M=MODS[m];const pc=modPct(m);const pr=state.progress[m]||{};const open=openMods.has(m);
     const ks=topicOrder(m).filter(k=>(!curSrc||M.src[k]===curSrc)&&(!curDem||topicDem(m,k,curExam)===curDem)&&!(hideDone&&(pr[M.ids[k]]||0)>=2));
     const nk=studyOrder(m,curExam).find(k=>(pr[M.ids[k]]||0)<2);const all=examsOf(m).length;
     return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div>${wtOf(curExam,m)!=null?`<div class="tags">${wtChip(curExam,m)}</div>`:""}${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
   <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
-  ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k,curExam),tw=twOf(curExam,m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
-    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:te.length<all?`<span class="tx">Only in ${te.map(x=>esc(EXS[x])).join(", ")}</span>`:""}${tw!=null&&!nx?`<span class="tx num">${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${nt?`<span class="tx tn">${esc(nt)}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${noteFor(m,k)?`<button class="pyqn ntb" data-note="${m}|${k}" aria-label="Short notes for ${esc(t)}">📘 Short notes</button>`:""}${DRV[m]&&DRV[m].ch[k]?`<a class="tlk" href="${dfold(DRV[m].ch[k])}" target="_blank" rel="noopener" aria-label="Notes for ${esc(t)}">📁 Notes</a>`:""}`;
-    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"><i class="dd d${dm}" title="${DEM[dm][0]} demand${tw!=null&&!nx?" in "+esc(EXS[curExam]):""}"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
-  <div class="modtools"><div class="minfo">${GUIDE[m]?`<span>${esc(GUIDE[m].d)} · ${esc(GUIDE[m].ty)} · ${durTxt(m)}</span>`:""}<span>In ${all} of ${EXAMS.length} exams</span>${e.stages.length>1?`<span>${modStages(e,m).map(s=>esc(s.split(" · ")[0])).join(" + ")}</span>`:""}${M.g==="civil"?`<span>${M.folder?"Folder: "+esc(M.folder):"No folder in your material"} · ${M.src.filter(x=>x==="=").length} match · ${M.src.filter(x=>x==="-").length} no match · ${M.src.filter(x=>x==="+").length} mine</span>`:""}</div>${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Open ${esc(M.folder)} folder</a>${DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 Short notes</a>`:""}`:""}${notesOf(m).length?`<button class="lnk" data-notem="${m}">📘 Short notes · ${notesOf(m).length} chapters</button>`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
+  ${open?`${modSeg(m)}${mv(m)==="wt"?modWt(m):mv(m)==="nt"?modNotes(m):`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k,curExam),tw=twOf(curExam,m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
+    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:""}${tw!=null&&!nx?`<span class="tx num">${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${noteFor(m,k)?`<button class="pyqn ntb" data-note="${m}|${k}" aria-label="Short notes for ${esc(t)}">📘 Notes</button>`:""}`;
+    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"${nt?` title="${esc(nt)}"`:""}><i class="dd d${dm}" title="${DEM[dm][0]} demand${tw!=null&&!nx?" in "+esc(EXS[curExam]):""}"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>`}
+  <div class="modtools">${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Folder</a>`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
 }
+/* ---- inside an open subject: Topics · Weightage · Notes ---- */
+// weightage source for a subject in the picked exam: the exam's own topic counts, else the SSC + RRB JE average for civil subjects
+const modWtEx=m=>{const x=CWEX.includes(curExam)?curExam:CIVIL.includes(m)?"je":null;return x&&MODS[m].t.some((_,k)=>cwTopic(x,m,k)!=null)?x:null;};
+const mv=m=>{const v=modView[m]||"tp";return v==="wt"&&!modWtEx(m)||v==="nt"&&!notesOf(m).length&&!(DRV[m]&&DRV[m].pdf)?"tp":v;};
+function modSeg(m){const L=[["tp","Topics"]];if(modWtEx(m))L.push(["wt","Weightage"]);const n=notesOf(m).length;if(n||(DRV[m]&&DRV[m].pdf))L.push(["nt","Notes"+(n?" · "+n:"")]);
+ return L.length>1?`<div class="mseg" role="group" aria-label="Show">${L.map(([v,l])=>`<button class="msb" data-mv="${m}|${v}" aria-pressed="${mv(m)===v}">${l}</button>`).join("")}</div>`:"";}
+function modWt(m){const x=modWtEx(m),u=x==="gatece"?"marks":"Qs",est=x==="mpesb",pr=state.progress[m]||{};
+ const L=MODS[m].t.map((n,k)=>({k,n,v:cwTopic(x,m,k)})).filter(o=>o.v!=null),A=L.filter(o=>o.v>0).sort((a,b)=>b.v-a.v||a.k-b.k),Z=L.filter(o=>o.v<=0),top=Math.max(...A.map(o=>o.v),0.1);
+ return `<div class="mwt"><div class="small muted">${esc(cwName(x))} · average ${u} per paper${x==="gatece"?" (of 100)":" (of 100)"}, last 5 years${est?" · ~ scaled from JE":""}</div>
+ ${A.map((o,i)=>{const dn=(pr[MODS[m].ids[o.k]]||0)>=2,q=pyqCount(m,o.k);return `<div class="cwt"><div style="min-width:0"><span class="rk">${i+1}.</span> ${dn?'<span class="dn" title="Done">✓ </span>':""}${esc(o.n)}</div><div class="tm"><b class="num">${est?"~":""}${fmtW(o.v)}</b>${q?`<button class="pyqn" data-pyqt="${m}|${o.k}">${q} PYQs ›</button>`:""}</div><div class="bar"><i style="width:${(o.v/top*100).toFixed(1)}%"></i></div></div>`;}).join("")||`<div class="small muted">No topic of this subject was asked in these papers.</div>`}
+ ${Z.length?`<div class="small muted" style="padding-top:6px">Not asked: ${Z.map(o=>esc(o.n)).join(", ")}</div>`:""}</div>`;}
+function modNotes(m){const L=notesOf(m);
+ return `<div class="mnt">${L.map(({p,c,i})=>`<button class="mi mni" data-ntsub="${p.id}|${i}"><span><b>${c.n?c.n+". ":""}${esc(c.t)}</b></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}${DRV[m]&&DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 PDF short notes</a>`:""}</div>`;}
 /* ---------------- SHORT NOTES: chapter notes you import, read inside each subject ---------------- */
 // A notes file is JSON {pack:"exam-journal-notes",v:1,id,m,name,ch:[{id,n,t,sub,k:[topic idx],qn,html}]}. Like question packs they are never on the public site:
 // signed in they live in your account (users/<uid>/notes/<id>, one doc, under Firestore's 1 MB limit), else on this device. The html is cleaned and shown
@@ -2075,6 +2103,7 @@ document.addEventListener("click",ev=>{
  const b=ev.target.closest("button");if(!b)return;
  if(b.dataset.tab)showTab(b.dataset.tab);
  else if(b.dataset.note){const [m,k]=b.dataset.note.split("|"),x=noteFor(m,+k);if(x)openNote(x.p.id,x.i,curTab);}
+ else if(b.dataset.ntsub){const [id,i]=b.dataset.ntsub.split("|");if(notes[id])openNote(id,+i,curTab);}
  else if(b.dataset.notem){const x=notesOf(b.dataset.notem)[0];if(x)openNote(x.p.id,x.i,curTab);}
  else if(b.dataset.ntopen||b.dataset.ntgo){const [id,i]=(b.dataset.ntopen||b.dataset.ntgo).split("|");if(notes[id]){nt.id=id;nt.c=+i;renderNotes();window.scrollTo(0,0);}}
  else if(b.dataset.ntlist){nt.c=-1;renderNotes();}
@@ -2106,7 +2135,9 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.ord!==undefined){bookOrder=!bookOrder;renderSyllabus();}
  else if(b.dataset.hd!==undefined){hideDone=!hideDone;renderSyllabus();}
  else if(b.dataset.area!==undefined){curArea=b.dataset.area;renderSyllabus();}
- else if(b.dataset.mf!==undefined){if(curSrc||bookOrder){curSrc="";bookOrder=false;showMat=false;}else showMat=!showMat;renderSyllabus();}
+ else if(b.dataset.mf!==undefined){showMat=!showMat;renderSyllabus();}
+ else if(b.dataset.fclr!==undefined){curArea="";curDem="";curSrc="";hideDone=false;bookOrder=false;renderSyllabus();}
+ else if(b.dataset.mv){const [m,v]=b.dataset.mv.split("|");modView[m]=v;renderSyllabus();}
  else if(b.dataset.m||b.dataset.um){const m=b.dataset.m||b.dataset.um,kk=+(b.dataset.k??b.dataset.uk),id=MODS[m].ids[kk];const v=((state.progress[m]||{})[id]||0);
   // Tapping a Revised topic wraps to Not started and wipes its done date and revision count: ask first, one stray tap shouldn't cost that.
   if(v===3&&!confirm("Set \""+MODS[m].t[kk]+"\" back to Not started? Its done date and revisions ("+(((state.revs[m]||{})[id])||0)+" of 3) are cleared."))return;
