@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Victus Study</title>
-<meta name="app-version" content="2027-01-02.55">
+<meta name="app-version" content="2027-01-02.56">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -465,9 +465,9 @@ table.sts td .lnk{text-align:left;padding:0}
 .pleg{display:flex;flex-wrap:wrap;gap:6px 14px}.pleg span{display:inline-flex;align-items:center;gap:5px}.pleg i.pp{display:inline-block;width:14px;height:14px;padding:0;cursor:default}
 #pclock.low{color:var(--bad)}
 .pyqn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font:inherit;font-size:.72rem}
-.ntb{font-weight:600}.ntnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ntnav select{flex:1;min-width:0;max-width:520px}.ntlist{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ntb{font-weight:600}.ntnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ntnav select{flex:1 1 0;min-width:0}.ntnav .btn{min-width:40px;min-height:40px}#ntframe{display:grid;gap:12px;min-width:0}.nth{background:#1f3a5f;color:#fff;border-radius:14px;padding:14px 16px}.nth b{display:block;font-size:clamp(19px,4.2vw,27px);line-height:1.25}.nth span{font-size:.9rem;opacity:.9}:root[data-theme="dark"] .nth{background:#18243a}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nth{background:#18243a}}.ntlist{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .ntch{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:inherit;font:inherit;cursor:pointer}.ntch>span{display:grid;gap:2px;min-width:0}.ntt{font-weight:600}
-.ntf{display:block;width:100%;border:0;border-radius:14px;overflow:hidden;min-height:60vh;background:transparent}
+.ntf{display:block;width:100%;border:0;overflow:hidden;min-height:60vh;background:transparent}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* New look (2026-12-18.33): pastel cards, floating phone nav, subject goal, quick log, rhythm, readiness, exam order, insights */
@@ -623,6 +623,30 @@ h1{font-size:2.1rem;letter-spacing:-.02em}
 }
 /* the side menu takes 200px, so an iPad held upright has the room of a large phone */
 @media (min-width:701px) and (max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}.wrap{padding-inline:24px}}
+/* interactive pictures above the short notes (pics.js) */
+.picp{--tn:#2f62ee;--cm:#cf3f2e;--ld:#a86400;--okc:#1f7a43;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+:root[data-theme="dark"] .picp{--tn:#7fa4ff;--cm:#ff8575;--ld:#f2b854;--okc:#63cf8e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .picp{--tn:#7fa4ff;--cm:#ff8575;--ld:#f2b854;--okc:#63cf8e}}
+.pich{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:1.08rem}
+.picb{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}.picd{background:var(--sunk);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:center;min-width:0}
+.pic{display:block;width:100%;max-width:620px;height:auto;margin:auto}.pic text{font:500 12.5px Inter,system-ui,sans-serif;fill:var(--muted)}.pic text.b{font-weight:700;fill:var(--fg)}
+.picsay{margin:0;text-align:center;min-height:3em}.pictip{margin:0;background:var(--accent-soft);border-radius:10px;padding:10px 12px}
+.picc{display:grid;gap:12px;align-content:start;min-width:0}.picf{display:grid;gap:4px}.picf>span{display:flex;justify-content:space-between;gap:8px;font-weight:600}.picf b{font-variant-numeric:tabular-nums}
+.picf input[type=range]{width:100%;height:32px;margin:0;padding:0;border:0;background:none;accent-color:var(--accent);touch-action:pan-y}
+.picseg{display:flex;flex-wrap:wrap;gap:4px;background:var(--grey);border-radius:12px;padding:4px}.picseg button{flex:1 1 auto;min-height:40px;border:0;border-radius:9px;background:none;padding:4px 10px;font-weight:600;color:var(--muted);cursor:pointer}.picseg [aria-pressed=true]{background:var(--bg);color:var(--fg)}
+.pico{margin:0;border-top:1px solid var(--line)}.pico div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}.pico dt{color:var(--muted)}.pico dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.pic path,.pic rect,.pic circle,.pic ellipse{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.pic .ln,.pic .ln2.st{stroke:var(--fg)}.pic .ln2.fl{fill:var(--fg)}.pic .mu{stroke:var(--muted);stroke-width:1.1;stroke-dasharray:4 3}.pic .gh{stroke:var(--muted);stroke-dasharray:4 3;stroke-width:1.1}
+.pic .bd{fill:var(--accent-soft);stroke:var(--fg)}.pic .hole{fill:var(--sunk);stroke:var(--fg)}.pic .gr{fill:var(--line);stroke:var(--muted)}.pic .ring{stroke:var(--fg);stroke-width:2}
+.pic .st{stroke-width:2.4}.pic .wide{stroke-width:5}
+.pic .tn.st,.pic .tnf{stroke:var(--tn)}.pic .tn.fl{fill:var(--tn)}.pic .tnf{fill:color-mix(in srgb,var(--tn) 24%,transparent)}
+.pic .cm.st,.pic .cmf,.pic .cml{stroke:var(--cm)}.pic .cm.fl{fill:var(--cm)}.pic .cmf{fill:color-mix(in srgb,var(--cm) 24%,transparent)}
+.pic .ld.st,.pic .ldf{stroke:var(--ld)}.pic .ld.fl{fill:var(--ld)}.pic .ldf{fill:color-mix(in srgb,var(--ld) 30%,transparent)}
+.pic .ok.st,.pic .okf,.pic .okl{stroke:var(--okc)}.pic .ok.fl{fill:var(--okc)}.pic .okf{fill:color-mix(in srgb,var(--okc) 24%,transparent)}.pic .mu.st{stroke-dasharray:none}.pic .mu.fl{fill:var(--muted)}
+.picp .tnt{color:var(--tn);fill:var(--tn)}.picp .cmt{color:var(--cm);fill:var(--cm)}.picp .okt{color:var(--okc);fill:var(--okc)}
+.picw{margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.picw>div{background:var(--sunk);border-radius:12px;padding:10px 14px}.picw dt{font-weight:700}.picw dd{margin:2px 0 0}.picw .hi dt{color:var(--cm)}.picw .lo dt{color:var(--tn)}.picw .gd dt{color:var(--okc)}
+@media(max-width:600px){.pic text{font-size:14px}}
+@media(min-width:1000px){.picb{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 
 </style>
 
@@ -1643,7 +1667,8 @@ const UPDATES=[
 {v:"2027-01-01.51",n:"Cleaner Subjects",i:["Each subject has Topics, Weightage and Notes tabs inside it","Filters fold into one button; exam details and weightage source sit under About this exam","Topic rows and the More list are shorter, with less text"]},
 {v:"2027-01-01.52",n:"Practise after notes, clearer dark mode",i:["Each note chapter ends with Mark chapter done, which ticks its topics","Then it offers that chapter's questions in one tap (past papers and your packs); Undo if tapped by mistake","Dark mode is easier to read: brighter grey text and icons, calmer note cards, diagrams in dark colours","While reading notes on a phone the bottom bar hides; a small ↑ button takes you back to the top"]},
  {v:"2027-01-02.53",n:"One look with English, and a switch",i:["Study / English switch: one tap between the two apps, same sign-in","Side menu on iPad and laptop, white page like the English app","Dark mode is one choice for both"]},
- {v:"2027-01-02.55",n:"New name",i:["The app is now called Victus Study","Same address, and your saved progress stays"]}
+ {v:"2027-01-02.55",n:"New name",i:["The app is now called Victus Study","Same address, and your saved progress stays"]},
+ {v:"2027-01-02.56",n:"Interactive pictures in notes",i:["Strength of Materials notes: a picture you can move at the top of the chapter, one for each of the 20 topics","Each picture says what happens when high, when low, what is good, and one real-life example","Only the page scrolls now: the second scrollbar inside the notes is gone","Title, picture, notes and buttons line up on phone, iPad and laptop"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1726,32 +1751,37 @@ function cleanNoteHtml(h){const d=new DOMParser().parseFromString("<!DOCTYPE htm
  d.body.querySelectorAll("script,iframe,frame,object,embed,link,meta,style,base,form,input,button,textarea,select,img,video,audio,source,foreignObject,a").forEach(e=>{if(e.tagName.toLowerCase()==="a")e.replaceWith(...e.childNodes);else e.remove();});
  d.body.querySelectorAll("*").forEach(e=>[...e.attributes].forEach(a=>{const n=a.name.toLowerCase();if(n.startsWith("on")||/^(src|srcset|href|xlink:href|action|formaction|background|poster)$/.test(n)||/(javascript|url)\s*[:(]/i.test(a.value))e.removeAttribute(a.name);}));
  return d.body.innerHTML;}
-const NCSS=`*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#fffdf5;color:#1d1d1f;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;overflow-wrap:break-word}
-.h{background:#1f3a5f;color:#fff;padding:14px 16px}.h b{display:block;font-size:clamp(19px,4.2vw,27px);line-height:1.25}.h span{font-size:13.5px;opacity:.85}
-.intro{margin:12px 12px 0;background:#eaf2ea;border-left:5px solid #2e7d32;border-radius:10px;padding:10px 12px}
-.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}.w{grid-column:1/-1}
+const NCSS=`*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;overflow:hidden;color-scheme:light}html.dk{color-scheme:dark}body{margin:0;overflow-x:auto;overflow-y:hidden;background:var(--pg,#fff);color:#1d1d1f;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;overflow-wrap:break-word}
+.intro{margin:0;background:#eaf2ea;border-left:5px solid #2e7d32;border-radius:10px;padding:10px 12px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0}.w{grid-column:1/-1}
 .c{background:#fff;border:1.5px solid #e3dccb;border-radius:12px;padding:12px 14px;min-width:0}.c h3{margin:0 0 8px;font-size:17px;line-height:1.3;color:#1f3a5f;border-bottom:3px solid #f2b33d;display:inline-block}
 .f{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;font-size:.92em;background:#eef4ff;padding:1px 5px;border-radius:5px;font-weight:700;color:#0b3d91;overflow-wrap:anywhere}
 ul,ol{margin:4px 0;padding-left:20px}li{margin:3px 0}.t{color:#c0392b;font-weight:700}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:4px 0}table{border-collapse:collapse;width:100%;font-size:14.5px}td,th{border:1px solid #ddd;padding:4px 7px;text-align:center}th{background:#f6efe0}
 .m{font-size:15px;color:#333;background:#f7f4ec;border-radius:8px;padding:7px 9px;margin:4px 0 8px}.y{font-size:15px;color:#1b5e20;background:#eef7ee;border-radius:8px;padding:7px 9px;margin-top:8px}
-.sym{background:#f4f1fb;border-color:#d9cff0}.syg{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.sy{display:flex;align-items:baseline;gap:8px;font-size:14.5px;border-bottom:1px dashed #ddd;padding:3px 0}
-.sk{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#0b3d91;min-width:72px}.sm{flex:1}.su{color:#777;font-size:13px;text-align:right}
+.sym{background:#f4f1fb;border-color:#d9cff0}.syg{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.sy{display:grid;grid-template-columns:52px minmax(0,1fr) 84px;align-items:baseline;gap:8px;font-size:14.5px;border-bottom:1px dashed #ddd;padding:3px 0}
+.sk{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:#0b3d91}.su{color:#777;font-size:13px;text-align:right}
 .dg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:end;justify-items:center}figure{margin:0;width:100%;max-width:460px}.dgi svg{display:block;width:100%;height:auto}figcaption{text-align:center;font-size:13.5px;color:#555;margin-top:4px}
 .trap,.mist{background:#fff6f4;border-color:#f0c2b8}.trick{background:#fffbea;border-color:#f2d36b}.link{background:#f0f7ff;border-color:#bcd6f5}.rev{background:#1f3a5f;color:#fff;border-color:#1f3a5f}.rev h3{color:#fff}
-.ft{padding:2px 14px 14px;font-size:13px;color:#777}.qn{float:right;font-weight:700;color:#1f3a5f;background:#f2b33d;border-radius:8px;padding:1px 10px;font-size:15px}
-@media(max-width:700px){body{font-size:15.5px}.g{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.intro{margin:10px 10px 0}.syg{grid-template-columns:1fr}.c{padding:11px 12px}}
+.ft{padding:2px 2px 8px;overflow:hidden;font-size:13px;color:#777}.qn{float:right;font-weight:700;color:#1f3a5f;background:#f2b33d;border-radius:8px;padding:1px 10px;font-size:15px}
+@media(max-width:700px){body{font-size:15.5px}.g{grid-template-columns:minmax(0,1fr)}.syg{grid-template-columns:1fr}.c{padding:11px 12px}}
 @media(min-width:1000px){body{font-size:16.5px}}
-.dk body{background:#0f1115;color:#e8eaed}.dk .h{background:#18243a}.dk .c{background:#171a20;border-color:#2a2f38}.dk .c h3{color:#9cc2ff;border-bottom-color:#d9a23a}
+.dk body{color:#e8eaed}.dk .c{background:#171a20;border-color:#2a2f38}.dk .c h3{color:#9cc2ff;border-bottom-color:#d9a23a}
 .dk .intro{background:#171a20;border-left-color:#4caf50;color:#e8eaed}.dk .m{background:#1f232b;color:#e0e3e8}.dk .y{background:#162019;color:#dfe5e0;border-left:3px solid #4caf50}.dk .y b{color:#8fd694}
 .dk .f{background:#1c2740;color:#d2e2ff}.dk .sk{color:#a9c8ff}.dk .sm{color:#e8eaed}.dk .su{color:#bcc3cd}.dk .sy{border-color:#343944}
 .dk .sym,.dk .trap,.dk .mist,.dk .trick,.dk .link{background:#171a20;border-color:#2a2f38}.dk .sym{border-left:4px solid #9c8cff}.dk .trap,.dk .mist{border-left:4px solid #ff7a6b}.dk .trick{border-left:4px solid #e0b43a}.dk .link{border-left:4px solid #5aa9ff}
 .dk td,.dk th{border-color:#343944}.dk th{background:#22262e;color:#eceff4}.dk .ft,.dk figcaption{color:#b3b9c2}.dk .t{color:#ff9384}
 .dk .dgi{background:#171a20;border-radius:8px;padding:6px}.dk .dgi svg{filter:invert(.9) hue-rotate(180deg)}.dk .rev{background:#18243a;border-color:#2c4a75}`;
+const noteHead=(p,c)=>`<div class="nth"><b>${esc(c.t)}</b><span>${esc(MODS[p.m].n)}${c.sub?" · "+esc(c.sub):""}</span></div>`;
 function noteDoc(p,c){const all=notesOf(p.m),pos=all.findIndex(x=>x.p===p&&x.c===c);
- return `<!DOCTYPE html><html${isDark()?' class="dk"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${NCSS}</style></head><body><div class="h"><b>${esc(c.t)}</b><span>${esc(MODS[p.m].n)}${c.sub?" · "+esc(c.sub):""}</span></div>${cleanNoteHtml(c.html)}<div class="ft">${c.qn?`<span class="qn">${esc(c.qn)}</span>`:""}${esc(p.name)} · ${pos+1}/${all.length}</div></body></html>`;}
-function fitNote(f){try{const d=f.contentDocument;if(!d||!d.documentElement)return;f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+"px";}catch(e){}}
-function renderNotes(){const bar=document.getElementById("ntbar"),box=document.getElementById("ntframe");
+ return `<!DOCTYPE html><html${isDark()?' class="dk"':""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--pg:${getComputedStyle(document.body).backgroundColor}}${NCSS}</style></head><body>${cleanNoteHtml(c.html)}<div class="ft">${c.qn?`<span class="qn">${esc(c.qn)}</span>`:""}${esc(p.name)} · ${pos+1}/${all.length}</div></body></html>`;}
+// Interactive pictures for the notes live in pics.js, loaded once there are notes so they also work offline.
+let picLoad=null;
+function loadPics(){if(window.mountPics)return Promise.resolve();if(picLoad)return picLoad;
+ return picLoad=new Promise(res=>{const sc=document.createElement("script");sc.src="pics.js?v="+encodeURIComponent(appVer());sc.onload=()=>res();sc.onerror=()=>{picLoad=null;sc.remove();res();};document.head.appendChild(sc);});}
+// The frame is always as tall as the note, so only the page scrolls (the frame itself never gets a scrollbar).
+function fitNote(f){try{const d=f.contentDocument;if(!d||!d.documentElement)return;f.style.minHeight="0";f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+"px";}catch(e){}}
+function renderNotes(){const bar=document.getElementById("ntbar"),box=document.getElementById("ntframe");if(Object.keys(notes).length)loadPics();
  document.getElementById("ntback").textContent=nt.from==="syllabus"?"‹ Subjects":"‹ More";
  const p=notes[nt.id],c=p&&p.ch[nt.c];
  if(!c){ntKey="";box.innerHTML="";document.getElementById("ntdone").innerHTML="";const P=Object.values(notes);
@@ -1765,7 +1795,8 @@ function renderNotes(){const bar=document.getElementById("ntbar"),box=document.g
   <button class="btn ghost sm" data-ntgo="${nx?esc(nx.p.id)+"|"+nx.i:""}" ${nx?"":"disabled"} aria-label="Next chapter">›</button><button class="lnk" data-ntlist="1">All chapters</button></div>`;
  renderNtDone(p,c);
  const key=p.id+"|"+nt.c+"|"+isDark()+"|"+c.html.length+"|"+L.length;if(key===ntKey&&box.firstChild)return;ntKey=key;
- box.innerHTML=`<iframe class="ntf" title="${esc(c.t)} short notes" sandbox="allow-same-origin"></iframe>`;const f=box.firstChild;
+ box.innerHTML=`${noteHead(p,c)}<div class="picp" hidden></div><iframe class="ntf" title="${esc(c.t)} short notes" sandbox="allow-same-origin" scrolling="no"></iframe>`;const f=box.lastChild,pic=box.children[1];
+ loadPics().then(()=>{if(window.mountPics&&pic.isConnected)mountPics(pic,p.m,c.k);});
  f.addEventListener("load",()=>{fitNote(f);try{const ro=new ResizeObserver(()=>fitNote(f));ro.observe(f.contentDocument.body);}catch(e){}setTimeout(()=>fitNote(f),300);});
  f.srcdoc=noteDoc(p,c);}
 
