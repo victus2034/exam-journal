@@ -18,7 +18,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // small fixed question bank so the PYQ tab can be tested whatever pyq.js holds
  await p.route(/pyq\.js/,r=>r.fulfill({contentType:'text/javascript',body:'window.PYQ_DATA={v:1,q:['+[['t1','sscje',2024,'sm',0,0],['t2','sscje',2023,'sm',1,2],['t3','rrbje',2024,'bm',0,1]].map(([id,ex,y,m,k,a])=>JSON.stringify({id,ex,y,sh:'S1',m,k,q:'Question '+id,o:['a','b','c','d'],a,s:'',key:'solved'})).join(',')+']};'}));
  await p.goto(url);await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));
- ok(await p.title()==='Victus Study Journal'&&JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).name==='Victus Study Journal','has its new name');
+ ok(await p.title()==='Victus Study'&&JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).name==='Victus Study','has its new name');
  // every tab renders
  for(const t of ['overview','guide','syllabus','common','journal','exams','more']){await go(p,t);ok(await p.isVisible('#v-'+t),'tab '+t+' shows');}
  // syllabus: tick a topic, mark all done, reset
@@ -339,7 +339,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem(LKEY));return s.journal.some(j=>j.topics==='from tab 2')&&s.progress.sm[MODS.sm.ids[2]]===1;}),'two tabs: both saves kept');
  // odd restore files: friendly messages, no crash
  await backup(p);const nul=path.join(tmp,'null.json');fs.writeFileSync(nul,'null');await p.setInputFiles('#bkIn',nul);await p.waitForTimeout(150);
- ok(dialogs.some(d=>/Could not restore: Not a Victus Study Journal backup/.test(d)),'restore: "null" file refused plainly');
+ ok(dialogs.some(d=>/Could not restore: Not a Victus Study backup/.test(d)),'restore: "null" file refused plainly');
  const txt=path.join(tmp,'notes.txt');fs.writeFileSync(txt,'hello');await p.setInputFiles('#bkIn',txt);await p.waitForTimeout(150);ok(dialogs.some(d=>/not valid JSON/.test(d)),'restore: non-JSON file refused plainly');
  const odd=path.join(tmp,'odd.json');fs.writeFileSync(odd,JSON.stringify({app:'shiva-exam-journal',at:12345,journal:[]}));
  p.removeAllListeners('dialog');p.once('dialog',d=>{dialogs.push(d.message());d.dismiss();});await p.setInputFiles('#bkIn',odd);await p.waitForTimeout(150);p.on('dialog',d=>{dialogs.push(d.message());d.accept();});

@@ -1,4 +1,4 @@
-# Working on Victus Study Journal
+# Working on Victus Study
 Its address, storage key, cache prefix and file ids still say `exam-journal`: do not rename them, or saved progress is lost.
 
 ## Every update

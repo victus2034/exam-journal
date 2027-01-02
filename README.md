@@ -1,4 +1,4 @@
-# Victus Study Journal: standalone app
+# Victus Study: standalone app
 
 This is your own copy of the journal. It runs on GitHub Pages (free) and syncs with Firebase (free). It does not need Claude.
 
