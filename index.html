@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-<title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2027-01-01.52">
+<title>Victus Study</title>
+<meta name="app-version" content="2027-01-02.55">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Exam Journal">
+<meta name="apple-mobile-web-app-title" content="Victus Study">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap">
 <style>
 [hidden]{display:none!important}
 /* Layout: an exam "desk" — tab bar on top; Overview = exam cards + hours chart; Syllabus = topic checklists; Journal = log form + entry ledger. */
@@ -588,11 +588,48 @@ button.tile{cursor:pointer}
 .mk i{display:block;width:100%;border-radius:8px;background:var(--ok)}
 .ftime{font-family:var(--display);font-weight:800;font-size:1.9rem}
 
+/* 2027-01-02 one look with the English app (lakky: "i like the interface it shows in the my english"): white page, Inter, side menu on iPad and laptop,
+   flat bar on a phone, and a Study / English switch. Only looks live here; delete this block to get the 2026-12-18 look back. */
+:root{--bg:#ffffff;--surface:#ffffff;--sunk:#f6f7f9;--fg:#16181d;--muted:#5a606b;--line:#e3e5ea;--accent:#1f4fd8;--accent-soft:#eaf0ff;
+ --side:#f6f7f9;--on:#e2eaff;--grey:#eceef2;--p-blue:#eaf0ff;--p-teal:#e3f4f0;--p-peach:#fdf0e2;--p-rose:#fdecea;--p-ink:#16181d;
+ --display:Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12151b;--surface:#181c24;--sunk:#1e232d;--fg:#eceff4;--muted:#adb5c3;--line:#2c333f;--accent:#9db6ff;--accent-soft:#1b2540;--side:#181c24;--on:#22305a;--grey:#262c37;--p-blue:#1b2540;--p-teal:#12322f;--p-peach:#3a2a17;--p-rose:#3d1c19;--p-ink:#eceff4}}
+:root[data-theme="dark"]{--bg:#12151b;--surface:#181c24;--sunk:#1e232d;--fg:#eceff4;--muted:#adb5c3;--line:#2c333f;--accent:#9db6ff;--accent-soft:#1b2540;--side:#181c24;--on:#22305a;--grey:#262c37;--p-blue:#1b2540;--p-teal:#12322f;--p-peach:#3a2a17;--p-rose:#3d1c19;--p-ink:#eceff4}
+body{margin:0}
+.mono,.verpill{font-family:var(--mono)}
+.label,.hlab,.cmh,table.sts th{text-transform:none;letter-spacing:0}.label,.hlab{font-size:.84rem}
+h1{font-size:2.1rem;letter-spacing:-.02em}
+.hero,.rhy,.sgcard,.tile{border-radius:18px}
+.verpill{background:var(--grey);color:var(--muted);border-color:transparent}
+.appsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--grey);flex:1 0 100%}
+.appsw a{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-weight:600;font-size:15px;color:var(--muted);text-decoration:none}
+.appsw a[aria-current]{background:var(--bg);color:var(--fg);font-weight:700}
+@media (max-width:700px){
+ h1{font-size:1.9rem}
+ nav.tabs{left:0;right:0;bottom:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+ nav.tabs [role=tab]{font-size:.78rem;border-radius:12px;padding:7px 2px}
+ nav.tabs [role=tab][aria-selected="true"]{background:none;color:var(--accent);font-weight:700}
+ nav.tabs button.navplus{background:var(--accent);color:var(--on-accent)}
+ body[data-view=notes] .appsw{display:none}
+}
+@media (min-width:701px){
+ body{padding-left:200px}
+ .wrap{margin:0;max-width:1060px;padding:44px clamp(24px,4vw,56px) 64px}
+ .appsw{position:fixed;left:14px;top:calc(24px + env(safe-area-inset-top,0px));width:172px;z-index:31}
+ nav.tabs{position:fixed;inset:0 auto 0 0;width:200px;z-index:30;flex-direction:column;gap:4px;border:0;background:var(--side);padding:calc(96px + env(safe-area-inset-top,0px)) 14px 20px;overflow-y:auto}
+ nav.tabs [role=tab]{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border:0;border-radius:10px;font-size:1rem;font-weight:500;text-align:left;flex:0 0 auto}
+ nav.tabs [role=tab] .ti{display:block;width:22px;height:22px;flex:none}
+ nav.tabs [role=tab][aria-selected="true"]{background:var(--on);color:var(--accent);font-weight:700}
+}
+/* the side menu takes 200px, so an iPad held upright has the room of a large phone */
+@media (min-width:701px) and (max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}.wrap{padding-inline:24px}}
+
 </style>
 
 <div class="wrap">
  <header class="top">
-  <div class="ttl"><h1>Exam Journal</h1><button id="appVerPill" class="verpill" aria-label="App version, tap for what's new">v</button><button id="themeBtn" class="iconbtn" aria-label="Switch light or dark theme">◐</button></div>
+  <div class="appsw" role="group" aria-label="Switch app"><a href="./" aria-current="true">Study</a><a href="../my-english/">English</a></div>
+  <div class="ttl"><h1 id="pageT">Today</h1><button id="appVerPill" class="verpill" aria-label="App version, tap for what's new">v</button><button id="themeBtn" class="iconbtn" aria-label="Switch light or dark theme">◐</button></div>
   <div class="syncbar"><span id="mode" class="mode">Connecting…</span><button class="btn ghost sm" id="authBtn" hidden></button></div>
  </header>
 
@@ -1028,7 +1065,7 @@ const modView={}; // per subject: "tp" topics, "wt" weightage, "nt" notes
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
 const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights","notes"];
-function showTab(t){curTab=t;document.body.dataset.view=t;const nt=UNDER_MORE.includes(t)?"more":t;document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
+function showTab(t){curTab=t;document.body.dataset.view=t;const nt=UNDER_MORE.includes(t)?"more":t;document.getElementById("pageT").textContent=(document.querySelector("nav.tabs [data-tab="+nt+"] span")||{}).textContent||"Today";document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
 
 /* ---------------- PYQ BANK ---------------- */
 // Questions live in pyq.js (window.PYQ_DATA = {q:[{id,ex,y,sh,m,k,q,o:[4],a,s,key}]}), loaded on first use.
@@ -1604,7 +1641,9 @@ const UPDATES=[
 {v:"2026-12-31.49",n:"Chapter weightage",i:["New in More: chapters ranked by weightage, each opening to its topics ranked the same way, from the last 5 years of papers combined","Pick SSC JE, RRB JE, both together, MPESB or GATE CE, or switch to one list of all topics","Each topic shows if you have done it and how many PYQs it has, with a tap to practise"]},
 {v:"2027-01-01.50",n:"Short notes",i:["Import your chapter short notes once; they are kept in your account only, not on the public site","Each topic in Subjects gets a 📘 Short notes button that opens its chapter","Notes fit phone, iPad and laptop screens, with dark mode and next/previous chapter"]},
 {v:"2027-01-01.51",n:"Cleaner Subjects",i:["Each subject has Topics, Weightage and Notes tabs inside it","Filters fold into one button; exam details and weightage source sit under About this exam","Topic rows and the More list are shorter, with less text"]},
-{v:"2027-01-01.52",n:"Practise after notes, clearer dark mode",i:["Each note chapter ends with Mark chapter done, which ticks its topics","Then it offers that chapter's questions in one tap (past papers and your packs); Undo if tapped by mistake","Dark mode is easier to read: brighter grey text and icons, calmer note cards, diagrams in dark colours","While reading notes on a phone the bottom bar hides; a small ↑ button takes you back to the top"]}
+{v:"2027-01-01.52",n:"Practise after notes, clearer dark mode",i:["Each note chapter ends with Mark chapter done, which ticks its topics","Then it offers that chapter's questions in one tap (past papers and your packs); Undo if tapped by mistake","Dark mode is easier to read: brighter grey text and icons, calmer note cards, diagrams in dark colours","While reading notes on a phone the bottom bar hides; a small ↑ button takes you back to the top"]},
+ {v:"2027-01-02.53",n:"One look with English, and a switch",i:["Study / English switch: one tap between the two apps, same sign-in","Side menu on iPad and laptop, white page like the English app","Dark mode is one choice for both"]},
+ {v:"2027-01-02.55",n:"New name",i:["The app is now called Victus Study","Same address, and your saved progress stays"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -2384,7 +2423,7 @@ document.getElementById("bkBtn").onclick=()=>{
  openDlg(d);const close=()=>closeDlg(d);d.onclick=e=>{if(e.target===d)close();};d.querySelector("#bkX").onclick=close;
  d.querySelector("#bkOut").onclick=()=>{const data={app:"shiva-exam-journal",v:1,at:new Date().toISOString(),exams:state.exams,progress:state.progress,dates:state.dates,revs:state.revs,journal:state.journal.filter(j=>!j.example),plan:state.plan,pq:state.pq};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download="exam-journal-backup-"+iso(today())+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
- d.querySelector("#bkIn").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{let x;try{x=JSON.parse(await f.text());}catch(_){throw new Error("This file is not a backup (not valid JSON).");}if(!x||x.app!=="shiva-exam-journal")throw new Error("Not an exam journal backup");
+ d.querySelector("#bkIn").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{let x;try{x=JSON.parse(await f.text());}catch(_){throw new Error("This file is not a backup (not valid JSON).");}if(!x||x.app!=="shiva-exam-journal")throw new Error("Not a Victus Study backup");
   const at=String(x.at||"").slice(0,10);if(!confirm("Replace the data here with this backup"+(validDate(at)?" from "+at:"")+"?"))return;
   const was={journal:state.journal.map(j=>j.id),progress:Object.keys(state.progress),exams:Object.keys(state.exams)};
   useData(x);

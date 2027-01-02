@@ -18,6 +18,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // small fixed question bank so the PYQ tab can be tested whatever pyq.js holds
  await p.route(/pyq\.js/,r=>r.fulfill({contentType:'text/javascript',body:'window.PYQ_DATA={v:1,q:['+[['t1','sscje',2024,'sm',0,0],['t2','sscje',2023,'sm',1,2],['t3','rrbje',2024,'bm',0,1]].map(([id,ex,y,m,k,a])=>JSON.stringify({id,ex,y,sh:'S1',m,k,q:'Question '+id,o:['a','b','c','d'],a,s:'',key:'solved'})).join(',')+']};'}));
  await p.goto(url);await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));
+ ok(await p.title()==='Victus Study'&&JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))).name==='Victus Study','has its new name');
  // every tab renders
  for(const t of ['overview','guide','syllabus','common','journal','exams','more']){await go(p,t);ok(await p.isVisible('#v-'+t),'tab '+t+' shows');}
  // syllabus: tick a topic, mark all done, reset
@@ -338,7 +339,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  ok(await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem(LKEY));return s.journal.some(j=>j.topics==='from tab 2')&&s.progress.sm[MODS.sm.ids[2]]===1;}),'two tabs: both saves kept');
  // odd restore files: friendly messages, no crash
  await backup(p);const nul=path.join(tmp,'null.json');fs.writeFileSync(nul,'null');await p.setInputFiles('#bkIn',nul);await p.waitForTimeout(150);
- ok(dialogs.some(d=>/Could not restore: Not an exam journal backup/.test(d)),'restore: "null" file refused plainly');
+ ok(dialogs.some(d=>/Could not restore: Not a Victus Study backup/.test(d)),'restore: "null" file refused plainly');
  const txt=path.join(tmp,'notes.txt');fs.writeFileSync(txt,'hello');await p.setInputFiles('#bkIn',txt);await p.waitForTimeout(150);ok(dialogs.some(d=>/not valid JSON/.test(d)),'restore: non-JSON file refused plainly');
  const odd=path.join(tmp,'odd.json');fs.writeFileSync(odd,JSON.stringify({app:'shiva-exam-journal',at:12345,journal:[]}));
  p.removeAllListeners('dialog');p.once('dialog',d=>{dialogs.push(d.message());d.dismiss();});await p.setInputFiles('#bkIn',odd);await p.waitForTimeout(150);p.on('dialog',d=>{dialogs.push(d.message());d.accept();});
@@ -427,6 +428,10 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.setViewportSize({width:1280,height:720});
  await p.click('#ogoal [data-sg]');await p.click('#sgbox [data-sgx=end]');ok(await p.evaluate(()=>state.plan.sg===null),'goal: end goal');
  await p.setViewportSize({width:390,height:844});ok(await p.isVisible('#qlBtn'),'phone: + button shows in the bottom bar');
+ // 2 Jan: Study / English switch and the side menu
+ ok(await p.evaluate(()=>{const a=[...document.querySelectorAll('.appsw a')],r=a.map(x=>x.getBoundingClientRect());return a.length===2&&/my-english\/$/.test(a[1].getAttribute('href'))&&a[0].getAttribute('aria-current')==='true'&&r.every(x=>x.height>=44&&x.right<=innerWidth);}),'switch: Study and English both show and fit on a phone');
+ for(const w of [744,820,1024,1280]){await p.setViewportSize({width:w,height:900});const bad=[];for(const t of ['overview','syllabus','bank','journal','more']){await go(p,t);if(!await p.evaluate(()=>{scrollTo(0,600);const n=document.querySelector('nav.tabs').getBoundingClientRect(),h=document.querySelector('#pageT'),on=document.querySelector('nav.tabs [aria-selected=true] span');scrollTo(0,0);return n.left===0&&n.top===0&&n.width===200&&h.textContent===on.textContent&&document.documentElement.scrollWidth<=document.documentElement.clientWidth;}))bad.push(t);}ok(!bad.length,w+'px: side menu stays, title matches, nothing wider than the screen '+bad.join(', '));}
+ await p.setViewportSize({width:390,height:844});
  // 31 Dec: the + sat between Subjects and PYQ, left of the middle. Now five equal tabs in a row, then the +
  for(const w of [430,393,360,320]){await p.setViewportSize({width:w,height:844});const bad=[];
   for(const t of ['overview','syllabus','bank','journal','more']){await go(p,t);const e=await p.evaluate(t=>{const R=e=>e.getBoundingClientRect(),n=R(document.querySelector('nav.tabs')),T=[...document.querySelectorAll('nav.tabs [role=tab]')],r=T.map(R),q=R(document.getElementById('qlBtn')),on=T.filter(b=>b.getAttribute('aria-selected')==='true'),near=(a,b,d=1)=>Math.abs(a-b)<=d,mid=x=>x.left+x.width/2;
