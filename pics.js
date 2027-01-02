@@ -16,7 +16,7 @@ const A=(x1,y1,x2,y2,k="ld")=>{const d=Math.hypot(x2-x1,y2-y1);if(d<1)return "";
  return `<path class="${k} st" d="M${q(x1)} ${q(y1)}L${q(bx)} ${q(by)}"/><path class="${k} fl" d="M${q(x2)} ${q(y2)}L${q(bx-uy*5)} ${q(by+ux*5)}L${q(bx+uy*5)} ${q(by-ux*5)}z"/>`;};
 const wall=(x,y,h,side=-1)=>L(x,y,x,y+h)+Array.from({length:Math.floor(h/12)},(_,i)=>L(x,y+6+i*12,x+side*8,y+14+i*12,"mu")).join("");
 const pin=(x,y)=>P(`M${x} ${y}l-9 15h18z`,"gr"),roll=(x,y)=>C(x,y+8,7,"gr");
-const sg=(k,l,d,o)=>({k,l,d,o}),sl=(k,l,min,max,step,d,u="",show)=>({k,l,r:[min,max,step],d,u,show});
+const sg=(k,l,d,o,show)=>({k,l,d,o,show}),sl=(k,l,min,max,step,d,u="",show)=>({k,l,r:[min,max,step],d,u,show});
 const word=s=>s>0.005?"tension (pull)":s<-0.005?"compression (push)":"no stress";
 
 // What it means in real work: [when high, when low, what is good, one real-life example]
@@ -185,8 +185,12 @@ const sm={
    o:[["Shear centre e = 3b²/(6b+h)",n(e)+" mm left of web","tn"],["Load is",still?"on the shear centre":n(Math.abs(off))+" mm "+(off>0?"right":"left")+" of it"],["Twist",still?"None":off>0?"Clockwise":"Anticlockwise",still?"ok":"cm"]],
    say:still?"The load passes through the shear centre: it bends but does not twist.":"The load misses the shear centre, so the channel bends and also twists."};}}
 };
-for(const k in WHY)sm[k].w=WHY[k];
-window.PICS={sm};
+// A small graph: x and y ranges, curves [[f,class]], a marked point [x,y], axis names. Used by the other subject files.
+const G=({x,y,f=[],pt,xl="",yl="",b=[58,18,310,135],m=60})=>{const X=v=>b[0]+(cl(v,x[0],x[1])-x[0])/(x[1]-x[0])*b[2],Y=v=>b[1]+b[3]-(cl(v,y[0],y[1])-y[0])/(y[1]-y[0])*b[3];
+ return L(b[0],b[1],b[0],b[1]+b[3])+L(b[0],b[1]+b[3],b[0]+b[2],b[1]+b[3])+f.map(c=>P(curve(t=>[X(t),Y(c[0](t))],c[2]?c[2][0]:x[0],c[2]?c[2][1]:x[1],m),c[1]+" st")).join("")+(pt?L(X(pt[0]),b[1]+b[3],X(pt[0]),Y(pt[1]),"mu")+L(b[0],Y(pt[1]),X(pt[0]),Y(pt[1]),"mu")+C(X(pt[0]),Y(pt[1]),5.5,"ld fl"):"")+T(b[0]+b[2],b[1]+b[3]+17,xl,"","end")+T(b[0]-4,b[1]-6,yl,"","start");};
+const addPics=(m,set,why)=>{for(const k in set)set[k].w=why[k];window.PICS[m]=set;};
+window.PICS={};addPics("sm",sm,WHY);
+window.PICKIT={n,L,P,R,C,T,A,G,pts,curve,wall,pin,roll,sg,sl,cl,q,addPics};
 // Puts the pictures of one chapter into el: tabs when there are several, the drawing, its controls and the numbers. Only the drawing and numbers are redrawn, so a slider keeps its drag.
 window.mountPics=(el,m,ks)=>{const S=window.PICS[m]||{},K=ks.filter(k=>S[k]);el.innerHTML="";el.hidden=!K.length;if(!K.length)return;let cur=K[0];const vals={};
  const draw=()=>{const p=S[cur],v=vals[cur]||(vals[cur]=Object.fromEntries(p.c.map(c=>[c.k,c.d])));
