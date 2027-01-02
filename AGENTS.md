@@ -1,4 +1,5 @@
-# Working on Shiva's Exam Journal
+# Working on Victus Study Journal
+Its address, storage key, cache prefix and file ids still say `exam-journal`: do not rename them, or saved progress is lost.
 
 ## Every update
 - Bump `<meta name="app-version" content="YYYY-MM-DD.N">` in `index.html` (today's date, build number +1) and add the matching entry at the end of `UPDATES` (short name + 1–3 bullets). The pill next to the title shows `vMM-DD.N`; tapping it opens What's new.

@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
-<title>Shiva's Exam Journal</title>
-<meta name="app-version" content="2027-01-02.53">
+<title>Victus Study Journal</title>
+<meta name="app-version" content="2027-01-02.54">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Exam Journal">
+<meta name="apple-mobile-web-app-title" content="Victus Study">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1642,7 +1642,8 @@ const UPDATES=[
 {v:"2027-01-01.50",n:"Short notes",i:["Import your chapter short notes once; they are kept in your account only, not on the public site","Each topic in Subjects gets a 📘 Short notes button that opens its chapter","Notes fit phone, iPad and laptop screens, with dark mode and next/previous chapter"]},
 {v:"2027-01-01.51",n:"Cleaner Subjects",i:["Each subject has Topics, Weightage and Notes tabs inside it","Filters fold into one button; exam details and weightage source sit under About this exam","Topic rows and the More list are shorter, with less text"]},
 {v:"2027-01-01.52",n:"Practise after notes, clearer dark mode",i:["Each note chapter ends with Mark chapter done, which ticks its topics","Then it offers that chapter's questions in one tap (past papers and your packs); Undo if tapped by mistake","Dark mode is easier to read: brighter grey text and icons, calmer note cards, diagrams in dark colours","While reading notes on a phone the bottom bar hides; a small ↑ button takes you back to the top"]},
- {v:"2027-01-02.53",n:"One look with English, and a switch",i:["Study / English switch: one tap between the two apps, same sign-in","Side menu on iPad and laptop, white page like the English app","Dark mode is one choice for both"]}
+ {v:"2027-01-02.53",n:"One look with English, and a switch",i:["Study / English switch: one tap between the two apps, same sign-in","Side menu on iPad and laptop, white page like the English app","Dark mode is one choice for both"]},
+ {v:"2027-01-02.54",n:"New name",i:["The app is now called Victus Study Journal","Same address, and your saved progress stays"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -2422,7 +2423,7 @@ document.getElementById("bkBtn").onclick=()=>{
  openDlg(d);const close=()=>closeDlg(d);d.onclick=e=>{if(e.target===d)close();};d.querySelector("#bkX").onclick=close;
  d.querySelector("#bkOut").onclick=()=>{const data={app:"shiva-exam-journal",v:1,at:new Date().toISOString(),exams:state.exams,progress:state.progress,dates:state.dates,revs:state.revs,journal:state.journal.filter(j=>!j.example),plan:state.plan,pq:state.pq};
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download="exam-journal-backup-"+iso(today())+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);};
- d.querySelector("#bkIn").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{let x;try{x=JSON.parse(await f.text());}catch(_){throw new Error("This file is not a backup (not valid JSON).");}if(!x||x.app!=="shiva-exam-journal")throw new Error("Not an exam journal backup");
+ d.querySelector("#bkIn").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{let x;try{x=JSON.parse(await f.text());}catch(_){throw new Error("This file is not a backup (not valid JSON).");}if(!x||x.app!=="shiva-exam-journal")throw new Error("Not a Victus Study Journal backup");
   const at=String(x.at||"").slice(0,10);if(!confirm("Replace the data here with this backup"+(validDate(at)?" from "+at:"")+"?"))return;
   const was={journal:state.journal.map(j=>j.id),progress:Object.keys(state.progress),exams:Object.keys(state.exams)};
   useData(x);
