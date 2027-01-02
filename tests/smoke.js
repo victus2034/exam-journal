@@ -171,11 +171,14 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // short notes: imported from a file, private, cleaned (no scripts), opened from a topic in Subjects, fit a phone, survive reload, removed
  {const nf=path.join(os.tmpdir(),'ej-notes.json');const big='<div class="g"><div class="c w"><h3>Card</h3><div class="tw"><table><tr>'+'<td>cell</td>'.repeat(30)+'</tr></table></div><span class="f">σ = P/A</span> '+'long text '.repeat(200)+'</div></div>';
   fs.writeFileSync(nf,JSON.stringify({pack:'exam-journal-notes',v:1,id:'t-notes',m:'sm',name:'T notes',ch:[{id:'c1',n:1,t:'Chapter one',sub:'sub one',k:[0],qn:'3/1',html:'<div class="intro">Big idea ONE<img src=x onerror="parent.hacked=1"><script>parent.hacked=2<\/script><a href="javascript:parent.hacked=3">link</a></div>'+big},{id:'c2',n:2,t:'Chapter two',k:[1,99],html:'<p>Two body</p>'},{id:'c3',n:3,t:'Empty',k:[2],html:'  '}]}));
-  await go(p,'more');await p.click('#v-more [data-tab=notes]');ok((await p.textContent('#ntbar')).includes('No short notes yet'),'notes: empty state');
+  await go(p,'more');await p.click('#v-more [data-tab=notes]');ok((await p.textContent('#ntbar')).includes('No notes files yet')&&!!(await p.$('#ntdrop')),'notes: empty file holder with drop area');
   await p.setInputFiles('#ntFile',nf);await p.waitForTimeout(200);
   ok(await p.evaluate(()=>notes['t-notes']&&notes['t-notes'].ch.length===2&&notes['t-notes'].ch[1].k.join()==='1'&&!!JSON.parse(localStorage.getItem('ej-notes'))['t-notes']&&!JSON.stringify(JSON.parse(localStorage.getItem(LKEY))).includes('Big idea ONE')),'notes: imported, empty chapter and bad topic dropped, kept outside journal data');
-  ok((await p.textContent('#ntbar')).includes('Chapter one')&&(await p.textContent('#ntbar')).includes('2 chapters'),'notes: chapter list');
-  await p.click('[data-ntopen="t-notes|0"]');await p.waitForFunction(()=>{const f=document.querySelector('.ntf');return f&&f.contentDocument&&f.contentDocument.body&&f.contentDocument.body.textContent.includes('Big idea ONE');});await p.waitForTimeout(150);
+  ok(!(await p.textContent('#ntbar')).includes('Chapter one')&&(await p.textContent('#ntbar')).includes('2 chapters')&&!!(await p.$('[data-ntdel="t-notes"]')),'notes: file holder lists the file, not its chapters');
+  {const dt=await p.evaluateHandle(()=>{const d=new DataTransfer();d.items.add(new File([JSON.stringify({pack:'exam-journal-notes',v:1,id:'t-drop',m:'rcc',name:'Drop notes',ch:[{id:'d1',n:1,t:'Dropped',k:[0],html:'<p>x</p>'}]})],'drop.json',{type:'application/json'}));return d;});
+   await p.dispatchEvent('#v-notes','drop',{dataTransfer:dt});await p.waitForTimeout(300);ok(await p.evaluate(()=>!!notes['t-drop'])&&(await p.textContent('#ntbar')).includes('RCC Design'),'notes: drag and drop adds a file');
+   await p.click('[data-ntdel="t-drop"]');ok(await p.evaluate(()=>!notes['t-drop']),'notes: Remove deletes that file');}
+  await p.evaluate(()=>openNote('t-notes',0,'more'));await p.waitForFunction(()=>{const f=document.querySelector('.ntf');return f&&f.contentDocument&&f.contentDocument.body&&f.contentDocument.body.textContent.includes('Big idea ONE');});await p.waitForTimeout(150);
   ok(await p.evaluate(()=>{const d=document.querySelector('.ntf').contentDocument;return !d.querySelector('script,img,a')&&!window.hacked&&document.querySelector('.ntf').sandbox.value==='allow-same-origin';}),'notes: scripts, images and links stripped, frame sandboxed');
   ok(await p.evaluate(()=>{const f=document.querySelector('.ntf');return Math.abs(f.offsetHeight-f.contentDocument.body.getBoundingClientRect().height)<3;}),'notes: frame sized to its content (no inner scroll)');
   // 2027-01-02.56: no scrollbar of its own (even with too-wide or overhanging note content), one left and right edge, interactive pictures
@@ -222,13 +225,10 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
   ok(await p.isVisible('#v-syllabus')&&await p.evaluate(()=>openMods.has('sm')),'refresh on Subjects stays there with the subject open');
   ok(await p.isVisible('#v-syllabus'),'notes: back returns to Subjects');
   // 2027-01-01.51: Topics · Weightage · Notes inside a subject
-  ok((await p.$$eval('[data-mv^="sm|"]',b=>b.map(x=>x.textContent).join()))==='Topics,Weightage,Notes · 2','subject: Topics, Weightage, Notes tabs');
-  await p.click('[data-mv="sm|nt"]');ok((await p.$$eval('[data-ntsub]',b=>b.length))===2&&!(await p.$('[data-m=sm]')),'subject Notes tab lists its chapters');
-  await p.click('[data-ntsub="t-notes|1"]');ok(await p.isVisible('#v-notes')&&await p.evaluate(()=>nt.c===1),'subject Notes tab opens the chapter');await p.click('#ntback');
-  await p.click('[data-mv="sm|wt"]');{const w=await p.$$eval('.mwt .cwt b',b=>b.map(x=>+x.textContent));ok(w.length>3&&w.every((v,i)=>i===0||w[i-1]>=v)&&/SSC JE/.test(await p.textContent('.mwt')),'subject Weightage tab ranks topics, highest first ('+w.slice(0,4).join(' ')+')');}
-  await p.click('[data-mv="sm|tp"]');ok(!!(await p.$('[data-m=sm]')),'back to Topics');
-  ok(await p.evaluate(()=>{const x=examMods(EXBY.cgl).find(m=>!CIVIL.includes(m));curExam='cgl';modView[x]='wt';openMods.add(x);renderSyllabus();const r=mv(x)==='tp'&&!modWtEx(x)&&!document.querySelector(`[data-mv="${x}|wt"]`);delete modView[x];openMods.delete(x);curExam='sscje';renderSyllabus();return r;}),'no weightage data: no Weightage tab, shows Topics');
-  await p.evaluate(()=>setTheme('dark'));await go(p,'more');await p.click('#v-more [data-tab=notes]');await p.click('[data-ntopen="t-notes|0"]');await p.waitForTimeout(200);
+  ok(!(await p.$('[data-mv]'))&&!!(await p.$('[data-note="sm|0"]'))&&!!(await p.$('[data-mod=sm]~.topics .twb')),'subject: one list, each topic shows weightage bar, PYQs and notes');
+  await p.click('[data-mf]');await p.click('[data-wts]');{const w=await p.$$eval('[data-mod=sm]~.topics .topic',r=>r.map(x=>{const m=x.textContent.match(/([\d.]+) \/ 100/);return m?+m[1]:0;}));ok(w.length>3&&w.every((v,i)=>i===0||w[i-1]>=v),'Most asked first sorts topics by weightage ('+w.slice(0,4).join(' ')+')');}
+  await p.click('[data-wts]');await p.click('[data-mf]');
+  await p.evaluate(()=>setTheme('dark'));await go(p,'more');await p.evaluate(()=>openNote('t-notes',0,'more'));await p.waitForTimeout(200);
   ok(await p.evaluate(()=>document.querySelector('.ntf').contentDocument.documentElement.classList.contains('dk')),'notes: dark theme');await p.evaluate(()=>setTheme('light'));
   fs.writeFileSync(nf,JSON.stringify({pack:'exam-journal-notes',v:1,id:'t2',m:'nope',ch:[{html:'x'}]}));dialogs.length=0;await p.setInputFiles('#ntFile',nf);await p.waitForTimeout(200);ok(dialogs.some(d=>/No usable chapters/.test(d))&&await p.evaluate(()=>!notes.t2),'notes: unknown subject refused');
   await p.reload();await p.waitForFunction(()=>window.PYQ_DATA,null,{timeout:8000});await go(p,'more');await p.click('#v-more [data-tab=notes]');ok((await p.textContent('#ntbar')).includes('T notes'),'notes: survive reload');

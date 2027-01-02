@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Victus Study</title>
-<meta name="app-version" content="2027-01-02.57">
+<meta name="app-version" content="2027-01-02.58">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -210,6 +210,12 @@ table.cmt td.est{background:var(--sunk);color:var(--fg)}
 .topic .tq:empty{display:none}
 .topic .tq{border-top:0;padding-top:0}
 .fpanel{display:grid;gap:6px;flex-basis:100%;padding:8px 0 2px}.fpanel .areaf{padding:0}.fpanel .label{min-width:64px}
+.ntdrop{display:grid;gap:4px;justify-items:center;width:100%;padding:22px 14px;border:2px dashed var(--line);border-radius:14px;background:var(--sunk);color:var(--fg);font:inherit;cursor:pointer}
+.ntdrop:hover,.ntdrop.over{border-color:var(--accent);background:var(--accent-soft)}
+.ntfiles{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ntfile{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}.ntfile:first-child{border-top:0}
+.nfi{font-size:1.2rem}.nfn{flex:1;min-width:0;display:grid;text-align:left;gap:1px;color:var(--fg)}.nfx{color:var(--bad)}
+.twv{display:inline-flex;align-items:center;gap:5px}.twb{display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.twb i{display:block;height:100%;background:var(--non)}
 .mseg{display:flex;gap:4px;margin:8px 14px;padding:3px;background:var(--sunk);border:1px solid var(--line);border-radius:10px}
 .msb{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;padding:7px 6px;border-radius:7px;cursor:pointer}
 .msb[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
@@ -778,7 +784,7 @@ h1{font-size:2.1rem;letter-spacing:-.02em}
   <div id="ntframe"></div>
   <div id="ntdone"></div>
   <button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
-  <input type="file" id="ntFile" accept=".json,application/json" hidden>
+  <input type="file" id="ntFile" accept=".json,application/json" multiple hidden>
  </section>
 
  <!-- BOOKMARKS (from More) -->
@@ -1084,8 +1090,7 @@ function examPct(e){let d=0,t=0;examMods(e).forEach(m=>{const p=modPct(m);d+=p.d
 const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0));
 
 /* ---------------- RENDER ---------------- */
-let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDone=false, bookOrder=false, showMat=false;
-const modView={}; // per subject: "tp" topics, "wt" weightage, "nt" notes
+let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDone=false, bookOrder=false, showMat=false, wtSort=false;
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
 // Where you are (tab, exam, open subjects, open note, scroll) is kept on this device, so a refresh puts you back in the same place.
@@ -1679,7 +1684,8 @@ const UPDATES=[
  {v:"2027-01-02.53",n:"One look with English, and a switch",i:["Study / English switch: one tap between the two apps, same sign-in","Side menu on iPad and laptop, white page like the English app","Dark mode is one choice for both"]},
  {v:"2027-01-02.55",n:"New name",i:["The app is now called Victus Study","Same address, and your saved progress stays"]},
  {v:"2027-01-02.56",n:"Interactive pictures in notes",i:["Strength of Materials notes: a picture you can move at the top of the chapter, one for each of the 20 topics","Each picture says what happens when high, when low, what is good, and one real-life example","Only the page scrolls now: the second scrollbar inside the notes is gone","Title, picture, notes and buttons line up on phone, iPad and laptop"]},
-{v:"2027-01-02.57",n:"Refresh keeps your place",i:["A refresh opens the same page, subject, note and scroll spot you were on","Notes opened from Subjects stay under Subjects"]}
+{v:"2027-01-02.57",n:"Refresh keeps your place",i:["A refresh opens the same page, subject, note and scroll spot you were on","Notes opened from Subjects stay under Subjects"]},
+{v:"2027-01-02.58",n:"One-page Subjects, notes file holder",i:["Subjects is one list: each topic shows its weightage bar, PYQs and 📘 Notes together, no tabs to switch","Filters › Most asked first sorts topics by weightage","More › Short notes is a simple file holder: drop or pick .json files, remove with one tap"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1702,35 +1708,23 @@ function renderSyllabus(){
  ${e.note?`<div class="note">${esc(e.note)}</div>`:""}</div></details>`;
  const dl={"":"Any",H:"High",M:"Medium",L:"Low"};
  const em=examMods(e),ars=em.some(m=>CIVIL.includes(m))?[...AREAS.map(a=>a[0]).filter(a=>em.some(m=>AREA_OF[m]===a)),...(em.some(m=>!CIVIL.includes(m))?["gen"]:[])]:[];if(!ars.includes(curArea))curArea="";
- const nf=(curArea?1:0)+(curDem?1:0)+(hideDone?1:0)+(curSrc?1:0)+(bookOrder?1:0);
+ const nf=(curArea?1:0)+(curDem?1:0)+(hideDone?1:0)+(curSrc?1:0)+(bookOrder?1:0)+(wtSort?1:0);
  document.getElementById("srcf").innerHTML=`<button class="chip" data-mf aria-pressed="${nf>0}" aria-expanded="${showMat}">Filters${nf?" · "+nf:""} ▾</button>${nf?`<button class="chip" data-fclr>Clear</button>`:""}`
   +(showMat?`<div class="fpanel">${ars.length>1?`<div class="areaf" role="group" aria-label="Area"><span class="label">Area</span><button class="chip" data-area="" aria-pressed="${!curArea}">All</button>${ars.map(a=>`<button class="chip" data-area="${a}" aria-pressed="${curArea===a}" title="${esc(em.filter(m=>areaOf(m)===a).map(m=>MODS[m].n).join(", "))}">${AREA_N[a]}</button>`).join("")}</div>`:""}`
   +`<div class="areaf" role="group" aria-label="Demand"><span class="label">Demand</span>`+["","H","M","L"].map(f=>`<button class="chip" data-dem="${f}" aria-pressed="${f===curDem}">${f?`<i class="dd d${f}"></i>`:""}${dl[f]}</button>`).join("")+`</div>`
-  +`<div class="areaf" role="group" aria-label="Show"><span class="label">Show</span><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button><button class="chip" data-ord aria-pressed="${bookOrder}" title="Off: learning first, then high-demand topics, done topics last">Book order</button></div>`
+  +`<div class="areaf" role="group" aria-label="Show"><span class="label">Show</span><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button><button class="chip" data-ord aria-pressed="${bookOrder}" title="Off: learning first, then high-demand topics, done topics last">Book order</button><button class="chip" data-wts aria-pressed="${wtSort}">Most asked first</button></div>`
   +`<div class="areaf" role="group" aria-label="Material"><span class="label">Material</span>`+[["","All"],["=","Match"],["-","No match"],["+","Mine"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<a class="lnk small" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></div></div>`:"");
  document.getElementById("mods").innerHTML=examMods(e).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b]).filter(m=>(!curArea||areaOf(m)===curArea)&&(!curSrc||MODS[m].src.includes(curSrc))&&(!curDem||MODS[m].t.some((_,k)=>topicDem(m,k,curExam)===curDem&&(!curSrc||MODS[m].src[k]===curSrc)))).map(m=>{const M=MODS[m];const pc=modPct(m);const pr=state.progress[m]||{};const open=openMods.has(m);
-    const ks=topicOrder(m).filter(k=>(!curSrc||M.src[k]===curSrc)&&(!curDem||topicDem(m,k,curExam)===curDem)&&!(hideDone&&(pr[M.ids[k]]||0)>=2));
+    const ks=topicOrder(m).filter(k=>(!curSrc||M.src[k]===curSrc)&&(!curDem||topicDem(m,k,curExam)===curDem)&&!(hideDone&&(pr[M.ids[k]]||0)>=2));const twx=Math.max(0.1,...M.t.map((_,k)=>twOf(curExam,m,k)||0));
+    if(wtSort)ks.sort((a,b)=>(twOf(curExam,m,b)||0)-(twOf(curExam,m,a)||0));
     const nk=studyOrder(m,curExam).find(k=>(pr[M.ids[k]]||0)<2);const all=examsOf(m).length;
     return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div>${wtOf(curExam,m)!=null?`<div class="tags">${wtChip(curExam,m)}</div>`:""}${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
   <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
-  ${open?`${modSeg(m)}${mv(m)==="wt"?modWt(m):mv(m)==="nt"?modNotes(m):`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k,curExam),tw=twOf(curExam,m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
-    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:""}${tw!=null&&!nx?`<span class="tx num">${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${noteFor(m,k)?`<button class="pyqn ntb" data-note="${m}|${k}" aria-label="Short notes for ${esc(t)}">📘 Notes</button>`:""}`;
-    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"${nt?` title="${esc(nt)}"`:""}><i class="dd d${dm}" title="${DEM[dm][0]} demand${tw!=null&&!nx?" in "+esc(EXS[curExam]):""}"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>`}
+  ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k,curExam),tw=twOf(curExam,m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
+    const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:""}${tw!=null&&!nx?`<span class="tx num twv" title="Average ${WX[curExam].u} per paper, last 5 years"><i class="twb"><i style="width:${Math.round(tw/twx*100)}%"></i></i>${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${noteFor(m,k)?`<button class="pyqn ntb" data-note="${m}|${k}" aria-label="Short notes for ${esc(t)}">📘 Notes</button>`:""}`;
+    return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"${nt?` title="${esc(nt)}"`:""}><i class="dd d${dm}" title="${DEM[dm][0]} demand${tw!=null&&!nx?" in "+esc(EXS[curExam]):""}"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
   <div class="modtools">${DRV[m]?`<a class="lnk" href="${dfold(DRV[m].f)}" target="_blank" rel="noopener">📁 Folder</a>`:""}<button class="lnk" data-all="${m}" data-v="2">${curSrc||curDem?"Mark shown done":"Mark all done"}</button><button class="lnk" data-all="${m}" data-v="0">${curSrc||curDem?"Reset shown":"Reset"}</button></div>`:""}</div>`;}).join("");
 }
-/* ---- inside an open subject: Topics · Weightage · Notes ---- */
-// weightage source for a subject in the picked exam: the exam's own topic counts, else the SSC + RRB JE average for civil subjects
-const modWtEx=m=>{const x=CWEX.includes(curExam)?curExam:CIVIL.includes(m)?"je":null;return x&&MODS[m].t.some((_,k)=>cwTopic(x,m,k)!=null)?x:null;};
-const mv=m=>{const v=modView[m]||"tp";return v==="wt"&&!modWtEx(m)||v==="nt"&&!notesOf(m).length&&!(DRV[m]&&DRV[m].pdf)?"tp":v;};
-function modSeg(m){const L=[["tp","Topics"]];if(modWtEx(m))L.push(["wt","Weightage"]);const n=notesOf(m).length;if(n||(DRV[m]&&DRV[m].pdf))L.push(["nt","Notes"+(n?" · "+n:"")]);
- return L.length>1?`<div class="mseg" role="group" aria-label="Show">${L.map(([v,l])=>`<button class="msb" data-mv="${m}|${v}" aria-pressed="${mv(m)===v}">${l}</button>`).join("")}</div>`:"";}
-function modWt(m){const x=modWtEx(m),u=x==="gatece"?"marks":"Qs",est=x==="mpesb",pr=state.progress[m]||{};
- const L=MODS[m].t.map((n,k)=>({k,n,v:cwTopic(x,m,k)})).filter(o=>o.v!=null),A=L.filter(o=>o.v>0).sort((a,b)=>b.v-a.v||a.k-b.k),Z=L.filter(o=>o.v<=0),top=Math.max(...A.map(o=>o.v),0.1);
- return `<div class="mwt"><div class="small muted">${esc(cwName(x))} · average ${u} per paper${x==="gatece"?" (of 100)":" (of 100)"}, last 5 years${est?" · ~ scaled from JE":""}</div>
- ${A.map((o,i)=>{const dn=(pr[MODS[m].ids[o.k]]||0)>=2,q=pyqCount(m,o.k);return `<div class="cwt"><div style="min-width:0"><span class="rk">${i+1}.</span> ${dn?'<span class="dn" title="Done">✓ </span>':""}${esc(o.n)}</div><div class="tm"><b class="num">${est?"~":""}${fmtW(o.v)}</b>${q?`<button class="pyqn" data-pyqt="${m}|${o.k}">${q} PYQs ›</button>`:""}</div><div class="bar"><i style="width:${(o.v/top*100).toFixed(1)}%"></i></div></div>`;}).join("")||`<div class="small muted">No topic of this subject was asked in these papers.</div>`}
- ${Z.length?`<div class="small muted" style="padding-top:6px">Not asked: ${Z.map(o=>esc(o.n)).join(", ")}</div>`:""}</div>`;}
-function modNotes(m){const L=notesOf(m);
- return `<div class="mnt">${L.map(({p,c,i})=>`<button class="mi mni" data-ntsub="${p.id}|${i}"><span><b>${c.n?c.n+". ":""}${esc(c.t)}</b></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}${DRV[m]&&DRV[m].pdf?`<a class="lnk" href="${dfile(DRV[m].pdf)}" target="_blank" rel="noopener">📄 PDF short notes</a>`:""}</div>`;}
 /* ---------------- SHORT NOTES: chapter notes you import, read inside each subject ---------------- */
 // A notes file is JSON {pack:"exam-journal-notes",v:1,id,m,name,ch:[{id,n,t,sub,k:[topic idx],qn,html}]}. Like question packs they are never on the public site:
 // signed in they live in your account (users/<uid>/notes/<id>, one doc, under Firestore's 1 MB limit), else on this device. The html is cleaned and shown
@@ -1797,14 +1791,13 @@ function renderNotes(){saveView();const bar=document.getElementById("ntbar"),box
  document.getElementById("ntback").textContent=nt.from==="syllabus"?"‹ Subjects":"‹ More";
  const p=notes[nt.id],c=p&&p.ch[nt.c];
  if(!c){ntKey="";box.innerHTML="";document.getElementById("ntdone").innerHTML="";const P=Object.values(notes);
-  bar.innerHTML=`${P.length?P.map(p=>{const L=notesOf(p.m).filter(x=>x.p===p);return `<div class="panel" style="gap:6px"><div class="row"><h3>${esc(p.name)}</h3><span class="small muted">${esc(MODS[p.m].n)} · ${L.length} chapters</span></div>
-   <div class="ntlist">${L.map(x=>`<button class="ntch" data-ntopen="${esc(p.id)}|${x.i}"><b class="num">${x.c.n||""}</b><span><span class="ntt">${esc(x.c.t)}</span><span class="small muted">${x.c.k.map(k=>esc(MODS[p.m].t[k])).join(" · ")}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join("")}</div>
-   <div class="row"><span class="small muted">Kept ${mode==="db"?"in your account":"on this device"} only</span><button class="lnk" data-ntdel="${esc(p.id)}">Remove</button></div></div>`;}).join(""):`<div class="panel"><div class="empty">No short notes yet. Import the notes file you were given (a .json file). Each chapter then shows up under its topics in Subjects.</div></div>`}
-  <div><button class="btn ghost sm" data-ntimp="1">＋ Import notes</button></div>`;return;}
+  bar.innerHTML=`<button class="ntdrop" data-ntimp="1" id="ntdrop"><b>＋ Add notes files</b><span class="small muted">Drop .json files here, or tap to choose</span></button>
+  ${P.length?`<div class="ntfiles">${P.sort((a,b)=>MODS[a.m].n.localeCompare(MODS[b.m].n)).map(p=>`<div class="ntfile"><span class="nfi" aria-hidden="true">📘</span><button class="lnk nfn" data-open="${esc(p.m)}"><b>${esc(MODS[p.m].n)}</b><span class="small muted">${p.ch.length} chapters · ${esc(p.name)}</span></button><button class="lnk nfx" data-ntdel="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></div>`).join("")}</div>`:`<div class="small muted">No notes files yet.</div>`}
+  <div class="small muted">Read them in Subjects: open a subject and tap 📘 Notes on a topic. Kept ${mode==="db"?"in your account":"on this device"} only.</div>`;return;}
  const L=notesOf(p.m),pos=L.findIndex(x=>x.p===p&&x.i===nt.c),pv=L[pos-1],nx=L[pos+1];
  bar.innerHTML=`<div class="ntnav"><button class="btn ghost sm" data-ntgo="${pv?esc(pv.p.id)+"|"+pv.i:""}" ${pv?"":"disabled"} aria-label="Previous chapter">‹</button>
   <select id="ntSel" aria-label="Chapter">${L.map((x,j)=>`<option value="${esc(x.p.id)}|${x.i}"${j===pos?" selected":""}>${x.c.n?x.c.n+". ":""}${esc(x.c.t)}</option>`).join("")}</select>
-  <button class="btn ghost sm" data-ntgo="${nx?esc(nx.p.id)+"|"+nx.i:""}" ${nx?"":"disabled"} aria-label="Next chapter">›</button><button class="lnk" data-ntlist="1">All chapters</button></div>`;
+  <button class="btn ghost sm" data-ntgo="${nx?esc(nx.p.id)+"|"+nx.i:""}" ${nx?"":"disabled"} aria-label="Next chapter">›</button></div>`;
  renderNtDone(p,c);
  const key=p.id+"|"+nt.c+"|"+isDark()+"|"+c.html.length+"|"+L.length;if(key===ntKey&&box.firstChild)return;ntKey=key;
  box.innerHTML=`${noteHead(p,c)}<div class="picp" hidden></div><iframe class="ntf" title="${esc(c.t)} short notes" sandbox="allow-same-origin" scrolling="no"></iframe>`;const f=box.lastChild,pic=box.children[1];
@@ -1823,6 +1816,10 @@ function renderNtDone(p,c){const el=document.getElementById("ntdone"),m=p.m,M=MO
   ${tot?`<div class="small muted">Practise this chapter: ${tot} question${tot===1?"":"s"}</div><div class="ntq">${qs.map(x=>`<button class="btn ${qs.length===1?"":"ghost "}sm" data-pyqt="${m}|${x.k}">${qs.length===1?"Practise "+x.n+" question"+(x.n===1?"":"s"):esc(M.t[x.k])+" · "+x.n}</button>`).join("")}</div>`:""}</div>`
   :`<div class="panel ntdn"><div class="row"><span class="small muted">Finished reading?</span><button class="btn sm" data-ntdone="${esc(p.id)}|${nt.c}">✓ Mark chapter done</button></div></div>`;}
 addEventListener("scroll",()=>{const b=document.getElementById("toTop");if(b)b.classList.toggle("on",curTab==="notes"&&scrollY>600);},{passive:true});
+// drag and drop notes (or question pack) files onto the Short notes page
+(()=>{const v=document.getElementById("v-notes");if(!v)return;const on=x=>{const d=document.getElementById("ntdrop");if(d)d.classList.toggle("over",x);};
+ v.addEventListener("dragover",e=>{if(nt.c>=0&&notes[nt.id])return;e.preventDefault();on(true);});v.addEventListener("dragleave",e=>{if(!v.contains(e.relatedTarget))on(false);});
+ v.addEventListener("drop",e=>{if(nt.c>=0&&notes[nt.id])return;e.preventDefault();on(false);[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/\.json$/i.test(f.name)||f.type==="application/json").forEach(importPackFile);});})();
 /* ---------------- DAY PLAN: today's civil topics ---------------- */
 const planStart=()=>state.plan.dayStart||PLAN0;
 const planIdx=()=>-daysTo(planStart());
@@ -2243,8 +2240,8 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.hd!==undefined){hideDone=!hideDone;renderSyllabus();}
  else if(b.dataset.area!==undefined){curArea=b.dataset.area;renderSyllabus();}
  else if(b.dataset.mf!==undefined){showMat=!showMat;renderSyllabus();}
- else if(b.dataset.fclr!==undefined){curArea="";curDem="";curSrc="";hideDone=false;bookOrder=false;renderSyllabus();}
- else if(b.dataset.mv){const [m,v]=b.dataset.mv.split("|");modView[m]=v;renderSyllabus();}
+ else if(b.dataset.fclr!==undefined){curArea="";curDem="";curSrc="";hideDone=false;bookOrder=false;wtSort=false;renderSyllabus();}
+ else if(b.dataset.wts!==undefined){wtSort=!wtSort;renderSyllabus();}
  else if(b.dataset.m||b.dataset.um){const m=b.dataset.m||b.dataset.um,kk=+(b.dataset.k??b.dataset.uk),id=MODS[m].ids[kk];const v=((state.progress[m]||{})[id]||0);
   // Tapping a Revised topic wraps to Not started and wipes its done date and revision count: ask first, one stray tap shouldn't cost that.
   if(v===3&&!confirm("Set \""+MODS[m].t[kk]+"\" back to Not started? Its done date and revisions ("+(((state.revs[m]||{})[id])||0)+" of 3) are cleared."))return;
@@ -2300,7 +2297,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.cmn!==undefined){cm.min=+b.dataset.cmn;renderCommon();}
  else if(b.dataset.cmclr){cm.type="all";cm.exams.clear();cm.match="any";cm.min=0;cm.subs.clear();renderCommon();}
  else if(b.dataset.cmsel!==undefined){cm.sel=b.dataset.cmsel||null;renderCommon();if(cm.sel)document.getElementById("cmdetail").scrollIntoView({behavior:"smooth",block:"nearest"});}
- else if(b.dataset.open){const m=b.dataset.open;const ex=EXBY[b.dataset.openex]||EXAMS.find(e=>e.id===curExam&&examMods(e).includes(m))||EXAMS.find(e=>examMods(e).includes(m));curExam=ex.id;curSrc="";curDem="";openMods.add(m);showTab("syllabus");}
+ else if(b.dataset.open){const m=b.dataset.open;const ex=EXBY[b.dataset.openex]||EXAMS.find(e=>e.id===curExam&&examMods(e).includes(m))||EXAMS.find(e=>examMods(e).includes(m));curExam=ex.id;curSrc="";curDem="";curArea="";openMods.add(m);showTab("syllabus");const el=document.querySelector(`[data-mod="${m}"]`);if(el)el.scrollIntoView({block:"start"});}
  else if(b.dataset.usedef){const d=EXBY[b.dataset.usedef].def;exTableFocus=false;setExam(b.dataset.usedef,{date:d.date,confirmed:d.confirmed});renderExTable();}
  else if(b.dataset.more){ledgerN+=LEDGER_PAGE;renderLedger();}
  else if(b.dataset.del){if(b.dataset.confirm){pendingDel=null;delEntry(b.dataset.del);}else{pendingDel=b.dataset.del;renderLedger();setTimeout(()=>{if(pendingDel===b.dataset.del){pendingDel=null;renderLedger();}},4000);}}
@@ -2382,7 +2379,7 @@ window.addEventListener("pagehide",()=>{flushNote();flushProgress();});
 document.getElementById("jDate").value=iso(today());document.getElementById("jDate").max=iso(today());
 fillSelects();fillExSel();syncMock();
 document.addEventListener("click",ev=>{const d=document.querySelector(".cmpick[open]");if(d&&(!d.contains(ev.target)||ev.target.closest("[data-cmdone]")))d.open=false;});
-document.addEventListener("change",ev=>{const c=ev.target;if(c.id==="ntSel"){const [id,i]=c.value.split("|");if(notes[id]){nt.id=id;nt.c=+i;renderNotes();window.scrollTo(0,0);}return;}if(c.id==="ntFile"){importPackFile(c.files[0]);c.value="";return;}if(c.dataset&&c.dataset.cms){c.checked?cm.subs.add(c.dataset.cms):cm.subs.delete(c.dataset.cms);renderCommon();}});
+document.addEventListener("change",ev=>{const c=ev.target;if(c.id==="ntSel"){const [id,i]=c.value.split("|");if(notes[id]){nt.id=id;nt.c=+i;renderNotes();window.scrollTo(0,0);}return;}if(c.id==="ntFile"){[...c.files].forEach(importPackFile);c.value="";return;}if(c.dataset&&c.dataset.cms){c.checked?cm.subs.add(c.dataset.cms):cm.subs.delete(c.dataset.cms);renderCommon();}});
 document.addEventListener("toggle",ev=>{const d=ev.target;if(d.id==="exdet")exDetOpen=d.open;if(d.dataset&&d.dataset.det){d.open?openNotes.add(d.dataset.det):openNotes.delete(d.dataset.det);}},true);
 const THKEY="ej-theme";
 function setTheme(t){document.documentElement.dataset.theme=t;if(typeof curTab!=="undefined"&&curTab==="notes")setTimeout(renderNotes);try{localStorage.setItem(THKEY,t);}catch(e){}const b=document.getElementById("themeBtn");b.textContent=t==="dark"?"☀":"☾";}
