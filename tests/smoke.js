@@ -24,8 +24,8 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // syllabus: tick a topic, mark all done, reset
  await go(p,'syllabus');await p.click('[data-mod=rcc]');await p.click('[data-m=rcc][data-k="0"]');
  ok((await p.textContent('[data-m=rcc][data-k="0"]'))==='Learning','topic cycles to Learning');
- await p.click('[data-all=rcc][data-v="2"]');ok((await p.textContent('[data-mod=rcc]')).includes('17/17'),'mark all done');
- await p.click('[data-all=rcc][data-v="0"]');ok((await p.textContent('[data-mod=rcc]')).includes('0/17'),'reset');
+ await p.click('[data-all=rcc][data-v="2"]');ok((await p.textContent('[data-mod=rcc]')).includes('100%'),'mark all done');
+ await p.click('[data-all=rcc][data-v="0"]');ok((await p.textContent('[data-mod=rcc]')).includes('0%'),'reset');
  // common filters
  await go(p,'common');await p.click('[data-cmt=tech]');await p.click('[data-cmx=ibps]');
  ok((await p.textContent('#cmtable')).includes('No subject matches'),'common: tech + IBPS = none');await p.click('[data-cmclr]');
@@ -300,8 +300,8 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  // Reset asks first (dismiss keeps progress)
  await go(p,'syllabus');if(await p.getAttribute('[data-mod=rcc]','aria-expanded')!=='true')await p.click('[data-mod=rcc]');await p.click('[data-all=rcc][data-v="2"]');
  p.removeAllListeners('dialog');p.once('dialog',d=>{dialogs.push(d.message());d.dismiss();});await p.click('[data-all=rcc][data-v="0"]');
- ok(dialogs.some(d=>/Reset every topic/.test(d))&&(await p.textContent('[data-mod=rcc]')).includes('17/17'),'reset asks and cancel keeps progress');
- p.on('dialog',d=>{dialogs.push(d.message());d.accept();});await p.click('[data-all=rcc][data-v="0"]');ok((await p.textContent('[data-mod=rcc]')).includes('0/17'),'reset after OK');
+ ok(dialogs.some(d=>/Reset every topic/.test(d))&&(await p.textContent('[data-mod=rcc]')).includes('100%'),'reset asks and cancel keeps progress');
+ p.on('dialog',d=>{dialogs.push(d.message());d.accept();});await p.click('[data-all=rcc][data-v="0"]');ok((await p.textContent('[data-mod=rcc]')).includes('0%'),'reset after OK');
  // app left open past midnight: journal date + max roll over
  await p.evaluate(()=>{const y=new Date();y.setDate(y.getDate()-1);shownDay=iso(y);const jd=document.getElementById('jDate');jd.value=shownDay;jd.max=shownDay;dayCheck();});
  ok((await p.inputValue('#jDate'))===today&&(await p.getAttribute('#jDate','max'))===today,'new day rolls journal date');
@@ -465,13 +465,19 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await go(p,'expref');const sec=await p.evaluate(()=>exActive()[1]);await p.click(`[data-exmv="${sec}|-1"]`);ok(await p.evaluate(s=>mainExam()===s,sec),'exam preference: ▲ makes it the main exam');
  await p.click('[data-exreset]');await go(p,'insights');ok(/Revision schedule/.test(await p.textContent('#inbody')),'insights renders');
  // week 10 (30 Dec): counted weightage. Each exam shows its own figures; estimates and one-website counts are marked; a counted 0 keeps the subject on screen
- {await go(p,'syllabus');const tag=async e=>{await p.selectOption('#exsel',e);return [await p.textContent('[data-mod=bm] .tags'),await p.textContent('#wtsrc')];};
+ {await go(p,'syllabus');const tag=async e=>{await p.selectOption('#exsel',e);return [(await p.textContent('[data-mod=bm] .wtc'))+'|'+(await p.getAttribute('[data-mod=bm] .wtc','title')),await p.textContent('#wtsrc')];};
   const S=await tag('sscje'),R=await tag('rrbje'),M=await tag('mpesb'),A=await tag('mppscae'),G=await tag('gatece');
-  ok(/^Paper 2: 17 of 100 QsPaper 1 \(2026\): 7\.4$/.test(S[0])&&/^41\.7 of 100 Qs$/.test(R[0])&&/^3\* of 100 Qs$/.test(M[0])&&/^~17 of 100 Qs$/.test(A[0])&&/^0\.9 of 100 marks$/.test(G[0]),'weightage: Building Materials differs per exam ('+[S,R,M,A,G].map(x=>x[0]).join(' | ')+')');
+  ok(/^17\|Paper 2: 17 of 100 Qs Paper 1 \(2026\): 7\.4$/.test(S[0])&&/^41\.7\|41\.7 of 100 Qs$/.test(R[0])&&/^3\*\|3\* of 100 Qs$/.test(M[0])&&/^~17\|~17 of 100 Qs$/.test(A[0])&&/^0\.9\|0\.9 of 100 marks$/.test(G[0]),'weightage: Building Materials differs per exam ('+[S,R,M,A,G].map(x=>x[0]).join(' | ')+')');
+  await p.selectOption('#exsel','sscje');{const col=()=>p.$$eval('#mods .modhead',b=>b.map(x=>x.dataset.mod));const wt=async()=>(await p.$$eval('#mods .wtc',b=>b.map(x=>parseFloat(x.textContent)||0)));
+   ok(!(await p.$('.mnext')),'Subjects: no Next line');
+   await p.click('[data-ssort=w]');let w=await wt();ok(w.every((v,i)=>!i||w[i-1]<=v),'tap Weightage: ascending');await p.click('[data-ssort=w]');w=await wt();ok(w.every((v,i)=>!i||w[i-1]>=v)&&/▼/.test(await p.textContent('[data-ssort=w]')),'tap again: descending');
+   await p.click('[data-ssort=n]');const n=await p.$$eval('#mods .modhead .t',b=>b.map(x=>x.textContent.toLowerCase()));ok(n.every((v,i)=>!i||n[i-1].localeCompare(v)<=0),'tap Subject: A to Z');
+   await p.click('[data-ssort=t]');await p.click('[data-ssort=t]');const t=await p.$$eval('#mods .tpc',b=>b.map(x=>+x.textContent));ok(t.every((v,i)=>!i||t[i-1]>=v),'Topics: most first on second tap');
+   await p.click('[data-ssort=t]');ok(await p.evaluate(()=>!subSort.k),'third tap: back to study order');}
   ok(/^Weightage · Paper 2: Counted/.test(S[1])&&/One website/.test(M[1])&&/^Estimated weightage · Part B: Estimate/.test(A[1])&&/10 official papers/.test(G[1]),'weightage: a line says counted, one website or estimate');
   await p.selectOption('#exsel','cgl');ok(!(await p.$('#wtsrc')),'weightage: no civil source line on a non-tech exam');
   await p.evaluate(()=>{curExam='sscje';curDem='';curSrc='';openMods.clear();openMods.add('bm');openMods.add('sa');renderSyllabus();});
-  ok(/3 \/ 100 Qs/.test(await p.textContent('.topic:has([data-m=bm][data-k="8"])'))&&/0 \/ 100 Qs/.test(await p.textContent('.topic:has([data-m=sa][data-k="1"])'))&&/^Paper 2: 0 of 100/.test(await p.textContent('[data-mod=sa] .tags')),'topics show how often the exam asked them, 0 included');
+  ok(/3 \/ 100 Qs/.test(await p.textContent('.topic:has([data-m=bm][data-k="8"])'))&&/0 \/ 100 Qs/.test(await p.textContent('.topic:has([data-m=sa][data-k="1"])'))&&(await p.textContent('[data-mod=sa] .wtc'))==='0','topics show how often the exam asked them, 0 included');
   ok(await p.evaluate(()=>topicDem('bm',15,'sscje')==='L'&&topicDem('bm',15,'rrbje')==='H'&&topicDem('sa',1,'sscje')==='L'&&topicDem('sa',1,'gatece')==='H'),'topic demand follows the picked exam');
   await go(p,'ready');const rd=async e=>{await p.click(`[data-rdex="${e}"]`);return p.textContent('#rdbody');};
   const r1=await rd('rrbje'),r2=await rd('gatece'),r3=await rd('fcije'),r4=await rd('sscje');

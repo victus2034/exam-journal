@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Victus Study</title>
-<meta name="app-version" content="2027-01-02.58">
+<meta name="app-version" content="2027-01-02.59">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -215,6 +215,13 @@ table.cmt td.est{background:var(--sunk);color:var(--fg)}
 .ntfiles{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .ntfile{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}.ntfile:first-child{border-top:0}
 .nfi{font-size:1.2rem}.nfn{flex:1;min-width:0;display:grid;text-align:left;gap:1px;color:var(--fg)}.nfx{color:var(--bad)}
+.modth,.modhead{grid-template-columns:minmax(0,1fr) 96px 70px 120px 14px!important}.modth.now,.modhead.now{grid-template-columns:minmax(0,1fr) 70px 120px 14px!important}
+.modth{display:grid;gap:12px;align-items:center;padding:0 14px 2px;position:sticky;top:0;z-index:4;background:var(--bg)}
+.sth{display:flex;align-items:center;gap:4px;background:none;border:0;padding:8px 0;color:var(--muted);font:inherit;font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;text-align:left}
+.sth i{font-style:normal;font-size:.7rem;opacity:.6}.sth.on{color:var(--accent)}.sth.on i{opacity:1}
+.modhead .t{min-width:0}.wtc,.tpc{font-size:.92rem}.dnc{display:grid;gap:3px}.dnc .bar{display:block}
+.sth .ls{display:none}
+@media (max-width:700px){.modth,.modhead{grid-template-columns:minmax(0,1fr) 38px 50px 52px 10px!important;gap:8px}.modth.now,.modhead.now{grid-template-columns:minmax(0,1fr) 50px 52px 10px!important}.sth{font-size:.64rem;letter-spacing:0;gap:2px}.sth .lf{display:none}.sth .ls{display:inline}.modhead .t{font-size:.92rem}}
 .twv{display:inline-flex;align-items:center;gap:5px}.twb{display:inline-block;width:42px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.twb i{display:block;height:100%;background:var(--non)}
 .mseg{display:flex;gap:4px;margin:8px 14px;padding:3px;background:var(--sunk);border:1px solid var(--line);border-radius:10px}
 .msb{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:.82rem;font-weight:600;padding:7px 6px;border-radius:7px;cursor:pointer}
@@ -691,6 +698,7 @@ h1{font-size:2.1rem;letter-spacing:-.02em}
   <div class="expick"><label class="label" for="exsel">Exam</label><select id="exsel"></select></div>
   <div id="exinfo" style="display:grid;gap:10px"></div>
   <div class="sylbar" id="srcf"></div>
+  <div id="modth"></div>
   <div class="mods" id="mods"></div>
  </section>
 
@@ -1091,6 +1099,7 @@ const sortedJournal=()=>[...state.journal].sort((a,b)=>(b.date||"").localeCompar
 
 /* ---------------- RENDER ---------------- */
 let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDone=false, bookOrder=false, showMat=false, wtSort=false;
+const subSort={k:"",d:1}; // Subjects table: k "n" name, "w" weightage, "t" topics, "p" done %; d 1 ascending, -1 descending
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
 // Where you are (tab, exam, open subjects, open note, scroll) is kept on this device, so a refresh puts you back in the same place.
@@ -1685,7 +1694,8 @@ const UPDATES=[
  {v:"2027-01-02.55",n:"New name",i:["The app is now called Victus Study","Same address, and your saved progress stays"]},
  {v:"2027-01-02.56",n:"Interactive pictures in notes",i:["Strength of Materials notes: a picture you can move at the top of the chapter, one for each of the 20 topics","Each picture says what happens when high, when low, what is good, and one real-life example","Only the page scrolls now: the second scrollbar inside the notes is gone","Title, picture, notes and buttons line up on phone, iPad and laptop"]},
 {v:"2027-01-02.57",n:"Refresh keeps your place",i:["A refresh opens the same page, subject, note and scroll spot you were on","Notes opened from Subjects stay under Subjects"]},
-{v:"2027-01-02.58",n:"One-page Subjects, notes file holder",i:["Subjects is one list: each topic shows its weightage bar, PYQs and 📘 Notes together, no tabs to switch","Filters › Most asked first sorts topics by weightage","More › Short notes is a simple file holder: drop or pick .json files, remove with one tap"]}
+{v:"2027-01-02.58",n:"One-page Subjects, notes file holder",i:["Subjects is one list: each topic shows its weightage bar, PYQs and 📘 Notes together, no tabs to switch","Filters › Most asked first sorts topics by weightage","More › Short notes is a simple file holder: drop or pick .json files, remove with one tap"]},
+{v:"2027-01-02.59",n:"Subjects table",i:["Subjects is a table: Subject, Weightage, Topics, Done","Tap a heading to sort, tap again to reverse, a third time for study order","No more Next line under each subject"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1714,12 +1724,15 @@ function renderSyllabus(){
   +`<div class="areaf" role="group" aria-label="Demand"><span class="label">Demand</span>`+["","H","M","L"].map(f=>`<button class="chip" data-dem="${f}" aria-pressed="${f===curDem}">${f?`<i class="dd d${f}"></i>`:""}${dl[f]}</button>`).join("")+`</div>`
   +`<div class="areaf" role="group" aria-label="Show"><span class="label">Show</span><button class="chip" data-hd aria-pressed="${hideDone}">Hide done</button><button class="chip" data-ord aria-pressed="${bookOrder}" title="Off: learning first, then high-demand topics, done topics last">Book order</button><button class="chip" data-wts aria-pressed="${wtSort}">Most asked first</button></div>`
   +`<div class="areaf" role="group" aria-label="Material"><span class="label">Material</span>`+[["","All"],["=","Match"],["-","No match"],["+","Mine"]].map(f=>`<button class="chip" data-src="${f[0]}" aria-pressed="${f[0]===curSrc}">${f[1]}</button>`).join("")+`<a class="lnk small" href="https://drive.google.com/drive/folders/1rEPYR4rXhmGVSATGd3k-R2RqP_ghgbhB" target="_blank" rel="noopener">📁 All material</a></div></div>`:"");
- document.getElementById("mods").innerHTML=examMods(e).sort((a,b)=>(isTech(b)-isTech(a))||orderOf[a]-orderOf[b]).filter(m=>(!curArea||areaOf(m)===curArea)&&(!curSrc||MODS[m].src.includes(curSrc))&&(!curDem||MODS[m].t.some((_,k)=>topicDem(m,k,curExam)===curDem&&(!curSrc||MODS[m].src[k]===curSrc)))).map(m=>{const M=MODS[m];const pc=modPct(m);const pr=state.progress[m]||{};const open=openMods.has(m);
+ const sv=m=>subSort.k==="n"?MODS[m].n.toLowerCase():subSort.k==="w"?(wtOf(curExam,m)==null?-1:wtOf(curExam,m)):subSort.k==="t"?MODS[m].t.length:(p=>p.done/p.total)(modPct(m));
+ const hasW=examMods(e).some(m=>wtOf(curExam,m)!=null),sh=(k,l,sl)=>`<button class="sth${subSort.k===k?" on":""}" data-ssort="${k}" aria-label="Sort by ${l}${subSort.k===k?(subSort.d>0?", ascending":", descending"):""}"><span class="lf">${l}</span><span class="ls">${sl||l}</span><i>${subSort.k===k?(subSort.d>0?"▲":"▼"):"↕"}</i></button>`;
+ document.getElementById("modth").innerHTML=`<div class="modth${hasW?"":" now"}">${sh("n","Subject")}${hasW?sh("w","Weightage","Qs"):""}${sh("t","Topics")}${sh("p","Done")}<span></span></div>`;
+ document.getElementById("mods").innerHTML=examMods(e).sort((a,b)=>{if(subSort.k){const x=sv(a),y=sv(b);const c=typeof x==="string"?x.localeCompare(y):x-y;if(c)return c*subSort.d;}return (isTech(b)-isTech(a))||orderOf[a]-orderOf[b];}).filter(m=>(!curArea||areaOf(m)===curArea)&&(!curSrc||MODS[m].src.includes(curSrc))&&(!curDem||MODS[m].t.some((_,k)=>topicDem(m,k,curExam)===curDem&&(!curSrc||MODS[m].src[k]===curSrc)))).map(m=>{const M=MODS[m];const pc=modPct(m);const pr=state.progress[m]||{};const open=openMods.has(m);
     const ks=topicOrder(m).filter(k=>(!curSrc||M.src[k]===curSrc)&&(!curDem||topicDem(m,k,curExam)===curDem)&&!(hideDone&&(pr[M.ids[k]]||0)>=2));const twx=Math.max(0.1,...M.t.map((_,k)=>twOf(curExam,m,k)||0));
     if(wtSort)ks.sort((a,b)=>(twOf(curExam,m,b)||0)-(twOf(curExam,m,a)||0));
     const nk=studyOrder(m,curExam).find(k=>(pr[M.ids[k]]||0)<2);const all=examsOf(m).length;
-    return `<div class="mod ${open?"open":""}"><button class="modhead" data-mod="${m}" aria-expanded="${open}"><div style="min-width:0"><div class="t">${esc(M.n)}</div>${wtOf(curExam,m)!=null?`<div class="tags">${wtChip(curExam,m)}</div>`:""}${nk!=null&&!open?`<div class="mnext">Next: <b>${esc(M.t[nk])}</b></div>`:""}</div>
-  <div style="display:grid;gap:3px"><span class="small num muted">${pc.done}/${pc.total}</span><div class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></div></div><span class="caret">▸</span></button>
+    return `<div class="mod ${open?"open":""}"><button class="modhead${hasW?"":" now"}" data-mod="${m}" aria-expanded="${open}"><span class="t">${esc(M.n)}</span>${hasW?`<span class="wtc num" title="${esc(wtChip(curExam,m).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim())}">${wtOf(curExam,m)!=null?esc(wtNum(curExam,m)):"–"}</span>`:""}
+  <span class="tpc num">${pc.total}</span><span class="dnc"><span class="small num muted">${Math.round(pc.done*100/pc.total)}%</span><span class="bar"><i style="width:${Math.round(pc.done*100/pc.total)}%"></i></span></span><span class="caret">▸</span></button>
   ${open?`<div class="topics">${ks.length?ks.map(k=>{const t=M.t[k];const dm=topicDem(m,k,curExam),tw=twOf(curExam,m,k);const v=pr[M.ids[k]]||0;const te=topicExams(m,k);const nt=(TNT[m]||{})[k];const nx=!te.includes(curExam);const dn=v>=2;
     const ex=dn?"":`${nx?`<span class="tx nxl">Not asked in ${esc(EXS[curExam])}</span>`:""}${tw!=null&&!nx?`<span class="tx num twv" title="Average ${WX[curExam].u} per paper, last 5 years"><i class="twb"><i style="width:${Math.round(tw/twx*100)}%"></i></i>${fmtW(tw)} / 100 ${WX[curExam].u}</span>`:""}${pyqCount(m,k)?`<button class="pyqn" data-pyqt="${m}|${k}">${pyqCount(m,k)} PYQs ›</button>`:""}${noteFor(m,k)?`<button class="pyqn ntb" data-note="${m}|${k}" aria-label="Short notes for ${esc(t)}">📘 Notes</button>`:""}`;
     return `<div class="topic${nx?" nx":""}${dn?" dn":""}"><span class="nm"${nt?` title="${esc(nt)}"`:""}><i class="dd d${dm}" title="${DEM[dm][0]} demand${tw!=null&&!nx?" in "+esc(EXS[curExam]):""}"></i>${esc(t)}<span class="tq">${ex}</span></span>${starBtn(m,k)}<button class="sbtn ${v?"s"+v:""}" data-m="${m}" data-k="${k}" title="Tap: Not started → Learning → Done → Revised">${TSTATE[v]}</button></div>`;}).join(""):`<div class="topic"><span class="nm muted">All shown topics are done. Turn off Hide done to see them.</span></div>`}</div>
@@ -2241,6 +2254,7 @@ document.addEventListener("click",ev=>{
  else if(b.dataset.area!==undefined){curArea=b.dataset.area;renderSyllabus();}
  else if(b.dataset.mf!==undefined){showMat=!showMat;renderSyllabus();}
  else if(b.dataset.fclr!==undefined){curArea="";curDem="";curSrc="";hideDone=false;bookOrder=false;wtSort=false;renderSyllabus();}
+ else if(b.dataset.ssort){const k=b.dataset.ssort;if(subSort.k!==k){subSort.k=k;subSort.d=1;}else if(subSort.d>0)subSort.d=-1;else subSort.k="";renderSyllabus();}
  else if(b.dataset.wts!==undefined){wtSort=!wtSort;renderSyllabus();}
  else if(b.dataset.m||b.dataset.um){const m=b.dataset.m||b.dataset.um,kk=+(b.dataset.k??b.dataset.uk),id=MODS[m].ids[kk];const v=((state.progress[m]||{})[id]||0);
   // Tapping a Revised topic wraps to Not started and wipes its done date and revision count: ask first, one stray tap shouldn't cost that.
