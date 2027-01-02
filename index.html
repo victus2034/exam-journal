@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <title>Victus Study</title>
-<meta name="app-version" content="2027-01-02.56">
+<meta name="app-version" content="2027-01-02.57">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2c4bd1">
@@ -1088,8 +1088,18 @@ let curTab="overview", curExam="sscje", curSrc="", curDem="", curArea="", hideDo
 const modView={}; // per subject: "tp" topics, "wt" weightage, "nt" notes
 const openMods=new Set();
 // Study plan, Exam dates and Subjects across exams open from More, so More stays lit while they show.
+// Where you are (tab, exam, open subjects, open note, scroll) is kept on this device, so a refresh puts you back in the same place.
+const VKEY="ej-view";let NT={from:"more"},viewReady=false;
+function saveView(){if(!viewReady)return;try{localStorage.setItem(VKEY,JSON.stringify({t:curTab,ex:curExam,open:[...openMods],nt:typeof nt==="object"?{id:nt.id,c:nt.c,from:nt.from}:null,y:Math.round(scrollY)}));}catch(e){}}
+function restoreView(){let v=null;try{v=JSON.parse(localStorage.getItem(VKEY)||"null");}catch(e){}const h=(location.hash||"").slice(1);
+ if(v&&typeof v==="object"){if(EXBY[v.ex])curExam=v.ex;if(Array.isArray(v.open))v.open.forEach(m=>{if(MODS[m])openMods.add(m);});if(v.nt&&typeof v.nt==="object"){nt.id=String(v.nt.id||"");nt.c=Number.isInteger(v.nt.c)?v.nt.c:-1;nt.from=v.nt.from==="syllabus"?"syllabus":"more";}}
+ const t=document.getElementById("v-"+h)?h:v&&document.getElementById("v-"+v.t)?v.t:"";viewReady=true;if(t)showTab(t);
+ restY=v&&(!h||h===v.t)&&v.y>0?v.y:0;if(restY){const stop=()=>{restY=0;};addEventListener("wheel",stop,{once:true,passive:true});addEventListener("touchstart",stop,{once:true,passive:true});addEventListener("keydown",stop,{once:true});
+  [60,500,1500,3000].forEach(ms=>setTimeout(()=>{if(restY&&document.documentElement.scrollHeight>=restY+innerHeight*0.5){scrollTo(0,restY);restY=0;}},ms));setTimeout(()=>{restY=0;},3100);}}
+let restY=0;
+let svT=0;addEventListener("scroll",()=>{clearTimeout(svT);svT=setTimeout(saveView,300);},{passive:true});addEventListener("pagehide",saveView);
 const UNDER_MORE=["guide","common","exams","stats","bookmarks","ready","chapwt","expref","insights","notes"];
-function showTab(t){curTab=t;document.body.dataset.view=t;const nt=UNDER_MORE.includes(t)?"more":t;document.getElementById("pageT").textContent=(document.querySelector("nav.tabs [data-tab="+nt+"] span")||{}).textContent||"Today";document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();}
+function showTab(t){if(viewReady)restY=0;curTab=t;document.body.dataset.view=t;const nt=t==="notes"&&NT.from==="syllabus"?"syllabus":UNDER_MORE.includes(t)?"more":t;document.getElementById("pageT").textContent=(document.querySelector("nav.tabs [data-tab="+nt+"] span")||{}).textContent||"Today";document.querySelectorAll("nav.tabs [role=tab]").forEach(b=>{b.setAttribute("aria-selected",b.dataset.tab===nt);b.tabIndex=b.dataset.tab===nt?0:-1;});document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!=="v-"+t);try{history.replaceState(null,"","#"+t);}catch(e){}window.scrollTo(0,0);renderAll();saveView();}
 
 /* ---------------- PYQ BANK ---------------- */
 // Questions live in pyq.js (window.PYQ_DATA = {q:[{id,ex,y,sh,m,k,q,o:[4],a,s,key}]}), loaded on first use.
@@ -1668,7 +1678,8 @@ const UPDATES=[
 {v:"2027-01-01.52",n:"Practise after notes, clearer dark mode",i:["Each note chapter ends with Mark chapter done, which ticks its topics","Then it offers that chapter's questions in one tap (past papers and your packs); Undo if tapped by mistake","Dark mode is easier to read: brighter grey text and icons, calmer note cards, diagrams in dark colours","While reading notes on a phone the bottom bar hides; a small ↑ button takes you back to the top"]},
  {v:"2027-01-02.53",n:"One look with English, and a switch",i:["Study / English switch: one tap between the two apps, same sign-in","Side menu on iPad and laptop, white page like the English app","Dark mode is one choice for both"]},
  {v:"2027-01-02.55",n:"New name",i:["The app is now called Victus Study","Same address, and your saved progress stays"]},
- {v:"2027-01-02.56",n:"Interactive pictures in notes",i:["Strength of Materials notes: a picture you can move at the top of the chapter, one for each of the 20 topics","Each picture says what happens when high, when low, what is good, and one real-life example","Only the page scrolls now: the second scrollbar inside the notes is gone","Title, picture, notes and buttons line up on phone, iPad and laptop"]}
+ {v:"2027-01-02.56",n:"Interactive pictures in notes",i:["Strength of Materials notes: a picture you can move at the top of the chapter, one for each of the 20 topics","Each picture says what happens when high, when low, what is good, and one real-life example","Only the page scrolls now: the second scrollbar inside the notes is gone","Title, picture, notes and buttons line up on phone, iPad and laptop"]},
+{v:"2027-01-02.57",n:"Refresh keeps your place",i:["A refresh opens the same page, subject, note and scroll spot you were on","Notes opened from Subjects stay under Subjects"]}
 ];
 const appVer=()=>(document.querySelector('meta[name="app-version"]')||{}).content||"";
 const short=v=>"v"+v.slice(5);
@@ -1746,6 +1757,7 @@ function importNotes(x){const p=cleanNotes(x);if(!p){alert("No usable chapters w
 const notesOf=m=>Object.values(notes).filter(p=>p.m===m).flatMap(p=>p.ch.map((c,i)=>({p,c,i}))).sort((a,b)=>a.c.n-b.c.n);
 const noteFor=(m,k)=>notesOf(m).find(x=>x.c.k.includes(k));
 function openNote(pid,i,from){nt.id=pid;nt.c=i;if(from)nt.from=from;showTab("notes");}
+NT=nt;
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches);};
 function cleanNoteHtml(h){const d=new DOMParser().parseFromString("<!DOCTYPE html><body>"+h,"text/html");
  d.body.querySelectorAll("script,iframe,frame,object,embed,link,meta,style,base,form,input,button,textarea,select,img,video,audio,source,foreignObject,a").forEach(e=>{if(e.tagName.toLowerCase()==="a")e.replaceWith(...e.childNodes);else e.remove();});
@@ -1781,7 +1793,7 @@ function loadPics(){if(window.mountPics)return Promise.resolve();if(picLoad)retu
  return picLoad=new Promise(res=>{const sc=document.createElement("script");sc.src="pics.js?v="+encodeURIComponent(appVer());sc.onload=()=>res();sc.onerror=()=>{picLoad=null;sc.remove();res();};document.head.appendChild(sc);});}
 // The frame is always as tall as the note, so only the page scrolls (the frame itself never gets a scrollbar).
 function fitNote(f){try{const d=f.contentDocument;if(!d||!d.documentElement)return;f.style.minHeight="0";f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+"px";}catch(e){}}
-function renderNotes(){const bar=document.getElementById("ntbar"),box=document.getElementById("ntframe");if(Object.keys(notes).length)loadPics();
+function renderNotes(){saveView();const bar=document.getElementById("ntbar"),box=document.getElementById("ntframe");if(Object.keys(notes).length)loadPics();
  document.getElementById("ntback").textContent=nt.from==="syllabus"?"‹ Subjects":"‹ More";
  const p=notes[nt.id],c=p&&p.ch[nt.c];
  if(!c){ntKey="";box.innerHTML="";document.getElementById("ntdone").innerHTML="";const P=Object.values(notes);
@@ -1954,7 +1966,7 @@ function seqHtml(t){
 function setCur(t,m){setPlan({cur:{...(state.plan.cur||{}),[t]:m}});}
 
 let exTableFocus=false;
-function renderAll(){const R={notes:renderNotes,bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,chapwt:renderChapwt,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();}
+function renderAll(){const R={notes:renderNotes,bank:renderBank,stats:renderStatsPage,bookmarks:renderBookmarks,guide:renderGuide,syllabus:renderSyllabus,common:renderCommon,journal:renderJournal,more:renderMore,ready:renderReady,chapwt:renderChapwt,expref:renderExpref,insights:renderInsights,exams:()=>{if(!exTableFocus)renderExTable();}};(R[curTab]||renderOverview)();saveView();}
 function renderOverview(){document.getElementById("ohero").innerHTML=heroHtml()+tilesHtml();document.getElementById("ogoal").innerHTML=sgHtml();renderStats();document.getElementById("todayplan").innerHTML=todayHtml();
  const L=revDue();document.getElementById("orev").innerHTML=L.length?`<div class="panel" style="gap:4px"><div class="row"><h3>Revise today</h3><span class="small muted">${L.length} due</span></div><div>${revHtml(4)}</div></div>`:"";
  document.getElementById("ocont").innerHTML=contHtml();document.getElementById("oalert").innerHTML=alertHtml(3);document.getElementById("owt").innerHTML=wtHtml();
@@ -2193,7 +2205,7 @@ function renderInsights(){const days=studyDays(),st=streaks(days),ti=iso(today()
 /* ---------------- EVENTS ---------------- */
 document.addEventListener("click",ev=>{
  const b=ev.target.closest("button");if(!b)return;
- if(b.dataset.tab)showTab(b.dataset.tab);
+ if(b.dataset.tab){if(b.dataset.tab==="notes"){nt.c=-1;nt.from="more";}showTab(b.dataset.tab);}
  else if(b.dataset.note){const [m,k]=b.dataset.note.split("|"),x=noteFor(m,+k);if(x)openNote(x.p.id,x.i,curTab);}
  else if(b.dataset.ntsub){const [id,i]=b.dataset.ntsub.split("|");if(notes[id])openNote(id,+i,curTab);}
  else if(b.dataset.notem){const x=notesOf(b.dataset.notem)[0];if(x)openNote(x.p.id,x.i,curTab);}
@@ -2377,7 +2389,7 @@ function setTheme(t){document.documentElement.dataset.theme=t;if(typeof curTab!=
 (()=>{let t="";try{t=localStorage.getItem(THKEY)||"";}catch(e){}if(t==="dark"||t==="light")setTheme(t);else document.getElementById("themeBtn").textContent=matchMedia("(prefers-color-scheme: dark)").matches?"☀":"☾";})();
 renderVer();
 setTimeout(loadBank,1500);
-const h=(location.hash||"").slice(1);if(["overview","guide","syllabus","common","journal","exams","more","ready","chapwt","expref","insights","notes"].includes(h))showTab(h);
+restoreView();
 renderAll();
 /* ---------------- STORAGE: Firebase sync (own account) or this device ---------------- */
 const m=document.getElementById("mode"),authBtn=document.getElementById("authBtn");

@@ -214,7 +214,13 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
    await p.evaluate(v=>{if(v)state.progress.sm[MODS.sm.ids[0]]=v;else delete state.progress.sm[MODS.sm.ids[0]];saveLocal();},before);
    await p.evaluate(()=>{openNote('t-notes',1,'syllabus');});await p.waitForTimeout(100);await p.click('[data-ntdone="t-notes|1"]');ok(await p.evaluate(()=>pyqCount('sm',1))>0||!(await p.$('#ntdone [data-pyqt]')),'no questions: no practise button');
    await p.evaluate(()=>{delete state.progress.sm[MODS.sm.ids[1]];saveLocal();openNote('t-notes',1,'syllabus');});}
-  await p.click('#ntback');ok(await p.isVisible('#v-syllabus'),'notes: back returns to Subjects');
+  // 2027-01-02: a refresh keeps you where you were
+  await p.evaluate(()=>openNote('t-notes',1,'syllabus'));await p.waitForTimeout(100);ok((await p.getAttribute('#t-syllabus','aria-selected'))==='true','notes from Subjects keep Subjects highlighted');
+  await p.reload();await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));await p.waitForTimeout(300);
+  ok(await p.isVisible('#v-notes')&&await p.evaluate(()=>nt.id==='t-notes'&&nt.c===1&&nt.from==='syllabus')&&(await p.getAttribute('#t-syllabus','aria-selected'))==='true'&&!!(await p.$('.ntf')),'refresh on a note stays on that note, under Subjects');
+  await p.click('#ntback');await p.reload();await p.waitForFunction(()=>document.getElementById('mode').textContent.includes('device'));await p.waitForTimeout(300);
+  ok(await p.isVisible('#v-syllabus')&&await p.evaluate(()=>openMods.has('sm')),'refresh on Subjects stays there with the subject open');
+  ok(await p.isVisible('#v-syllabus'),'notes: back returns to Subjects');
   // 2027-01-01.51: Topics · Weightage · Notes inside a subject
   ok((await p.$$eval('[data-mv^="sm|"]',b=>b.map(x=>x.textContent).join()))==='Topics,Weightage,Notes · 2','subject: Topics, Weightage, Notes tabs');
   await p.click('[data-mv="sm|nt"]');ok((await p.$$eval('[data-ntsub]',b=>b.length))===2&&!(await p.$('[data-m=sm]')),'subject Notes tab lists its chapters');
