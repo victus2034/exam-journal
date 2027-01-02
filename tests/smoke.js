@@ -427,6 +427,10 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
  await p.setViewportSize({width:1280,height:720});
  await p.click('#ogoal [data-sg]');await p.click('#sgbox [data-sgx=end]');ok(await p.evaluate(()=>state.plan.sg===null),'goal: end goal');
  await p.setViewportSize({width:390,height:844});ok(await p.isVisible('#qlBtn'),'phone: + button shows in the bottom bar');
+ // 2 Jan: Study / English switch and the side menu
+ ok(await p.evaluate(()=>{const a=[...document.querySelectorAll('.appsw a')],r=a.map(x=>x.getBoundingClientRect());return a.length===2&&/my-english\/$/.test(a[1].getAttribute('href'))&&a[0].getAttribute('aria-current')==='true'&&r.every(x=>x.height>=44&&x.right<=innerWidth);}),'switch: Study and English both show and fit on a phone');
+ for(const w of [744,820,1024,1280]){await p.setViewportSize({width:w,height:900});const bad=[];for(const t of ['overview','syllabus','bank','journal','more']){await go(p,t);if(!await p.evaluate(()=>{scrollTo(0,600);const n=document.querySelector('nav.tabs').getBoundingClientRect(),h=document.querySelector('#pageT'),on=document.querySelector('nav.tabs [aria-selected=true] span');scrollTo(0,0);return n.left===0&&n.top===0&&n.width===200&&h.textContent===on.textContent&&document.documentElement.scrollWidth<=document.documentElement.clientWidth;}))bad.push(t);}ok(!bad.length,w+'px: side menu stays, title matches, nothing wider than the screen '+bad.join(', '));}
+ await p.setViewportSize({width:390,height:844});
  // 31 Dec: the + sat between Subjects and PYQ, left of the middle. Now five equal tabs in a row, then the +
  for(const w of [430,393,360,320]){await p.setViewportSize({width:w,height:844});const bad=[];
   for(const t of ['overview','syllabus','bank','journal','more']){await go(p,t);const e=await p.evaluate(t=>{const R=e=>e.getBoundingClientRect(),n=R(document.querySelector('nav.tabs')),T=[...document.querySelectorAll('nav.tabs [role=tab]')],r=T.map(R),q=R(document.getElementById('qlBtn')),on=T.filter(b=>b.getAttribute('aria-selected')==='true'),near=(a,b,d=1)=>Math.abs(a-b)<=d,mid=x=>x.left+x.width/2;
